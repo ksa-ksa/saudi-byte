@@ -1,0 +1,4 @@
+/* Keep the actual image box at its intrinsic aspect ratio; clip the slight overflow within the existing hero art frame. */
+@media(max-width:1024px){
+ #home .hero>.sb-mobile-hero-art img{position:absolute;inset:auto;left:0;top:50%;width:100%;height:auto;max-width:none;transform:translateY(-50%);object-fit:cover;object-position:center}
+}

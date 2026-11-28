@@ -390,6 +390,18 @@ async function main(){
  }
  const css=await Promise.all(['sb-companion.css','sb-anime-watch.css','sb-cinematic-home.css'].map(name=>fs.readFile(path.join(root,'assets',name),'utf8')));await fs.writeFile(path.join(dir,'ui.css'),css.join('\n'));
  const mobileCss=await fs.readFile(path.join(root,'assets','sb-mobile-hero.css'),'utf8');const originalCss=css.join('\n');const oldMobile=/\s*#home \.hero:before\{[^{}]*background-image:url\('\/assets\/sb-opt-v2\/crop-35\.webp'\)[^{}]*\}/g;const matches=originalCss.match(oldMobile);if(matches?.length!==1)throw Error('Mobile hero CSS anchor mismatch');const revised=originalCss.replace(oldMobile,'\n')+'\n'+mobileCss;await fs.writeFile(path.join(mobileDir,'ui.css'),revised);
+ // Inline the small complete stylesheet at its existing cascade position. Avoid a late style swap/CLS and retain all desktop and section styles.
+ const finalFix=await fs.readFile(path.join(root,'assets','sb-mobile-aspect-fix.css'),'utf8');
+ const finalCss=revised+'\n'+finalFix;
+ if(/<\/style/i.test(finalCss)||/@import\b/i.test(finalCss))throw Error('Unexpected inline CSS content');
+ const htmlPath=path.join(out,'index.html');
+ const page=await fs.readFile(htmlPath,'utf8');
+ const cssLink='<link rel="stylesheet" href="/assets/sb-opt-v3/ui.css">';
+ if(page.split(cssLink).length!==2)throw Error('Expected exactly one stylesheet link');
+ const rendered=page.replace(cssLink,()=>'<style id="sb-ui-inline">\n'+finalCss+'\n</style>');
+ if(rendered.indexOf('id="sb-ui-inline"')>rendered.indexOf('</head>')||rendered.includes(cssLink)||rendered.includes('as="style" href="/assets/sb-opt-v3/ui.css"'))throw Error('Critical CSS still blocks on a network request');
+ await fs.writeFile(htmlPath,rendered);
+ console.log('Inline UI CSS: '+Buffer.byteLength(finalCss)+' bytes, external stylesheet request removed, desktop styles preserved');
  for(const [src,dest] of [['requirements941-app.js','main.js'],['sb-anime-watch.js','anime.js'],['sb-sections-lazy.js','sections.js'],['sb-anime-catalog-lazy.js','anime-catalog.js'],['sb-cinematic-home.js','home.js']]){const input=await fs.readFile(path.join(root,'assets',src),'utf8');const result=await minify(input,{compress:{passes:2,unsafe:false},mangle:{toplevel:false},format:{comments:false}});if(!result.code)throw Error('Empty '+dest);await fs.writeFile(path.join(dir,dest),result.code);console.log(dest,Buffer.byteLength(input),'->',Buffer.byteLength(result.code));}
  console.log('SB optimized crops',crops.length,'total bytes',total);
 }
