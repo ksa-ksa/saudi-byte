@@ -378,7 +378,7 @@ const crops=[
     "py": 74.2798353909465
   }
 ];
-const root=path.resolve(__dirname,'..'),out=path.join(root,'public'),dir=path.join(out,'assets','sb-opt-v1');
+const root=path.resolve(__dirname,'..'),out=path.join(root,'public'),dir=path.join(out,'assets','sb-opt-v2');
 async function main(){
  await fs.rm(out,{recursive:true,force:true});await fs.mkdir(out,{recursive:true});
  for(const name of ['index.html','ai-assistant.html','SAUDI-BYTE-PC-Care-Beta-Setup.exe','manifest.webmanifest','offline.html','robots.txt','sitemap.xml','sw.js','assets'])await fs.cp(path.join(root,name),path.join(out,name),{recursive:true});
@@ -386,7 +386,7 @@ async function main(){
  let total=0;const dims={};
  for(const crop of crops){const input=path.join(root,'assets',crop.source);const meta=dims[input]??=await sharp(input).metadata();const width=Math.min(meta.width,Math.max(1,Math.round(meta.width*100/crop.sx))),height=Math.min(meta.height,Math.max(1,Math.round(meta.height*100/crop.sy)));const left=Math.max(0,Math.min(meta.width-width,Math.round((meta.width-width)*crop.px/100))),top=Math.max(0,Math.min(meta.height-height,Math.round((meta.height-height)*crop.py/100)));const result=await sharp(input).extract({left,top,width,height}).webp({quality:86,effort:5}).toFile(path.join(dir,crop.name+'.webp'));total+=result.size;console.log(crop.name,width+'x'+height,result.size+' bytes');}
  const css=await Promise.all(['sb-companion.css','sb-anime-watch.css','sb-cinematic-home.css'].map(name=>fs.readFile(path.join(root,'assets',name),'utf8')));await fs.writeFile(path.join(dir,'ui.css'),css.join('\n'));
- for(const [src,dest] of [['requirements941-app.js','main.js'],['sb-anime-watch.js','anime.js']]){const input=await fs.readFile(path.join(root,'assets',src),'utf8');const result=await minify(input,{compress:false,mangle:false,format:{comments:false}});if(!result.code)throw Error('Empty '+dest);await fs.writeFile(path.join(dir,dest),result.code);console.log(dest,Buffer.byteLength(input),'->',Buffer.byteLength(result.code));}
+ for(const [src,dest] of [['requirements941-app.js','main.js'],['sb-anime-watch.js','anime.js'],['sb-sections-lazy.js','sections.js'],['sb-anime-catalog-lazy.js','anime-catalog.js'],['sb-cinematic-home.js','home.js']]){const input=await fs.readFile(path.join(root,'assets',src),'utf8');const result=await minify(input,{compress:{passes:2,unsafe:false},mangle:{toplevel:false},format:{comments:false}});if(!result.code)throw Error('Empty '+dest);await fs.writeFile(path.join(dir,dest),result.code);console.log(dest,Buffer.byteLength(input),'->',Buffer.byteLength(result.code));}
  console.log('SB optimized crops',crops.length,'total bytes',total);
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

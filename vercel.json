@@ -190,7 +190,7 @@
       ]
     },
     {
-      "source": "/assets/sb-opt-v1/:file",
+      "source": "/assets/sb-opt-v2/:file",
       "headers": [
         {
           "key": "Cache-Control",
