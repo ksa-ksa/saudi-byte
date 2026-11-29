@@ -83,5 +83,17 @@ async function groqSpeech(b){
  let failure=0;
  const parts=await Promise.all(chunks.map(async input=>{const r=await fetch('https://api.groq.com/openai/v1/audio/speech',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'canopylabs/orpheus-arabic-saudi',input,voice,response_format:'wav'}),signal});if(!r.ok){failure=r.status;groqLastError=r.status===429?'groq_quota':r.status===401||r.status===403?'groq_auth':r.status===400?'groq_request':'groq_unavailable';if(r.status===429){const sec=Math.max(60,Math.min(3600,Number(r.headers.get('retry-after'))||300));independentCooldown.set('groq',Date.now()+sec*1000);}return null;}const buf=Buffer.from(await r.arrayBuffer());console.info('SB_TTS groq audio',r.status,buf.length,buf.subarray(0,4).toString()==='RIFF'?'riff':'other');if(buf.length>3900000)throw Error('audio_size');return pcmFromWav(buf);}));
  if(failure||parts.some(x=>!x)){console.warn('SB_TTS independent','groq',failure||'empty');if(!independentCooldown.has('groq')||Date.now()>=independentCooldown.get('groq'))independentCooldown.set('groq',Date.now()+60000);return null;}
- const rate=parts[0].rate;if(parts.some(x=>x.rate!==rate))throw Error('wav_rate');const size=parts.reduce((n,x)=>n+x.pcm.length,0);if(size>3800000)throw Error('audio_size');groqLastError='';return {provider:'groq',mime:'audio/wav',audio:wav(Buffer.concat(parts.map(x=>x.pcm)),rate)};
+ const rate=parts[0].rate;if(parts.some(x=>x.rate!==rate))throw Error('wav_rate');const buffers=parts.map((p,i)=>trimGroqEdges(p.pcm,rate,i>0,i<parts.length-1));const size=buffers.reduce((n,x)=>n+x.length,0);if(size>3800000)throw Error('audio_size');groqLastError='';return {provider:'groq',mime:'audio/wav',audio:wav(Buffer.concat(buffers),rate)};
+}
+
+function trimGroqEdges(pcm,rate,trimStart,trimEnd){
+ // Only trim near-silent edges at joins, never internal speech or entire silent chunks.
+ const samples=pcm.length/2,block=Math.max(1,Math.floor(rate*.01)),keep=Math.floor(rate*.07),cap=Math.floor(rate*.65);
+ if(samples<rate*.4)return pcm;
+ function quiet(start,end){let peak=0;for(let i=start;i<end;i++)peak=Math.max(peak,Math.abs(pcm.readInt16LE(i*2)));return peak<=100;}
+ let left=0,right=samples;
+ if(trimStart){while(left+block<=Math.min(cap,samples)&&quiet(left,left+block))left+=block;left=Math.max(0,left-keep);}
+ if(trimEnd){while(right-block>=Math.max(samples-cap,left)&&quiet(right-block,right))right-=block;right=Math.min(samples,right+keep);}
+ if(right-left<rate*.2)return pcm;
+ return pcm.subarray(left*2,right*2);
 }
