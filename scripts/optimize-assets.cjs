@@ -402,8 +402,8 @@ async function main(){
  getAsset(kokoroBase+'onnx/model_quantized.onnx',path.join(kokoroDir,'model.onnx'));
  const hash=require('node:crypto').createHash('sha256').update(await fs.readFile(path.join(kokoroDir,'model.onnx'))).digest('hex');
  if(hash!=='fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478')throw Error('Kokoro checkpoint hash mismatch');
- getAsset('https://huggingface.co/hexgrad/Kokoro-82M/resolve/785407d1adfa7ae8fbef8ffd85f34ca127da3039/config.json',path.join(kokoroDir,'vocab.json'));
- const kv=JSON.parse(await fs.readFile(path.join(kokoroDir,'vocab.json'),'utf8'));if(!kv.vocab||!Number.isInteger(kv.vocab[' ']))throw Error('Kokoro vocabulary missing');
+ getAsset(kokoroBase+'tokenizer.json',path.join(kokoroDir,'vocab.json'));
+ const kv=JSON.parse(await fs.readFile(path.join(kokoroDir,'vocab.json'),'utf8'));if(!kv.model?.vocab||!Number.isInteger(kv.model.vocab[' ']))throw Error('Kokoro vocabulary missing');
  for(const id of ["af_heart","af_bella","af_nicole","af_sarah","af_nova","af_alloy","af_aoede","af_jessica","af_kore","af_river","af_sky","bf_emma","bf_isabella","bf_alice","bf_lily"]){const file=path.join(kokoroDir,id+'.bin');getAsset(kokoroBase+'voices/'+id+'.bin',file);if((await fs.stat(file)).size!==522240)throw Error('Invalid Kokoro voice '+id);}
  await require('esbuild').build({entryPoints:[path.join(root,'scripts','kokoro-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(kokoroDir,'worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'},alias:{'nabra-audio':path.join(sourceDir,'src','audio.ts')}});
  await fs.copyFile(path.join(root,'scripts','kokoro-LICENSE.txt'),path.join(kokoroDir,'LICENSE'));
