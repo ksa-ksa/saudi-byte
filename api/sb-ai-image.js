@@ -1,7 +1,7 @@
 'use strict';
 const limits=new Map();let day=-1,used=0;const model='@cf/black-forest-labs/flux-1-schnell';
 const fail=(res,status,error)=>res.status(status).json({error});
-function imagePrompt(q){const match=q.trim().match(/^(?:من فضلك\s+|لو سمحت\s+|please\s+)?(?:أبي(?:ك)?\s+|ابي(?:ك)?\s+|ابغى\s+|أبغى\s+|أريد\s+|اريد\s+|can you\s+|could you\s+|i want you to\s+)?(?:(?:ول[ّ]?د|ولد|توليد|أنشئ|انشئ|إنشاء|انشاء|صم[ّ]?م|ارسم|سو[ّ]?|سوي|اصنع|أصنع|اعمل|أعمل)\s*(?:لي|لنا)?\s*(?:صور(?:ة|ه)?|رسم[ةه]|خلفي[ةه]|بوستر|شعار|لوجو)|(?:generate|create|draw|design|make|render)\s+(?:me\s+)?(?:an?\s+|the\s+)?(?:images?|pictures?|pics?|illustrations?|wallpapers?|posters?|logos?))\s*(?:of\s+|for\s+|عن\s+|لـ\s+|[:،]\s*)?(.+)$/iu);if(!match||match[1].trim().length<3)return null;return q.trim().slice(0,1500);}
+function imagePrompt(q){const match=q.trim().match(/^(?:من فضلك\s+|لو سمحت\s+|please\s+)?(?:أبي(?:ك)?\s+|ابي(?:ك)?\s+|ابغى\s+|أبغى\s+|أريد\s+|اريد\s+|can you\s+|could you\s+|i want you to\s+)?(?:(?:(?:ت)?ول[ّ]?د|توليد|أنشئ|انشئ|تنشئ|تنشي|إنشاء|انشاء|(?:ت)?صم[ّ]?م|ارسم|ترسم|سو[ّ]?|سوي|تسوي|اصنع|أصنع|تصنع|اعمل|أعمل|تعمل)\s*(?:لي|لنا)?\s*(?:صور(?:ة|ه)?|رسم[ةه]|خلفي[ةه]|بوستر|شعار|لوجو)|(?:generate|create|draw|design|make|render)\s+(?:me\s+)?(?:an?\s+|the\s+)?(?:images?|pictures?|pics?|illustrations?|wallpapers?|posters?|logos?))\s*(?:of\s+|for\s+|عن\s+|لـ\s+|[:،]\s*)?(.+)$/iu);if(!match||match[1].trim().length<3)return null;return q.trim().slice(0,1500);}
 module.exports=async function(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST')return fail(res,405,'method');
