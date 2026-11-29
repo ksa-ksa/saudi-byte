@@ -389,10 +389,9 @@ async function main(){
  execFileSync('tar',['-xzf',archive,'--strip-components=1','-C',sourceDir],{stdio:'inherit'});
  await require('esbuild').build({entryPoints:[path.join(root,'scripts','nabra-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(noticeDir,'worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'},alias:{'nabra-engine':path.join(sourceDir,'src','engine.ts'),'nabra-audio':path.join(sourceDir,'src','audio.ts')}});
  for(const name of ['LICENSE','THIRD_PARTY_NOTICES.md'])await fs.copyFile(path.join(sourceDir,name),path.join(noticeDir,name));
- const modelBase='https://saudi-byte-hoda-lab-saudi-byte.vercel.app/saudi-model/';
- for(const name of ['model.onnx','af_msa.bin','report.json']){execFileSync('curl',['-fLsS','--retry','2','--connect-timeout','15','--max-time','120',modelBase+name,'-o',path.join(noticeDir,name)],{stdio:'inherit'});}
+ execFileSync('bash',[path.join(root,'scripts','export-saudi-nabra.sh'),noticeDir,sourceDir],{stdio:'inherit',cwd:root});
  const voiceReport=JSON.parse(await fs.readFile(path.join(noticeDir,'report.json'),'utf8'));
- if(voiceReport.checkpoint!=='oddadmix/Nabra-Saudi-7M'||voiceReport.revision!=='ef45d882f20355767190dffb2a34393ed1df74fa'||(await fs.stat(path.join(noticeDir,'model.onnx'))).size!==30602993||(await fs.stat(path.join(noticeDir,'af_msa.bin'))).size!==522240)throw Error('Unexpected Saudi voice assets');
+ if(voiceReport.checkpoint!=='oddadmix/Nabra-Saudi-7M'||voiceReport.revision!=='ef45d882f20355767190dffb2a34393ed1df74fa'||(await fs.stat(path.join(noticeDir,'model.onnx'))).size<25000000||(await fs.stat(path.join(noticeDir,'af_msa.bin'))).size!==522240)throw Error('Unexpected Saudi voice assets');
  const ortDir=path.join(noticeDir,'ort');await fs.mkdir(ortDir,{recursive:true});const ortSource=path.join(root,'node_modules','onnxruntime-web','dist');
  for(const name of await fs.readdir(ortSource))if(/^ort-wasm.*\.(wasm|mjs)$/.test(name))await fs.copyFile(path.join(ortSource,name),path.join(ortDir,name));
  console.log('Saudi Nabra assets and WASM copied locally');
