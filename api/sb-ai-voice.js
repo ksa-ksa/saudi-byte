@@ -1,5 +1,5 @@
 'use strict';
-const limits=new Map();let total=0,reset=0,probeAt=0,quotaUntil=0;
+const limits=new Map();let total=0,reset=0,probeAt=0,quotaUntil=0;const independentCooldown=new Map();
 const model='gemini-3.8-flash-lite-tts';
 const allowed=new Set(['Kore','Aoede']);
 function fail(res,status,error){console.warn('SB_TTS',error);return res.status(status).json({error});}
@@ -10,11 +10,13 @@ module.exports=async(req,res)=>{
  const probe=req.method==='GET'&&process.env.VERCEL_ENV==='preview'&&req.query?.probe==='1';
  if(req.method!=='POST'&&!probe)return fail(res,405,'method');
  if(!probe&&req.headers.origin!=='https://'+req.headers.host)return fail(res,403,'origin');
- if(!process.env.SB_AI_API_KEY)return fail(res,503,'not_configured');
+
  const b=probe?{text:'هلا وسهلا، أنا مساعد سعودي بايت.',voice:'Kore',dialect:'ar-SA',consent:true}:req.body;
  if(!b||b.consent!==true||typeof b.text!=='string'||!b.text.trim()||b.text.length>1400||!allowed.has(b.voice)||!['ar','ar-SA','en-US'].includes(b.dialect))return fail(res,400,'invalid_request');
- const now=Date.now();if(now<quotaUntil)return quota(res,'provider_quota',Math.max(1,Math.ceil((quotaUntil-now)/1000)));if(now>reset){total=0;reset=now+3600000;}if(probe&&now-probeAt<300000)return fail(res,429,'probe_limit');if(probe)probeAt=now;
+ const now=Date.now();if(now>reset){total=0;reset=now+3600000;}if(probe&&now-probeAt<300000)return fail(res,429,'probe_limit');if(probe)probeAt=now;
  for(const [k,v] of limits)if(v.end<now)limits.delete(k);const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0];const v=limits.get(ip)||{n:0,end:now+60000};if(v.n>=4||total>=60||limits.size>1000)return quota(res,'voice_limit',Math.max(1,Math.ceil(((total>=60?reset:v.end)-now)/1000)));v.n++;total++;limits.set(ip,v);
+ const independent=await independentVoice(b).catch(()=>null);if(independent){console.info('SB_TTS success',independent.provider);if(probe)return res.status(200).json({ok:true,provider:independent.provider,bytes:independent.audio.length});res.setHeader('X-SB-Voice-Provider',independent.provider);res.setHeader('Content-Type',independent.mime);return res.status(200).send(independent.audio);}
+ if(!process.env.SB_AI_API_KEY)return fail(res,503,'not_configured');if(Date.now()<quotaUntil)return quota(res,'provider_quota',Math.max(1,Math.ceil((quotaUntil-Date.now())/1000)));
  try{
  // Send only the reply to TTS. Style instructions in the speech text may be spoken aloud.
  const payload={contents:[{parts:[{text:b.text.trim()}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:b.voice}}}}};
@@ -24,6 +26,25 @@ module.exports=async(req,res)=>{
  const mime=part.inlineData.mimeType||'';let audio=Buffer.from(part.inlineData.data,'base64');if(!audio.length||audio.length>3900000)return fail(res,502,'audio_size');
  if(audio.subarray(0,4).toString()!=='RIFF'){if(!/audio\/(?:L16|pcm)/i.test(mime))return fail(res,502,'audio_format');const rate=Number(mime.match(/rate=(\d+)/i)?.[1]||24000);if(rate<8000||rate>48000)return fail(res,502,'audio_format');audio=wav(audio,rate);}
  if(probe)return res.status(200).json({ok:true,voice:b.voice,bytes:audio.length});
- res.setHeader('Content-Type','audio/wav');return res.status(200).send(audio);
+ console.info('SB_TTS success','gemini');res.setHeader('X-SB-Voice-Provider','gemini');res.setHeader('Content-Type','audio/wav');return res.status(200).send(audio);
  }catch{return fail(res,502,'provider_unavailable');}
 };
+function xml(s){return s.replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));}
+async function independentVoice(b){
+ const en=b.dialect==='en-US',region=String(process.env.SB_AZURE_SPEECH_REGION||'').trim().toLowerCase(),key=process.env.SB_AZURE_SPEECH_KEY;
+ const azure=!!key&&/^[a-z][a-z0-9]{1,30}$/.test(region);
+ const cf=en&&process.env.SB_CF_AI_TOKEN&&/^[a-f0-9]{32}$/i.test(String(process.env.SB_CF_ACCOUNT_ID||'').trim());
+ const choices=[];if(azure)choices.push('azure');if(cf)choices.push('cloudflare');
+ for(const provider of choices){
+ if(Date.now()<(independentCooldown.get(provider)||0))continue;
+ try{
+ let url,headers,body;
+ if(provider==='azure'){const locale=en?'en-US':b.dialect==='ar-SA'?'ar-SA':'ar-EG';const voice=en?'en-US-JennyNeural':b.dialect==='ar-SA'?'ar-SA-ZariyahNeural':'ar-EG-SalmaNeural';url='https://'+region+'.tts.speech.microsoft.com/cognitiveservices/v1';headers={'Ocp-Apim-Subscription-Key':key.trim(),'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3','User-Agent':'SaudiByteAI'};body='<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="'+locale+'"><voice name="'+voice+'">'+xml(b.text.trim())+'</voice></speak>';}
+ else{url='https://api.cloudflare.com/client/v4/accounts/'+process.env.SB_CF_ACCOUNT_ID.trim()+'/ai/run/@cf/deepgram/aura-1';headers={Authorization:'Bearer '+process.env.SB_CF_AI_TOKEN.trim(),'Content-Type':'application/json'};body=JSON.stringify({text:b.text.trim(),speaker:'asteria',encoding:'mp3'});}
+ const r=await fetch(url,{method:'POST',headers,body,signal:AbortSignal.timeout(7000)});
+ if(!r.ok){console.warn('SB_TTS independent',provider,r.status);independentCooldown.set(provider,Date.now()+(r.status===429?300000:60000));continue;}
+ const mime=String(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();if(!['audio/mpeg','audio/mp3','application/octet-stream','audio/wav','audio/x-wav'].includes(mime))throw Error('audio_type');
+ const audio=Buffer.from(await r.arrayBuffer());if(audio.length<4||audio.length>3900000)throw Error('audio_size');const wav=audio.subarray(0,4).toString()==='RIFF',mp3=audio.subarray(0,3).toString()==='ID3'||(audio[0]===255&&(audio[1]&224)===224);if(!wav&&!mp3)throw Error('audio_format');return {provider,audio,mime:wav?'audio/wav':'audio/mpeg'};
+ }catch{console.warn('SB_TTS independent',provider,'unavailable');independentCooldown.set(provider,Date.now()+60000);}
+ }return null;
+}
