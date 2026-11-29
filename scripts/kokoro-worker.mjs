@@ -4,7 +4,7 @@ import {concat,toWavBlob} from 'nabra-audio';
 const VOICES=new Set(["af_heart","af_bella","af_nicole","af_sarah","af_nova","af_alloy","af_aoede","af_jessica","af_kore","af_river","af_sky","bf_emma","bf_isabella","bf_alice","bf_lily"]);
 const base=new URL('/assets/kokoro-v1/',self.location.href);
 ort.env.wasm.wasmPaths=new URL('/assets/nabra/ort/',self.location.href).href;
-const threads=self.crossOriginIsolated?Math.max(1,Math.min(4,Math.floor((navigator.hardwareConcurrency||2)/2))):1;
+const threads=self.crossOriginIsolated?Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2))):1;
 ort.env.wasm.numThreads=threads;
 let backend=threads>1?'CPU '+threads+' threads':'CPU';
 let session=null,vocab=null,busy=false,queued=null;const warmed=new Set();const styles=new Map();
