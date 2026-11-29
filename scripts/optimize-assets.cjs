@@ -387,7 +387,7 @@ async function main(){
  const {execFileSync}=require('node:child_process');
  execFileSync('curl',['-fLsS','--retry','2','--connect-timeout','15','--max-time','90','https://codeload.github.com/Oddadmix/nabra-tts/tar.gz/16b5281ce61993df3526740990cf845a3f3036f4','-o',archive],{stdio:'inherit'});
  execFileSync('tar',['-xzf',archive,'--strip-components=1','-C',sourceDir],{stdio:'inherit'});
- await require('esbuild').build({entryPoints:[path.join(root,'scripts','nabra-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(noticeDir,'worker.mjs'),minify:true,legalComments:'linked',loader:{'.wasm':'file'},alias:{'nabra-engine':path.join(sourceDir,'src','engine.ts'),'nabra-audio':path.join(sourceDir,'src','audio.ts')}});
+ await require('esbuild').build({entryPoints:[path.join(root,'scripts','nabra-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(noticeDir,'worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'},alias:{'nabra-engine':path.join(sourceDir,'src','engine.ts'),'nabra-audio':path.join(sourceDir,'src','audio.ts')}});
  for(const name of ['LICENSE','THIRD_PARTY_NOTICES.md'])await fs.copyFile(path.join(sourceDir,name),path.join(noticeDir,name));
  console.log('Nabra local worker bundled from pinned upstream source');
  await fs.mkdir(dir,{recursive:true});
