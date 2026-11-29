@@ -395,6 +395,23 @@ async function main(){
  const ortDir=path.join(noticeDir,'ort');await fs.mkdir(ortDir,{recursive:true});const ortSource=path.join(root,'node_modules','onnxruntime-web','dist');
  for(const name of await fs.readdir(ortSource))if(/^ort-wasm.*\.(wasm|mjs)$/.test(name))await fs.copyFile(path.join(ortSource,name),path.join(ortDir,name));
  console.log('Saudi Nabra assets and WASM copied locally');
+ const kokoroDir=path.join(out,'assets','kokoro-v1');await fs.mkdir(kokoroDir,{recursive:true});
+ const kokoroRev='1939ad2a8e416c0acfeecc08a694d14ef25f2231';
+ const kokoroBase='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/'+kokoroRev+'/';
+ const getAsset=(url,file)=>execFileSync('curl',['-fLsS','--retry','2','--connect-timeout','20','--max-time','180',url,'-o',file],{stdio:'inherit'});
+ getAsset(kokoroBase+'onnx/model_quantized.onnx',path.join(kokoroDir,'model.onnx'));
+ const hash=require('node:crypto').createHash('sha256').update(await fs.readFile(path.join(kokoroDir,'model.onnx'))).digest('hex');
+ if(hash!=='fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478')throw Error('Kokoro checkpoint hash mismatch');
+ getAsset('https://huggingface.co/hexgrad/Kokoro-82M/resolve/785407d1adfa7ae8fbef8ffd85f34ca127da3039/config.json',path.join(kokoroDir,'vocab.json'));
+ const kv=JSON.parse(await fs.readFile(path.join(kokoroDir,'vocab.json'),'utf8'));if(!kv.vocab||!Number.isInteger(kv.vocab[' ']))throw Error('Kokoro vocabulary missing');
+ for(const id of ["af_heart","af_bella","af_nicole","af_sarah","af_nova","af_alloy","af_aoede","af_jessica","af_kore","af_river","af_sky","bf_emma","bf_isabella","bf_alice","bf_lily"]){const file=path.join(kokoroDir,id+'.bin');getAsset(kokoroBase+'voices/'+id+'.bin',file);if((await fs.stat(file)).size!==522240)throw Error('Invalid Kokoro voice '+id);}
+ await require('esbuild').build({entryPoints:[path.join(root,'scripts','kokoro-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(kokoroDir,'worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'},alias:{'nabra-audio':path.join(sourceDir,'src','audio.ts')}});
+ await fs.copyFile(path.join(root,'scripts','kokoro-LICENSE.txt'),path.join(kokoroDir,'LICENSE'));
+ await fs.copyFile(path.join(root,'scripts','kokoro-phonemize.mjs'),path.join(kokoroDir,'phonemize-source.mjs'));
+ const phDir=path.join(root,'node_modules','phonemizer');for(const name of await fs.readdir(phDir))if(/^(license|copying)/i.test(name))await fs.copyFile(path.join(phDir,name),path.join(kokoroDir,'phonemizer-'+name));
+ await fs.writeFile(path.join(kokoroDir,'NOTICE.txt'),'Kokoro-82M by hexgrad, Apache-2.0. ONNX model: onnx-community/Kokoro-82M-v1.0-ONNX. Phonemizer uses eSpeak NG (GPL-3.0), source: https://github.com/xenova/phonemizer.js and https://github.com/espeak-ng/espeak-ng. Kokoro phonemization source: https://github.com/hexgrad/kokoro/tree/dfb907a02bba8152ca444717ca5d78747ccb4bec/kokoro.js.\n');
+ console.log('SB_KOKORO verified q8 model and 15 female voices');
+
  console.log('Nabra local worker bundled from pinned upstream source');
  await fs.mkdir(dir,{recursive:true});
  const mobileDir=path.join(out,'assets','sb-opt-v3');await fs.mkdir(mobileDir,{recursive:true});
