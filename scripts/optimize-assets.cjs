@@ -382,20 +382,9 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'public'),dir=path.jo
 async function main(){
  await fs.rm(out,{recursive:true,force:true});await fs.mkdir(out,{recursive:true});
  for(const name of ['index.html','ai-assistant.html','SAUDI-BYTE-PC-Care-Beta-Setup.exe','manifest.webmanifest','offline.html','robots.txt','sitemap.xml','sw.js','assets'])await fs.cp(path.join(root,name),path.join(out,name),{recursive:true});
- const sourceDir=path.join(root,'node_modules','.sb-nabra-source'),noticeDir=path.join(out,'assets','nabra'),archive=path.join(noticeDir,'nabra-source-16b5281ce61993df3526740990cf845a3f3036f4.tar.gz');
- await fs.rm(sourceDir,{recursive:true,force:true});await fs.mkdir(sourceDir,{recursive:true});await fs.mkdir(noticeDir,{recursive:true});
  const {execFileSync}=require('node:child_process');
- execFileSync('curl',['-fLsS','--retry','2','--connect-timeout','15','--max-time','90','https://codeload.github.com/Oddadmix/nabra-tts/tar.gz/16b5281ce61993df3526740990cf845a3f3036f4','-o',archive],{stdio:'inherit'});
- execFileSync('tar',['-xzf',archive,'--strip-components=1','-C',sourceDir],{stdio:'inherit'});
- await require('esbuild').build({entryPoints:[path.join(root,'scripts','nabra-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(noticeDir,'worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'},alias:{'nabra-engine':path.join(sourceDir,'src','engine.ts'),'nabra-audio':path.join(sourceDir,'src','audio.ts')}});
- for(const name of ['LICENSE','THIRD_PARTY_NOTICES.md'])await fs.copyFile(path.join(sourceDir,name),path.join(noticeDir,name));
- execFileSync('bash',[path.join(root,'scripts','export-saudi-nabra.sh'),noticeDir,sourceDir],{stdio:'inherit',cwd:root});
- const voiceReport=JSON.parse(await fs.readFile(path.join(noticeDir,'report.json'),'utf8'));
- if(voiceReport.checkpoint!=='oddadmix/Nabra-Saudi-7M'||voiceReport.revision!=='ef45d882f20355767190dffb2a34393ed1df74fa'||(await fs.stat(path.join(noticeDir,'model.onnx'))).size<25000000||(await fs.stat(path.join(noticeDir,'af_msa.bin'))).size!==522240)throw Error('Unexpected Saudi voice assets');
- const ortDir=path.join(noticeDir,'ort');await fs.mkdir(ortDir,{recursive:true});const ortSource=path.join(root,'node_modules','onnxruntime-web','dist');
- for(const name of await fs.readdir(ortSource))if(/^ort-wasm.*\.(wasm|mjs)$/.test(name))await fs.copyFile(path.join(ortSource,name),path.join(ortDir,name));
- console.log('Saudi Nabra assets and WASM copied locally');
- const kokoroDir=path.join(out,'assets','kokoro-v1');await fs.mkdir(kokoroDir,{recursive:true});
+ const kokoroDir=path.join(out,'assets','kokoro-v1');await fs.rm(path.join(out,'assets','nabra'),{recursive:true,force:true});await fs.rm(kokoroDir,{recursive:true,force:true});await fs.mkdir(kokoroDir,{recursive:true});
+ const ortDir=path.join(kokoroDir,'ort');await fs.mkdir(ortDir,{recursive:true});const ortSource=path.join(root,'node_modules','onnxruntime-web','dist');for(const name of await fs.readdir(ortSource))if(/^ort-wasm-simd-threaded\.(wasm|mjs)$/.test(name))await fs.copyFile(path.join(ortSource,name),path.join(ortDir,name));if(!(await fs.readdir(ortDir)).some(n=>n.endsWith('.wasm')))throw Error('Missing CPU WASM');
  const kokoroRev='1939ad2a8e416c0acfeecc08a694d14ef25f2231';
  const kokoroBase='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/'+kokoroRev+'/';
  const getAsset=(url,file)=>execFileSync('curl',['-fLsS','--retry','2','--connect-timeout','20','--max-time','180',url,'-o',file],{stdio:'inherit'});
@@ -405,11 +394,7 @@ async function main(){
  getAsset(kokoroBase+'tokenizer.json',path.join(kokoroDir,'vocab.json'));
  const kv=JSON.parse(await fs.readFile(path.join(kokoroDir,'vocab.json'),'utf8'));if(!kv.model?.vocab||!Number.isInteger(kv.model.vocab[' ']))throw Error('Kokoro vocabulary missing');
  for(const id of ["af_heart","af_bella","af_nicole","af_sarah","af_nova","af_alloy","af_aoede","af_jessica","af_kore","af_river","af_sky","bf_emma","bf_isabella","bf_alice","bf_lily"]){const file=path.join(kokoroDir,id+'.bin');getAsset(kokoroBase+'voices/'+id+'.bin',file);if((await fs.stat(file)).size!==522240)throw Error('Invalid Kokoro voice '+id);}
- await require('esbuild').build({entryPoints:[path.join(root,'scripts','kokoro-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(kokoroDir,'worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'},alias:{'nabra-audio':path.join(sourceDir,'src','audio.ts')}});
- // Use the official pinned full-precision model for the optional GPU path. Split static files to stay below per-file hosting limits.
- const fullGpu=path.join(require('node:os').tmpdir(),'sb-kokoro-fp32-'+process.pid+'.onnx');
- try{getAsset(kokoroBase+'onnx/model.onnx',fullGpu);const bytes=await fs.readFile(fullGpu);const digest=require('node:crypto').createHash('sha256').update(bytes).digest('hex');if(digest!=='8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb')throw Error('Kokoro FP32 checkpoint hash mismatch');const parts=[];for(let at=0,i=0;at<bytes.length;at+=16777216,i++){const name='gpu-fp32-'+String(i).padStart(2,'0')+'.bin';const data=bytes.subarray(at,at+16777216);await fs.writeFile(path.join(kokoroDir,name),data);parts.push({name,bytes:data.length});}await fs.writeFile(path.join(kokoroDir,'gpu-manifest.json'),JSON.stringify({version:1,bytes:bytes.length,sha256:digest,parts}));console.log('SB_HEART_GPU_MODEL_OK',bytes.length,parts.length);}finally{await fs.rm(fullGpu,{force:true});}
- await require('esbuild').build({entryPoints:[path.join(root,'scripts','kokoro-gpu-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(kokoroDir,'gpu-worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'},alias:{'nabra-audio':path.join(sourceDir,'src','audio.ts')}});
+ await require('esbuild').build({entryPoints:[path.join(root,'scripts','kokoro-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(kokoroDir,'worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'}});
  await fs.copyFile(path.join(root,'scripts','kokoro-LICENSE.txt'),path.join(kokoroDir,'LICENSE'));
  await fs.copyFile(path.join(root,'scripts','kokoro-phonemize.mjs'),path.join(kokoroDir,'phonemize-source.mjs'));
  const phDir=path.join(root,'node_modules','phonemizer');for(const name of await fs.readdir(phDir))if(/^(license|copying)/i.test(name))await fs.copyFile(path.join(phDir,name),path.join(kokoroDir,'phonemizer-'+name));
@@ -417,7 +402,7 @@ async function main(){
  console.log('SB_KOKORO verified q8 model and 15 female voices');
  execFileSync(process.execPath,[path.join(root,'scripts','test-voice-browser.cjs')],{stdio:'inherit',cwd:root,timeout:360000});
 
- console.log('Nabra local worker bundled from pinned upstream source');
+ console.log('SB English-only local HEART build; no Nabra or GPU model');
  await fs.mkdir(dir,{recursive:true});
  const mobileDir=path.join(out,'assets','sb-opt-v3');await fs.mkdir(mobileDir,{recursive:true});
  let total=0;const dims={};
