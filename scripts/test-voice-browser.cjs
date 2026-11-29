@@ -18,14 +18,14 @@ const gpuProbe=await (async()=>{const path='/assets/kokoro-v1/gpu-worker.mjs?v=1
 
 // Exercise the real assistant UI with a stubbed text response, never call a billable API.
 console.log('SB_ENGINE_BENCHMARK',JSON.stringify(report));const ui=await browser.newPage();await ui.addInitScript(()=>{localStorage.setItem('sb-lite-voice-prefs-v1',JSON.stringify({language:'en',dialect:'ar-SA',selected:{ar:'nabra',en:'kokoro:af_heart'},rates:{ar:.85,en:1},autoByLang:{ar:false,en:true},voice:true}));window.__voicePlay=[];const A=window.Audio;window.Audio=function(...args){const a=new A(...args);a.addEventListener('playing',()=>window.__voicePlay.push(performance.now()));return a;};window.Audio.prototype=A.prototype;});
-await ui.route('**/api/sb-ai-beta',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({answer:'Hello! How can I help?',sources:[],media:[]})}));
+let capturedNickname=null;await ui.route('**/api/sb-ai-beta',route=>{capturedNickname=route.request().postDataJSON().nickname;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({answer:'Hello! How can I help?',sources:[],media:[]})});});
 ui.on('pageerror',e=>console.log('VOICE_UI_ERROR',e.message));
 await ui.goto('http://127.0.0.1:'+server.address().port+'/ai-assistant.html');
 async function poll(fn,ms){const until=Date.now()+ms;while(Date.now()<until){if(await fn())return;await new Promise(r=>setTimeout(r,100));}throw Error('UI condition timed out');}
 await poll(()=>ui.evaluate(()=>document.documentElement.lang==='en'&&document.getElementById('voice').checked),20000);
-await ui.locator('#cloud').check();await ui.locator('#question').fill('Hello');await ui.locator('#send').click();
+await ui.locator('#lina-nickname').fill('Sky');await ui.locator('#lina-nickname-form button[type=submit]').click();await poll(()=>ui.evaluate(()=>document.querySelector('#chat')?.textContent.includes('Nice to meet you, Sky!')),10000);await ui.locator('#cloud').check();await ui.locator('#question').fill('Hello');await ui.locator('#send').click();
 await poll(()=>ui.evaluate(()=>document.querySelector('#chat')?.textContent.includes('Hello! How can I help?')),20000);
-const displayed=await ui.evaluate(()=>performance.now());await poll(()=>ui.evaluate(()=>window.__voicePlay.length>0),150000);report.uiAutoPlayMs=Math.max(0,Math.round(await ui.evaluate(()=>window.__voicePlay[0])-displayed));report.uiAutoPlayed=true;report.uiIsolated=await ui.evaluate(()=>crossOriginIsolated);
+const displayed=await ui.evaluate(()=>performance.now());await poll(()=>ui.evaluate(()=>window.__voicePlay.length>0),150000);report.uiAutoPlayMs=Math.max(0,Math.round(await ui.evaluate(()=>window.__voicePlay[0])-displayed));report.uiAutoPlayed=true;if(capturedNickname!=='Sky')throw Error('Nickname not forwarded');report.nicknameTested=true;report.uiIsolated=await ui.evaluate(()=>crossOriginIsolated);
 await ui.locator('#stop').click();await ui.close();
 console.log('SB_BROWSER_VOICE_OK',JSON.stringify(report));await fs.writeFile(path.join(root,'assets/kokoro-v1/browser-report.json'),JSON.stringify(report));
 }finally{if(browser)await browser.close();server.close();}}
