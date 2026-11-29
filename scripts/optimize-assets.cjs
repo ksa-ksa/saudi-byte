@@ -382,6 +382,9 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'public'),dir=path.jo
 async function main(){
  await fs.rm(out,{recursive:true,force:true});await fs.mkdir(out,{recursive:true});
  for(const name of ['index.html','ai-assistant.html','SAUDI-BYTE-PC-Care-Beta-Setup.exe','manifest.webmanifest','offline.html','robots.txt','sitemap.xml','sw.js','assets'])await fs.cp(path.join(root,name),path.join(out,name),{recursive:true});
+ await require('esbuild').build({entryPoints:[path.join(root,'scripts','nabra-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(out,'assets','nabra','worker.mjs'),minify:true,legalComments:'linked',loader:{'.wasm':'file'}});
+ const noticeDir=path.join(out,'assets','nabra');for(const name of ['LICENSE','THIRD_PARTY_NOTICES.md'])await fs.copyFile(path.join(root,'node_modules','nabra-tts',name),path.join(noticeDir,name));
+ console.log('Nabra local worker bundled');
  await fs.mkdir(dir,{recursive:true});
  const mobileDir=path.join(out,'assets','sb-opt-v3');await fs.mkdir(mobileDir,{recursive:true});
  let total=0;const dims={};

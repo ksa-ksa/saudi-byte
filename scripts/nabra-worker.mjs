@@ -1,0 +1,14 @@
+'use strict';
+import { NabraTTS } from 'nabra-tts';
+let engine=null,loading=null,busy=false;
+self.onmessage=async({data:m})=>{
+ if(busy||!m||!Number.isSafeInteger(m.id)||typeof m.text!=='string'||!m.text.trim()||m.text.length>1400)return;
+ busy=true;
+ try{
+ if(!engine){loading??=NabraTTS.load({worker:false,device:'wasm',dtype:'fp32',numThreads:1,cache:true,onProgress:p=>self.postMessage({id:m.id,type:'progress',file:p.file,loaded:p.loaded,total:p.total})});engine=await loading;}
+ self.postMessage({id:m.id,type:'generating'});
+ const {audio}=await engine.generate(m.text,{speed:1});
+ if(!audio?.length||audio.length>4800000)throw Error('audio_size');
+ const blob=engine.toWav(audio);self.postMessage({id:m.id,type:'audio',blob});
+ }catch(e){self.postMessage({id:m.id,type:'error',reason:'local_engine_failed'});console.warn('SB_NABRA local engine',String(e?.message||'unavailable').slice(0,250));loading=null;engine=null;}finally{busy=false;}
+};
