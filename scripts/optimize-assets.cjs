@@ -400,6 +400,7 @@ async function main(){
  const phDir=path.join(root,'node_modules','phonemizer');for(const name of await fs.readdir(phDir))if(/^(license|copying)/i.test(name))await fs.copyFile(path.join(phDir,name),path.join(kokoroDir,'phonemizer-'+name));
  await fs.writeFile(path.join(kokoroDir,'NOTICE.txt'),'Kokoro-82M by hexgrad, Apache-2.0. ONNX model: onnx-community/Kokoro-82M-v1.0-ONNX. Phonemizer uses eSpeak NG (GPL-3.0), source: https://github.com/xenova/phonemizer.js and https://github.com/espeak-ng/espeak-ng. Kokoro phonemization source: https://github.com/hexgrad/kokoro/tree/dfb907a02bba8152ca444717ca5d78747ccb4bec/kokoro.js.\n');
  console.log('SB_KOKORO verified q8 model and 15 female voices');
+ execFileSync(process.execPath,[path.join(root,'scripts','test-image-route.cjs')],{stdio:'inherit',cwd:root,timeout:20000});
  execFileSync(process.execPath,[path.join(root,'scripts','test-voice-browser.cjs')],{stdio:'inherit',cwd:root,timeout:360000});
 
  console.log('SB English-only local HEART build; no Nabra or GPU model');
