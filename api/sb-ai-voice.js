@@ -15,8 +15,8 @@ module.exports=async(req,res)=>{
  const now=Date.now();if(now>reset){total=0;reset=now+3600000;}if(probe&&now-probeAt<300000)return fail(res,429,'probe_limit');if(probe)probeAt=now;
  for(const [k,v] of limits)if(v.end<now)limits.delete(k);const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0];const v=limits.get(ip)||{n:0,end:now+60000};if(v.n>=4||total>=60||limits.size>1000)return fail(res,429,'voice_limit');v.n++;total++;limits.set(ip,v);
  try{
- const style=b.dialect==='en-US'?'Natural clear conversational American English, confident female voice, brisk but intelligible pace.':b.dialect==='ar-SA'?'Natural Saudi Arabic, friendly female voice, clear fluent Gulf pronunciation and brisk conversational pace. Preserve technical names.':'Clear Modern Standard Arabic, female voice, smooth natural brisk pace. Preserve technical names.';
- const payload={contents:[{parts:[{text:style+' Read the following text aloud exactly, without adding commentary:\n'+b.text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:b.voice}}}}};
+ // Send only the reply to TTS. Style instructions in the speech text may be spoken aloud.
+ const payload={contents:[{parts:[{text:b.text.trim()}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:b.voice}}}}};
  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.SB_AI_API_KEY.trim()},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});
  const data=await r.json().catch(()=>({}));if(!r.ok){console.warn('SB_TTS provider',r.status,String(data.error?.status||''));return fail(res,502,r.status===429?'provider_quota':r.status===404?'provider_model':r.status===400?'provider_request':'provider_unavailable');}
  const part=data.candidates?.[0]?.content?.parts?.find(p=>p.inlineData?.data);if(!part)return fail(res,502,'empty_audio');
