@@ -3,3 +3,39 @@ body.lite{height:100dvh;overflow:hidden;background:radial-gradient(ellipse at bo
 .lite-generated-image{display:block;width:min(100%,620px);height:auto;max-height:65dvh;object-fit:contain;border-radius:12px;margin-top:12px;background:#151217}.lite .lite-image-download{display:inline-block;padding:9px 14px;background:#36181f;border:1px solid #63303b;border-radius:9px;margin:9px 0 0;text-decoration:none;min-height:44px}
 
 @media(max-width:380px){.lite-brand h1{font-size:17px}.lite-brand h1 small{font-size:9px;padding:3px;white-space:nowrap}.lite-brand img{width:28px;height:28px}.lite-top select{max-width:80px;padding:6px}}
+
+/* Responsive constraints and iOS input focus without disabling user zoom. */
+.lite main,.lite-shell,.lite-header,.lite-feed,.lite-consent,.lite-bottom,.lite .bai-chat-panel form,.lite .bai-chat-panel .actions{min-width:0;max-width:100%}
+.lite .message,.lite .message>*{min-width:0;overflow-wrap:anywhere}
+.lite .message img,.lite .message video,.lite .message iframe,.lite .message canvas{max-width:100%;height:auto}
+.lite .message pre{max-width:100%;overflow:auto;white-space:pre-wrap}
+.lite .message table{display:block;max-width:100%;overflow:auto}
+.lite .bai-chat-consent label{min-width:0;max-width:100%}
+.lite .bai-chat-consent label span{min-width:0;overflow-wrap:anywhere}
+.lite .bai-chat-consent input{flex:none}
+@media(max-width:850px){
+html{max-width:100%;-webkit-text-size-adjust:100%}
+body.lite{width:100%;max-width:100%;height:100vh;height:100dvh}
+.lite main{width:100%;height:100%;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+.lite-header{padding-top:max(8px,env(safe-area-inset-top))}
+.lite-brand{min-width:0;flex-wrap:wrap}
+.lite-brand h1{white-space:normal;min-width:0}
+.lite-shell{width:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:6px}
+.lite .bai-chat-panel{width:100%;max-width:100%}
+.lite-consent{max-height:28dvh;overflow:auto}
+.lite-feed{overflow:hidden}
+.lite .bai-chat-panel .chat{width:100%;min-width:0;padding:10px;overflow-y:auto;overflow-x:hidden}
+.lite .message.assistant,.lite .message.user{max-width:100%}
+.lite .message{padding:10px 12px}
+.lite .message .lite-generated-image{width:100%;max-width:100%;max-height:50dvh;object-fit:contain}
+.lite .lite-image-download{max-width:100%;white-space:normal}
+.lite-bottom{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+.lite .bai-chat-panel form{display:flex;flex-direction:column;align-items:stretch}
+.lite #question{flex:0 0 auto;width:100%;max-width:100%;font-size:16px;min-height:48px;resize:none}
+.lite textarea,.lite input:not([type=checkbox]):not([type=range]),.lite select{font-size:16px}
+.lite .bai-chat-panel .actions{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px}
+.lite .bai-chat-panel .actions>button,.lite .bai-chat-panel .actions>.bai-more{min-width:0;width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;font-size:12px}
+.lite .bai-more summary{white-space:normal}
+.lite .bai-more-items{max-width:calc(100vw - 36px);width:215px;inset-inline-end:0}
+.lite dialog,.lite-dialog-body{min-width:0;max-width:100%;overflow-wrap:anywhere}
+}
