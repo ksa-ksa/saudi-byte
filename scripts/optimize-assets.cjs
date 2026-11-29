@@ -382,6 +382,20 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'public'),dir=path.jo
 async function main(){
  await fs.rm(out,{recursive:true,force:true});await fs.mkdir(out,{recursive:true});
  for(const name of ['index.html','ai-assistant.html','SAUDI-BYTE-PC-Care-Beta-Setup.exe','manifest.webmanifest','offline.html','robots.txt','sitemap.xml','sw.js','assets'])await fs.cp(path.join(root,name),path.join(out,name),{recursive:true});
+ const sourceDir=path.join(root,'node_modules','.sb-nabra-source'),noticeDir=path.join(out,'assets','nabra'),archive=path.join(noticeDir,'nabra-source-16b5281ce61993df3526740990cf845a3f3036f4.tar.gz');
+ await fs.rm(sourceDir,{recursive:true,force:true});await fs.mkdir(sourceDir,{recursive:true});await fs.mkdir(noticeDir,{recursive:true});
+ const {execFileSync}=require('node:child_process');
+ execFileSync('curl',['-fLsS','--retry','2','--connect-timeout','15','--max-time','90','https://codeload.github.com/Oddadmix/nabra-tts/tar.gz/16b5281ce61993df3526740990cf845a3f3036f4','-o',archive],{stdio:'inherit'});
+ execFileSync('tar',['-xzf',archive,'--strip-components=1','-C',sourceDir],{stdio:'inherit'});
+ await require('esbuild').build({entryPoints:[path.join(root,'scripts','nabra-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(noticeDir,'worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'},alias:{'nabra-engine':path.join(sourceDir,'src','engine.ts'),'nabra-audio':path.join(sourceDir,'src','audio.ts')}});
+ for(const name of ['LICENSE','THIRD_PARTY_NOTICES.md'])await fs.copyFile(path.join(sourceDir,name),path.join(noticeDir,name));
+ execFileSync('bash',[path.join(root,'scripts','export-saudi-nabra.sh'),noticeDir,sourceDir],{stdio:'inherit',cwd:root});
+ const voiceReport=JSON.parse(await fs.readFile(path.join(noticeDir,'report.json'),'utf8'));
+ if(voiceReport.checkpoint!=='oddadmix/Nabra-Saudi-7M'||voiceReport.revision!=='ef45d882f20355767190dffb2a34393ed1df74fa'||(await fs.stat(path.join(noticeDir,'model.onnx'))).size<25000000||(await fs.stat(path.join(noticeDir,'af_msa.bin'))).size!==522240)throw Error('Unexpected Saudi voice assets');
+ const ortDir=path.join(noticeDir,'ort');await fs.mkdir(ortDir,{recursive:true});const ortSource=path.join(root,'node_modules','onnxruntime-web','dist');
+ for(const name of await fs.readdir(ortSource))if(/^ort-wasm.*\.(wasm|mjs)$/.test(name))await fs.copyFile(path.join(ortSource,name),path.join(ortDir,name));
+ console.log('Saudi Nabra assets and WASM copied locally');
+ console.log('Nabra local worker bundled from pinned upstream source');
  await fs.mkdir(dir,{recursive:true});
  const mobileDir=path.join(out,'assets','sb-opt-v3');await fs.mkdir(mobileDir,{recursive:true});
  let total=0;const dims={};

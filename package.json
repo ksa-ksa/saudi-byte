@@ -6,6 +6,8 @@
   },
   "dependencies": {
     "sharp": "0.34.3",
-    "terser": "5.43.1"
+    "terser": "5.43.1",
+    "esbuild": "0.25.12",
+    "onnxruntime-web": "1.30.0"
   }
 }
