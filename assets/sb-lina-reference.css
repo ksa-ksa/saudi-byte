@@ -516,3 +516,6 @@ body.lite {
   html[lang=ar] .lite .lite-bottom #question:placeholder-shown { direction: rtl; }
   .lite .lite-home { font-size: 0; }
 }
+
+/* Waveform-only refinement */
+.lite .reply-player .reply-bars{gap:2px;align-items:center;justify-content:center;overflow:hidden}.lite .reply-player .reply-bars i{flex:1 1 2px;min-width:1px;max-width:3px;height:3px;border-radius:3px}.lite .lina-voice-status #lina-wave:not([hidden]){display:flex;justify-content:center;gap:clamp(1px,.35vw,5px);align-items:center;overflow:hidden}.lite .lina-voice-status #lina-wave i{flex:1 1 2px;min-width:1px;max-width:4px;height:34px;border-radius:4px;transform:scaleY(.08);transform-origin:center;background:#ff8191;box-shadow:0 0 5px #ff294a}.lite .lina-voice-status #lina-wave i:nth-child(20){margin-right:clamp(28px,5vw,64px)}.lite .lina-voice-status #lina-wave:not(.real-wave) i{animation:none;transform:scaleY(.08)}@media(prefers-reduced-motion:reduce){.lite .lina-voice-status #lina-wave i{transform:scaleY(.15)!important}}
