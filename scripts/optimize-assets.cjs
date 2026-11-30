@@ -393,13 +393,13 @@ async function main(){
  if(hash!=='fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478')throw Error('Kokoro checkpoint hash mismatch');
  getAsset(kokoroBase+'tokenizer.json',path.join(kokoroDir,'vocab.json'));
  const kv=JSON.parse(await fs.readFile(path.join(kokoroDir,'vocab.json'),'utf8'));if(!kv.model?.vocab||!Number.isInteger(kv.model.vocab[' ']))throw Error('Kokoro vocabulary missing');
- for(const id of ["af_heart","af_bella","af_nicole","af_sarah","af_nova","af_alloy","af_aoede","af_jessica","af_kore","af_river","af_sky","bf_emma","bf_isabella","bf_alice","bf_lily"]){const file=path.join(kokoroDir,id+'.bin');getAsset(kokoroBase+'voices/'+id+'.bin',file);if((await fs.stat(file)).size!==522240)throw Error('Invalid Kokoro voice '+id);}
+ for(const id of ["af_heart","af_bella","af_nicole","af_sarah","af_nova","af_alloy","af_aoede","af_jessica","af_kore","af_river","af_sky","bf_emma","bf_isabella","bf_alice","bf_lily","bm_george"]){const file=path.join(kokoroDir,id+'.bin');getAsset(kokoroBase+'voices/'+id+'.bin',file);if((await fs.stat(file)).size!==522240)throw Error('Invalid Kokoro voice '+id);}
  await require('esbuild').build({entryPoints:[path.join(root,'scripts','kokoro-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(kokoroDir,'worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'}});
  await fs.copyFile(path.join(root,'scripts','kokoro-LICENSE.txt'),path.join(kokoroDir,'LICENSE'));
  await fs.copyFile(path.join(root,'scripts','kokoro-phonemize.mjs'),path.join(kokoroDir,'phonemize-source.mjs'));
  const phDir=path.join(root,'node_modules','phonemizer');for(const name of await fs.readdir(phDir))if(/^(license|copying)/i.test(name))await fs.copyFile(path.join(phDir,name),path.join(kokoroDir,'phonemizer-'+name));
  await fs.writeFile(path.join(kokoroDir,'NOTICE.txt'),'Kokoro-82M by hexgrad, Apache-2.0. ONNX model: onnx-community/Kokoro-82M-v1.0-ONNX. Phonemizer uses eSpeak NG (GPL-3.0), source: https://github.com/xenova/phonemizer.js and https://github.com/espeak-ng/espeak-ng. Kokoro phonemization source: https://github.com/hexgrad/kokoro/tree/dfb907a02bba8152ca444717ca5d78747ccb4bec/kokoro.js.\n');
- console.log('SB_KOKORO verified q8 model and 15 female voices');
+ console.log('SB_KOKORO verified q8 model, female voices and George');
  execFileSync(process.execPath,[path.join(root,'scripts','test-image-route.cjs')],{stdio:'inherit',cwd:root,timeout:20000});
  execFileSync(process.execPath,[path.join(root,'scripts','test-voice-browser.cjs')],{stdio:'inherit',cwd:root,timeout:360000});
 
