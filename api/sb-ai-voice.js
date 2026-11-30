@@ -47,11 +47,30 @@ module.exports=async(req,res)=>{
  console.info('SB_TTS success','gemini');res.setHeader('X-SB-Voice-Provider','gemini');res.setHeader('Content-Type','audio/wav');return res.status(200).send(audio);
  }catch{return fail(res,502,'provider_unavailable');}
 };
-async function arabicVoice({text,voice},probe,sample,res){
+async function arabicVoice(input,probe,sample,res){
+ let audio,provider='gemini';
+ try{audio=await geminiArabic(input);}
+ catch(error){
+  provider='groq';
+  try{audio=await groqArabic(input);}
+  catch(fallbackError){
+   if(error.message==='provider_quota'||fallbackError.message==='provider_quota'){
+    const until=Math.max(quotaUntil,independentCooldown.get('groq-ar')||0);
+    return quota(res,'provider_quota',Math.max(1,Math.ceil((until-Date.now())/1000)));
+   }
+   return fail(res,error.message==='not_configured'&&fallbackError.message==='not_configured'?503:502,'provider_unavailable');
+  }
+ }
+ console.info('SB_TTS Arabic success',provider);
+ res.setHeader('X-SB-Voice-Provider',provider);
+ if(probe&&!sample)return res.status(200).json({ok:true,provider,voice:input.voice,bytes:audio.length});
+ res.setHeader('Content-Type','audio/wav');
+ return res.status(200).send(audio);
+}
+async function geminiArabic({text,voice}){
  const key=process.env.SB_AI_API_KEY?.trim();
- if(!key)return fail(res,503,'not_configured');
- const unavailable=()=>quota(res,'provider_quota',Math.max(1,Math.ceil((quotaUntil-Date.now())/1000)));
- if(Date.now()<quotaUntil)return unavailable();
+ if(!key)throw Error('not_configured');
+ if(Date.now()<quotaUntil)throw Error('provider_quota');
  const payload={
   model,
   store:false,
@@ -62,33 +81,70 @@ async function arabicVoice({text,voice},probe,sample,res){
   response_format:{type:'audio',mime_type:'audio/l16',sample_rate:24000},
   generation_config:{speech_config:[{voice}]},
  };
- try{
   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
    method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
-   body:JSON.stringify(payload),signal:AbortSignal.timeout(22000),
+   body:JSON.stringify(payload),signal:AbortSignal.timeout(10000),
   });
   if(!response.ok){
    console.warn('SB_TTS Arabic provider',response.status);
    if(response.status===429){
     const seconds=Math.max(60,Math.min(3600,Number(response.headers.get('retry-after'))||300));
     quotaUntil=Date.now()+seconds*1000;
-    return unavailable();
+    throw Error('provider_quota');
    }
-   return fail(res,502,response.status===400?'provider_request':response.status===404?'provider_model':'provider_unavailable');
+   throw Error(response.status===400?'provider_request':response.status===404?'provider_model':'provider_unavailable');
   }
   const data=await response.json();
   const part=data.steps?.filter(step=>step.type==='model_output').flatMap(step=>step.content||[]).findLast(item=>item.type==='audio');
-  if(typeof part?.data!=='string'||part.data.length>5_200_000)return fail(res,502,'empty_audio');
+  if(typeof part?.data!=='string'||part.data.length>5_200_000)throw Error('empty_audio');
   const pcm=Buffer.from(part.data,'base64');
-  if(!pcm.length||pcm.length%2||pcm.length>3_900_000)return fail(res,502,'audio_size');
+  if(!pcm.length||pcm.length%2||pcm.length>3_900_000)throw Error('audio_size');
   const hasWavHeader=pcm.subarray(0,4).toString()==='RIFF'&&pcm.subarray(8,12).toString()==='WAVE';
-  if(!hasWavHeader&&!/^audio\/(?:l16|pcm)(?:;|$)/i.test(part.mime_type||''))return fail(res,502,'audio_format');
-  const audio=hasWavHeader?pcm:wav(pcm,24000);
-  res.setHeader('X-SB-Voice-Provider','gemini');
-  if(probe&&!sample)return res.status(200).json({ok:true,provider:'gemini',voice,bytes:audio.length});
-  res.setHeader('Content-Type','audio/wav');
-  return res.status(200).send(audio);
- }catch{return fail(res,502,'provider_unavailable');}
+  if(!hasWavHeader&&!/^audio\/(?:l16|pcm)(?:;|$)/i.test(part.mime_type||''))throw Error('audio_format');
+  return hasWavHeader?pcm:wav(pcm,24000);
+}
+
+async function groqArabic({text,voice}){
+ const key=process.env.SB_GROQ_API_KEY?.trim();
+ if(!key)throw Error('not_configured');
+ if(Date.now()<(independentCooldown.get('groq-ar')||0))throw Error('provider_quota');
+ const pieces=text.trim().match(/.{1,200}(?:\s|$)|.{1,200}/gs);
+ const deadline=AbortSignal.timeout(12000);
+ const pcm=[];
+ for(let start=0;start<pieces.length;start+=3){
+  const batch=await Promise.all(pieces.slice(start,start+3).map(async piece=>{
+   const response=await fetch('https://api.groq.com/openai/v1/audio/speech',{
+    method:'POST',
+    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+    body:JSON.stringify({model:'canopylabs/orpheus-arabic-saudi',input:piece.trim(),voice:voice==='Charon'?'fahad':'noura',response_format:'wav'}),
+    signal:deadline,
+   });
+   if(response.status===429){
+    const seconds=Math.max(30,Math.min(3600,Number(response.headers.get('retry-after'))||60));
+    independentCooldown.set('groq-ar',Date.now()+seconds*1000);
+    throw Error('provider_quota');
+   }
+   if(!response.ok)throw Error('provider_unavailable');
+   return readSpeechPcm(Buffer.from(await response.arrayBuffer()));
+  }));
+  pcm.push(...batch);
+ }
+ const audio=Buffer.concat(pcm);
+ if(audio.length>3900000)throw Error('audio_size');
+ return wav(audio,24000);
+}
+function readSpeechPcm(audio){
+ if(audio.length<44||audio.length>3900044||audio.toString('ascii',0,4)!=='RIFF'||audio.toString('ascii',8,12)!=='WAVE')throw Error('audio_format');
+ let format=false,data;
+ for(let offset=12;offset+8<=audio.length;){
+  const type=audio.toString('ascii',offset,offset+4),size=audio.readUInt32LE(offset+4),start=offset+8;
+  if(size>audio.length-start)throw Error('audio_format');
+  if(type==='fmt '&&size>=16)format=audio.readUInt16LE(start)===1&&audio.readUInt16LE(start+2)===1&&audio.readUInt32LE(start+4)===24000&&audio.readUInt16LE(start+14)===16;
+  if(type==='data')data=audio.subarray(start,start+size);
+  offset=start+size+(size%2);
+ }
+ if(!format||!data?.length||data.length%2)throw Error('audio_format');
+ return data;
 }
 function xml(s){return s.replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));}
 async function independentVoice(b){
