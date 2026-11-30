@@ -1,4 +1,5 @@
 'use strict';
+const providerCooldown=new Map();
 const limits=new Map();let probeUntil=0;
 const fail=(res,status,error)=>{console.warn('SB_AI',error);return res.status(status).json({error});};
 module.exports=async function(req,res){
@@ -21,7 +22,8 @@ module.exports=async function(req,res){
  if(!probe&&clockOnly)return res.status(200).json({answer:clock+' ('+zone+')',sources:[],media:[]});
  const expression=simple.match(/^(?:(?:calculate|احسب|كم يساوي)\s+)?(-?\d+(?:\.\d+)?)\s*([+*/×÷−-])\s*(-?\d+(?:\.\d+)?)$/iu);
  if(!probe&&expression){const a=Number(expression[1]),d=Number(expression[3]),op=expression[2],n=op==='+'?a+d:op==='-'||op==='−'?a-d:op==='*'||op==='×'?a*d:d===0?NaN:a/d;return res.status(200).json({answer:Number.isFinite(n)?String(Number(n.toPrecision(15))):(b.lang==='ar'?'العملية غير معرّفة أو خارج النطاق.':'The calculation is undefined or outside the supported range.'),sources:[],media:[]});}
- if(!process.env.SB_AI_API_KEY||!process.env.SB_AI_MODEL)return fail(res,503,'not_configured');
+ if(!probe&&!b.attachment){const weather=await independentWeather(simple,b.lang).catch(()=>null);if(weather)return res.status(200).json(weather);}
+ if(!process.env.SB_AI_API_KEY&&!process.env.SB_GROQ_API_KEY&&!process.env.SB_OPENROUTER_API_KEY)return fail(res,503,'not_configured');
  const attachment=b.attachment;
  let inline=null;
  if(attachment!=null){if(!attachment||typeof attachment.data!=='string'||attachment.data.length>2800000||!['image/png','image/jpeg','image/webp','application/pdf','text/plain'].includes(attachment.mime)||! /^[A-Za-z0-9+/]+={0,2}$/.test(attachment.data))return fail(res,400,'invalid_attachment');inline={inlineData:{mimeType:attachment.mime,data:attachment.data}};}
@@ -32,7 +34,7 @@ module.exports=async function(req,res){
  if(b.voice===true)instruction+=' Make replies natural for speech, concise, with short clear sentences and fluent language-specific pronunciation-friendly wording. Keep the first answer useful and compact unless more detail is requested. In voice mode put the direct answer first, avoid redundant introductions, and use natural short sentences with ordinary punctuation. For straightforward questions prefer two to four concise sentences; preserve important details for complex questions. Lead with a useful complete sentence; automatic local speech reads the full reply in batches. Keep the written answer accurate and complete. For simple conversation aim for 1–3 short sentences. Avoid excessive Markdown, emojis, tables and long URLs. Never add automatic laughter to ordinary greetings or answers. Only use laughter when the visitor explicitly asks for it or the exchange is genuinely humorous. Provide longer detail when asked.';
  instruction+=george?' Your name is George. Use masculine identity.':' Your name is Lina. Use feminine identity.';
  if(!arabic)instruction+=george?' Use British English.':' Use American English.';
- const model=process.env.SB_AI_MODEL.trim().replace(/^models\//,'');
+ const model=(process.env.SB_AI_MODEL||'').trim().replace(/^models\//,'');
  const effort=probe?'quick':reviewEffort(b.question,past);
  const media=probe?[]:await getLiteMedia(b.question,b.lang).catch(()=>[]);
  if(media.length){const counts={images:media.filter(x=>x.kind==='image').length,videos:media.filter(x=>x.kind==='video').length,searchLinks:media.filter(x=>x.kind==='search').length};instruction+=' The website attaches media cards below your response. Actual attachments for this turn: '+JSON.stringify(counts)+'. If images or videos are available, say they appear below and answer concisely. If only search links are available, say exact media were not found and search links are provided. Never say this chat cannot display images when image cards are attached. Do not invent URLs or claim an attachment that is absent.';}
@@ -43,17 +45,26 @@ module.exports=async function(req,res){
  if(inline)instruction+=' An attachment is supplied with this request. Analyze its actual contents and acknowledge unreadable portions.';
  const payload={systemInstruction:{parts:[{text:instruction}]},contents:[...past,{role:'user',parts:[{text:b.question},...(inline?[inline]:[])]}],generationConfig:reviewConfig(model,effort),store:false};
  if(webEnabled&&!inline)payload.tools=[{googleSearch:{}}];
- try{
- const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.SB_AI_API_KEY.trim()},body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});
- const data=await r.json().catch(()=>({}));
- if(!r.ok){const reason=String(data.error?.status||'');console.warn('SB_AI provider status',r.status,reason);
- const code=r.status===429?'provider_quota':r.status===401||r.status===403?'provider_auth':r.status===404?'provider_model':r.status===400?'provider_request':'provider_unavailable';return fail(res,502,code);}
- const c=data.candidates?.[0];let answer=(c?.content?.parts||[]).filter(x=>!x.thought&&typeof x.text==='string').map(x=>x.text).join('\n').trim();if(!answer)return fail(res,502,'empty_reply');
- if(c?.finishReason==='MAX_TOKENS')answer=answer.slice(0,11000)+'\n\n'+(b.lang==='ar'?'ملاحظة: توقف الرد عند حد الطول. اطلب مني إكماله قبل تنفيذ خطوات ناقصة.':'Note: The reply reached its length limit. Ask me to continue before following incomplete steps.');
+ const providers=[];
+ if(process.env.SB_AI_API_KEY&&model)providers.push({name:'gemini',run:async(signal)=>{
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.SB_AI_API_KEY.trim()},body:JSON.stringify(payload),signal});
+ const data=await r.json().catch(()=>({}));if(!r.ok)throw providerError(r.status);
+ const c=data.candidates?.[0];if(c?.finishReason==='SAFETY'||data.promptFeedback?.blockReason)throw Object.assign(Error('blocked'),{terminal:true});
+ let answer=(c?.content?.parts||[]).filter(x=>!x.thought&&typeof x.text==='string').map(x=>x.text).join('\n').trim();if(!answer)throw Error('empty_reply');
+ if(c?.finishReason==='MAX_TOKENS')answer+='\n\n'+(arabic?'توقف الرد عند حد الطول.':'The reply reached its length limit.');
  const sources=[];for(const item of c?.groundingMetadata?.groundingChunks||[]){try{const u=new URL(item.web?.uri);if(u.protocol==='https:'&&!sources.some(s=>s.url===u.href))sources.push({url:u.href,title:String(item.web?.title||u.hostname).slice(0,200)});}catch{}}
- console.info('SB_AI success',probe?'probe':'chat',b.web===true?'web':'text','review',effort,'media',media.length);
- return res.status(200).json({answer:answer.slice(0,12000),sources:sources.slice(0,10),media});
- }catch(e){return fail(res,502,e?.name==='TimeoutError'?'provider_timeout':'provider_unavailable');}
+ return {answer,sources};}});
+ // Attachments stay with Gemini: do not silently forward files to another provider.
+ const fallbackInstruction=instruction+' This fallback has NO live browsing or file access. Disclose this for current questions. Do not invent sources.';
+ const messages=[{role:'system',content:fallbackInstruction},...past.map(x=>({role:x.role==='model'?'assistant':'user',content:x.parts[0].text})),{role:'user',content:b.question}];
+ if(!inline&&process.env.SB_GROQ_API_KEY)providers.push({name:'groq',run:signal=>compatibleChat('https://api.groq.com/openai/v1/chat/completions',process.env.SB_GROQ_API_KEY,process.env.SB_GROQ_MODEL||'llama-3.3-70b-versatile',messages,signal)});
+ if(!inline&&process.env.SB_OPENROUTER_API_KEY)providers.push({name:'openrouter',run:signal=>compatibleChat('https://openrouter.ai/api/v1/chat/completions',process.env.SB_OPENROUTER_API_KEY,process.env.SB_OPENROUTER_MODEL||'openrouter/free',messages,signal)});
+ const deadline=Date.now()+24000;let last='provider_unavailable';
+ for(const p of providers){if(Date.now()>=deadline)break;if((providerCooldown.get(p.name)||0)>Date.now()){last='provider_quota';continue;}
+ try{const result=await p.run(AbortSignal.timeout(Math.max(1,Math.min(providers.length>1?9000:22000,deadline-Date.now()))));console.info('SB_AI success',p.name);return res.status(200).json({answer:result.answer.slice(0,12000),sources:result.sources.slice(0,10),media,provider:p.name});}
+ catch(e){last=e.code||'provider_unavailable';if(e.terminal)return fail(res,422,'blocked');if(e.status===429)providerCooldown.set(p.name,Date.now()+60000);console.warn('SB_AI provider failed',p.name,last);}
+ }
+ return fail(res,502,last);
 };
 function mediaIntent(q){
  const image=/(?:صور(?:ة|ه)?|صُور|بوستر|خلفي[هة]|\b(?:pics?|pictures?|photos?|images?|posters?|wallpapers?|picss)\b)/iu.test(q),video=/(?:فيديو(?:هات)?|مقطع|يوتيوب|تريلر|عرض دعائي|\b(?:videos?|vids?|youtube|trailers?|clips?)\b)/iu.test(q),links=/(?:رابط|روابط|مصادر|\b(?:links?|sources?)\b)/iu.test(q);
@@ -77,3 +88,9 @@ async function getLiteMedia(q,language){
 }
 function reviewEffort(question,past){const q=question.trim();if(/^(?:هلا|مرحبا|مرحبًا|السلام عليكم|شكرا|شكرًا|يعطيك العافية|hi|hello|hey|thanks|thank you)[!؟?.\s]*$/iu.test(q))return 'quick';if(q.length>210||/(?:حلل|تحليل|قارن|مقارنة|احسب|حساب|معادلة|برمج|كود|خطأ|غلط|تصحيح|تأكد|تحقق|شاشة زرقاء|فيروس|حرارة|تعريفات|توافق|تشخيص|استثمار|جرعة|علاج|قانون|عطل|خطوات|لماذا|ليش|compare|calculate|equation|debug|diagnos|troubleshoot|verify|correct|wrong|mistake|code|compatib|malware|legal|medical|dosage|overheat|step.by.step|why)/iu.test(q))return 'deep';if(past.length&&/(?:هذا|هذه|نفس|السابق|كمل|that|previous|continue|same)/iu.test(q))return 'deep';return 'balanced'}
 function reviewConfig(model,effort){const deep=effort==='deep',quick=effort==='quick';const config={maxOutputTokens:deep?4608:quick?1600:3000};if(/^gemini-2\.5-(?:flash(?:-lite)?|pro)(?:$|-(?:preview|[0-9]))/i.test(model)){const budget=deep?2048:quick?512:1024;config.thinkingConfig={thinkingBudget:budget,includeThoughts:false};}else if(/^gemini-3(?:\.\d+)?-(?:flash(?:-lite)?|pro)(?:$|-(?:preview|[0-9]))/i.test(model)){const pro=/\bpro\b/i.test(model);config.thinkingConfig={thinkingLevel:deep?'HIGH':quick||pro?'LOW':'MEDIUM',includeThoughts:false};if(deep)config.maxOutputTokens=8192;}return config}
+
+function providerError(status){return Object.assign(Error('provider'),{status,code:status===429?'provider_quota':status===401||status===403?'provider_auth':status===404?'provider_model':'provider_unavailable'});}
+async function compatibleChat(url,key,model,messages,signal){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key.trim()},body:JSON.stringify({model,messages,max_tokens:1800,temperature:.5,stream:false}),signal});const d=await r.json().catch(()=>({}));if(!r.ok)throw providerError(r.status);const c=d.choices?.[0];if(c?.finish_reason==='content_filter')throw Object.assign(Error('blocked'),{terminal:true});const answer=typeof c?.message?.content==='string'?c.message.content.trim():'';if(!answer)throw Error('empty_reply');return {answer,sources:[]};}
+async function independentWeather(q,lang){const m=q.match(/^(?:(?:what(?:'s| is) (?:the )?)?(?:current )?weather (?:in|at|for) |(?:كيف |وش |ما |حالة )?(?:الطقس|الجو) (?:في|ب)\s*)([\p{L}\p{M}\s,-]{2,70})$/iu);if(!m)return null;const ar=lang==='ar',city=m[1].trim().replace(/\s+(?:today|now|اليوم|الآن)$/iu,'');const geo=new URL('https://geocoding-api.open-meteo.com/v1/search');geo.search=new URLSearchParams({name:city,count:'5',language:ar?'ar':'en',format:'json'});const g=await fetch(geo,{signal:AbortSignal.timeout(3500)});if(!g.ok)throw Error('weather');const d=await g.json(),loc=d.results?.[0];if(!loc)return {answer:ar?'لم أجد المدينة. اكتب اسم المدينة والدولة.':'I could not find that city. Please specify the city and country.',sources:[],media:[],provider:'local'};
+const u=new URL('https://api.open-meteo.com/v1/forecast');u.search=new URLSearchParams({latitude:String(loc.latitude),longitude:String(loc.longitude),current:'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code',timezone:'auto'});const w=await fetch(u,{signal:AbortSignal.timeout(3500)});if(!w.ok)throw Error('weather');const data=await w.json(),c=data.current;if(!c||!Number.isFinite(c.temperature_2m))throw Error('weather');
+return {answer:ar?`الطقس الحالي في ${loc.name}، ${loc.country||''}: الحرارة ${c.temperature_2m}°م، المحسوسة ${c.apparent_temperature}°م، الرطوبة ${c.relative_humidity_2m}%، والرياح ${c.wind_speed_10m} كم/س. وقت البيانات: ${c.time} بالتوقيت المحلي.`:`Current weather in ${loc.name}, ${loc.country||''}: ${c.temperature_2m}°C, feels like ${c.apparent_temperature}°C, humidity ${c.relative_humidity_2m}%, wind ${c.wind_speed_10m} km/h. Local observation time: ${c.time}.`,sources:[{title:'Open-Meteo',url:'https://open-meteo.com/'}],media:[],provider:'weather'};}
