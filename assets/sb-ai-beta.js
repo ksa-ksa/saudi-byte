@@ -236,7 +236,7 @@ async function turboQueue(chunks,provider,rate,serial,generate,trackKey,reply){
  let played=0;
  try{
   if(appleAudioPriming)await appleAudioPriming;ensure();
-  if(cached){await playLocalSegment(cached,rate,serial);return;}
+  if(cached){currentReply=reply;await playLocalSegment(cached,rate,serial);return;}
   const parts=[];
   const load=async i=>{ensure();const key=JSON.stringify(['turbo-piece-v1',provider,rate,chunks[i]]);const hit=getVoiceCache(key)?.blob;const blob=hit||await generate(chunks[i],request.signal);ensure();if(!hit)putVoiceCache(key,blob,provider);return blob;};
   // Keep exactly one future synthesis in flight while the current piece plays.
@@ -248,9 +248,9 @@ async function turboQueue(chunks,provider,rate,serial,generate,trackKey,reply){
    const blob=result.blob;parts.push(blob);
    pending=i+1<chunks.length?safeLoad(i+1):null;
    reply?.playBtn.removeAttribute('aria-busy');
-   await playLocalSegment(blob,rate,serial);played++;ensure();
+   currentReply=reply;await playLocalSegment(blob,rate,serial);played++;ensure();
   }
-  const joined=await joinLocalSpeech(parts);ensure();if(joined.size<=8000000)putVoiceCache(trackKey,joined,provider);
+  const joined=await joinLocalSpeech(parts);ensure();if(joined.size<=3900000)putVoiceCache(trackKey,joined,provider);
  }catch(e){throw Object.assign(Error('turbo speech failed'),{played});}
  finally{request.abort();if(turboAbort===abort)turboAbort=null;}
 }
