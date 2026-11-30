@@ -111,7 +111,8 @@ function resetNativeReply() {
   currentReply.playBtn.setAttribute('aria-label', 'Play reply');
   currentReply = null;
 }
-function cancelSpeech(){resetNativeReply();stopVoiceWave();voiceEpoch++;speaking=false;if(segmentAbort){const abort=segmentAbort;segmentAbort=null;abort();}if(kokoroPending)resetKokoro();if(cloudAudio){cloudAudio.pause();cloudAudio=null;}if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null;}if(synth())synth().cancel();}
+var turboAbort=null;
+function cancelSpeech(){if(turboAbort){const abort=turboAbort;turboAbort=null;abort();}resetNativeReply();stopVoiceWave();voiceEpoch++;speaking=false;if(segmentAbort){const abort=segmentAbort;segmentAbort=null;abort();}if(kokoroPending)resetKokoro();if(cloudAudio){cloudAudio.pause();cloudAudio=null;}if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null;}if(synth())synth().cancel();}
 function stopRecognition(){const r=recognition;recognition=null;if(r){try{r.abort();}catch{}}}
 function stop(message){if(kokoroWarmJob||kokoroPending)resetKokoro();clearTimeout(micRetryTimer);micRetryTimer=null;micRetries=0;epoch++;continuous=false;refreshContinuous();if(controller)controller.abort();controller=null;stopRecognition();cancelSpeech();$('send').disabled=false;status(message||t().off);}
 function voiceText(ar,en){return lang()==='ar'?ar:en;}
@@ -150,80 +151,22 @@ function arabicSpeechChunks(text) {
   return pieces;
 }
 
-async function playArabic(text,onDone,reply) {
-  const george = (reply?.voice || $('voice-choice').value) === 'kokoro:bm_george';
-  const voice = george ? 'Charon' : 'Aoede';
-  const useBrowser = () => {
-    const local = arabicBrowserVoice(george);
-    if (local) playBrowser(text,onDone,local,'',reply);
-    else {
-      status(voiceText('تعذّر تشغيل الصوت العربي. الرد النصي جاهز.', 'Arabic speech is unavailable. The text reply is ready.'));
-      onDone();
-    }
-  };
-  if (!$('cloud').checked) {
-    useBrowser();
-    return;
-  }
-
-  stopRecognition();
-  cancelSpeech();
-  currentReply = reply;
-  const serial = voiceEpoch;
-  const request = new AbortController();
-  const abort = () => {
-    reply?.playBtn.removeAttribute('aria-busy');
-    request.abort();
-  };
-  segmentAbort = abort;
-  speaking = true;
-  reply?.playBtn.setAttribute('aria-busy','true');
-  const timeout = setTimeout(abort,48000);
-  try {
-    status(voiceText('جاري تجهيز الصوت العربي…','Preparing Arabic audio…'),true);
-    const pieces = arabicSpeechChunks(text);
-    // Synthesize each passage once and reuse the finished track for replay.
-    const cacheKey = JSON.stringify(['arabic-gemini-v1',voice,text]);
-    let audio = getVoiceCache(cacheKey)?.blob;
-    if (!audio) {
-      if (pieces.length > 4) throw Error('Arabic reply exceeds the speech request budget');
-      const parts = [];
-      for (const piece of pieces) {
-        if (request.signal.aborted) throw Error('Arabic speech cancelled');
-        const response = await fetch('/api/sb-ai-voice',{
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({text:piece,voice,dialect:'ar-SA',consent:true}),
-          signal:request.signal,
-        });
-        if (!response.ok) throw Error('Arabic speech unavailable');
-        const part = await response.blob();
-        if (part.type !== 'audio/wav' || part.size <= 44 || part.size > 3900044) throw Error('Invalid Arabic speech');
-        parts.push(part);
-      }
-      audio = await joinLocalSpeech(parts);
-      if (serial !== voiceEpoch) return;
-      putVoiceCache(cacheKey,audio,'gemini-ar');
-    }
-    if (appleAudioPriming) await appleAudioPriming;
-    if (serial !== voiceEpoch) return;
-    clearTimeout(timeout);
-    if (segmentAbort === abort) segmentAbort = null;
-    reply?.playBtn.removeAttribute('aria-busy');
-    await playLocalSegment(audio,0.95,serial);
-    if (serial !== voiceEpoch) return;
-    cancelSpeech();
-    status('');
-    onDone();
-  } catch {
-    if (serial !== voiceEpoch) return;
-    cancelSpeech();
-    useBrowser();
-  } finally {
-    clearTimeout(timeout);
-    if (segmentAbort === abort) segmentAbort = null;
-    if (serial === voiceEpoch || currentReply !== reply || reply?.native) reply?.playBtn.removeAttribute('aria-busy');
-  }
+async function playArabic(text,onDone,reply){
+ const george=(reply?.voice||$('voice-choice').value)==='kokoro:bm_george',voice=george?'Charon':'Aoede';
+ const fallback=()=>{const local=arabicBrowserVoice(george);if(local)playBrowser(text,onDone,local,'',reply);else{status(voiceText('تعذّر تشغيل الصوت العربي. الرد النصي جاهز.','Arabic speech is unavailable. The text reply is ready.'));onDone();}};
+ if(!$('cloud').checked){fallback();return;}
+ stopRecognition();cancelSpeech();currentReply=reply;const serial=voiceEpoch;speaking=true;reply?.playBtn.setAttribute('aria-busy','true');
+ // Respect the existing four-request-per-minute Arabic TTS limit.
+ const pieces=text.length<=1800?turboChunks(text,1800,Math.min(230,Math.max(100,Math.ceil(text.length/3))),2):arabicSpeechChunks(text);
+ try{
+ if(pieces.length>4)throw Error('Arabic speech budget');
+ await turboQueue(pieces,'gemini-ar:'+voice,.95,serial,async(piece,signal)=>{
+  const response=await fetch('/api/sb-ai-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:piece,voice,dialect:'ar-SA',consent:true}),signal});
+  if(!response.ok)throw Error('Arabic speech unavailable');const blob=await response.blob();if(blob.type!=='audio/wav'||blob.size<=44||blob.size>3900044)throw Error('Invalid Arabic speech');return blob;
+ },JSON.stringify(['arabic-gemini-v1',voice,text]),reply);
+ if(serial!==voiceEpoch)return;cancelSpeech();status('');onDone();
+ }catch(e){if(serial!==voiceEpoch)return;cancelSpeech();if(!e.played)fallback();else status(voiceText('توقف الصوت. النص الكامل متاح.','Audio stopped. The full text is available.'));}
+ finally{reply?.playBtn.removeAttribute('aria-busy');}
 }
 function retryRecognition(){if(!continuous||!$('cloud').checked||(! $('background-voice').checked&&document.hidden)){stop();return;}if(micRetries>=3){stop(lang()==='ar'?'توقف الاستماع مؤقتًا. اضغط الميكروفون لاستئنافه.':'Listening paused. Press the microphone to resume.');return;}micRetries++;status(lang()==='ar'?'إعادة محاولة الاستماع…':'Reconnecting microphone…',true);clearTimeout(micRetryTimer);const gen=epoch;micRetryTimer=setTimeout(()=>{micRetryTimer=null;if(gen===epoch&&continuous&&$('cloud').checked)startRecognition(true);},Math.min(5000,1000*micRetries));}
 function startRecognition(auto=false){if(!R()){stop(t().unsupported);return;}if(recognition||controller||speaking)return;const r=new (R())();recognition=r;let transcript='',failed=false;r.lang=currentLocale();r.interimResults=false;r.continuous=false;r.maxAlternatives=1;r.onstart=()=>{if(recognition===r)status(t().listening,true);};r.onresult=e=>{if(recognition!==r)return;transcript=Array.from(e.results).filter(v=>v.isFinal).map(v=>v[0].transcript).join(' ').trim().slice(0,1500);};r.onerror=e=>{if(recognition!==r)return;failed=true;if(auto&&continuous&&e.error==='no-speech'){return;}stop(t().micerror);};r.onend=()=>{if(recognition!==r)return;recognition=null;if(failed||!transcript){if(auto&&continuous)retryRecognition();else status('');return;}micRetries=0;$('question').value=transcript;if(auto&&continuous&&$('cloud').checked)void submit();else{status('');$('question').focus();}};try{r.start();}catch{stop(t().micerror);}}
@@ -281,7 +224,46 @@ function warmKokoro(){if(lang()==='ar'||!usesKokoro()||!$('voice').checked)retur
 function requestKokoroCPU(text,voice,serial,rate){return new Promise((resolve,reject)=>{const w=getKokoroWorker(),id=++kokoroRequestId;kokoroPending={id,voice,serial,resolve,reject,length:text.length,started:Date.now(),timer:null};armKokoroDeadline(kokoroPending,kokoroReadyVoice===voice?Math.min(120000,Math.max(18000,text.length*650)):(appleMobile?45000:25000),150000);w.postMessage({id,text,voice,rate,type:'speak'});});}
 async function generateKokoro(text,voice,serial,rate){if(kokoroWarm){if(!cloudAudio)showKokoroStage();const warmed=await kokoroWarm;if(!warmed&&serial===voiceEpoch){resetKokoro();kokoroSingle=true;if(!cloudAudio)status('Preparing voice…',true);}}if(serial!==voiceEpoch)throw Error('cancelled');try{return await requestKokoroCPU(text,voice,serial,rate);}catch(e){if(serial!==voiceEpoch||kokoroSingle)throw e;resetKokoro();kokoroSingle=true;if(!cloudAudio)status('Preparing voice…',true);return await requestKokoroCPU(text,voice,serial,rate);}}
 
-async function playKokoro(text,onDone,reply=null){stopRecognition();cancelSpeech();currentReply=reply;const serial=voiceEpoch;speaking=true;const voice=kokoroVoice();const clean=text.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,' ').replace(/\s+/g,' ').trim();if(!/[\p{L}\p{N}]/u.test(clean)){speaking=false;status('');onDone();return;}const rate=speechRate(),chunks=localSpeechChunks(clean,true),trackKey=JSON.stringify(['kokoro-complete-v1',voice,rate,clean]);if(reply){reply.playBtn.setAttribute('aria-busy','true');reply.playBtn.title='Preparing complete audio';}try{status('Preparing complete voice…',true);let prepTimer;const cachedTrack=getVoiceCache(trackKey)?.blob;const blob=cachedTrack||await Promise.race([prepareSpeechBatch(chunks,'kokoro:'+voice,rate,serial,chunk=>generateKokoro(chunk,voice,serial,rate)),new Promise((_,reject)=>{prepTimer=setTimeout(()=>reject(Error('complete voice preparation timeout')),90000);})]).finally(()=>clearTimeout(prepTimer));if(serial!==voiceEpoch)return;if(!cachedTrack&&blob.size<=8000000)putVoiceCache(trackKey,blob,'kokoro:'+voice);if(appleAudioPriming)await appleAudioPriming;if(serial!==voiceEpoch)return;await playLocalSegment(blob,rate,serial);if(serial!==voiceEpoch)return;cancelSpeech();status('');onDone();}catch(e){if(serial!==voiceEpoch)return;resetKokoro();const v=ranked()[0];if(v?.localService===true){playBrowser(clean,onDone,v,'Using local '+v.name+'.');return;}stop('Voice could not finish. Text is ready. Select Listen to retry.');}finally{if(reply){reply.playBtn.removeAttribute('aria-busy');reply.playBtn.title='Play reply';}}}
+function turboChunks(text,max,first,maxPieces=Infinity){
+ const words=text.trim().split(/\s+/),out=[];let part='';
+ for(const word of words){const cap=out.length?max:first;if(part&&out.length<maxPieces-1&&(part.length+1+word.length>cap||(/[.!?؟؛]$/.test(part)&&part.length>=Math.min(70,cap/2)))){out.push(part);part='';}part+=(part?' ':'')+word;}
+ if(part)out.push(part);return out;
+}
+async function turboQueue(chunks,provider,rate,serial,generate,trackKey,reply){
+ const request=new AbortController();turboAbort=()=>request.abort();
+ const ensure=()=>{if(serial!==voiceEpoch||request.signal.aborted)throw Error('cancelled');};
+ const cached=getVoiceCache(trackKey)?.blob;
+ let played=0;
+ try{
+  if(appleAudioPriming)await appleAudioPriming;ensure();
+  if(cached){await playLocalSegment(cached,rate,serial);return;}
+  const parts=[];
+  const load=async i=>{ensure();const key=JSON.stringify(['turbo-piece-v1',provider,rate,chunks[i]]);const hit=getVoiceCache(key)?.blob;const blob=hit||await generate(chunks[i],request.signal);ensure();if(!hit)putVoiceCache(key,blob,provider);return blob;};
+  // Keep exactly one future synthesis in flight while the current piece plays.
+  const safeLoad=i=>load(i).then(blob=>({blob}),error=>({error}));
+  let pending=safeLoad(0);
+  for(let i=0;i<chunks.length;i++){
+   if(!cloudAudio)status(voiceText('تجهيز المقطع '+(i+1)+'/'+chunks.length,'Preparing audio '+(i+1)+'/'+chunks.length),true);
+   const result=await pending;ensure();if(result.error)throw result.error;
+   const blob=result.blob;parts.push(blob);
+   pending=i+1<chunks.length?safeLoad(i+1):null;
+   reply?.playBtn.removeAttribute('aria-busy');
+   await playLocalSegment(blob,rate,serial);played++;ensure();
+  }
+  const joined=await joinLocalSpeech(parts);ensure();if(joined.size<=8000000)putVoiceCache(trackKey,joined,provider);
+ }catch(e){throw Object.assign(Error('turbo speech failed'),{played});}
+ finally{request.abort();turboAbort=null;}
+}
+async function playKokoro(text,onDone,reply=null){
+ stopRecognition();cancelSpeech();currentReply=reply;const serial=voiceEpoch;speaking=true;
+ const voice=kokoroVoice(),clean=text.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,' ').replace(/\s+/g,' ').trim(),rate=speechRate();
+ if(!/[\p{L}\p{N}]/u.test(clean)){speaking=false;status('');onDone();return;}
+ const chunks=turboChunks(clean,180,85),key=JSON.stringify(['kokoro-complete-v1',voice,rate,clean]);
+ reply?.playBtn.setAttribute('aria-busy','true');
+ try{await turboQueue(chunks,'kokoro:'+voice,rate,serial,chunk=>generateKokoro(chunk,voice,serial,rate),key,reply);if(serial!==voiceEpoch)return;cancelSpeech();status('');onDone();}
+ catch(e){if(serial!==voiceEpoch)return;resetKokoro();const v=ranked()[0];if(!e.played&&v?.localService===true){playBrowser(clean,onDone,v,'Using local '+v.name+'.',reply);return;}stop(voiceText('توقف الصوت. النص جاهز، اضغط استماع لإعادة التشغيل.','Audio stopped. Text is ready; select Listen to replay.'));}
+ finally{reply?.playBtn.removeAttribute('aria-busy');}
+}
 function kokoroSpeechBatches(text){const chunks=localSpeechChunks(text,true);if(!chunks.length)return [];const batches=[];let batch=[],length=0;for(const chunk of chunks){if(batch.length&&(!batches.length||batch.length>=2||length+1+chunk.length>130)){batches.push(batch);batch=[];length=0;}batch.push(chunk);length+=chunk.length+(batch.length>1?1:0);}if(batch.length)batches.push(batch);return batches;}
 function localSpeechChunks(text,fastEnglish=false){const words=text.trim().split(/\s+/),out=[];let part='';for(const word of words){const max=fastEnglish?180:90;if(part&&(part.length+1+word.length>max||(/[.!?؟؛]$/.test(part)&&part.length>=(fastEnglish?110:35)))){out.push(part);part='';}part+=(part?' ':'')+word;}if(part)out.push(part);return out;}
 function primeAppleAudio(){if(!appleMobile||appleAudioUnlocked||appleAudioPriming||cloudAudio||!usesKokoro())return;try{const a=appleAudio??=new Audio();a.setAttribute('playsinline','');const wav=new ArrayBuffer(44+480),v=new DataView(wav);const tag=(at,t)=>{for(let i=0;i<t.length;i++)v.setUint8(at+i,t.charCodeAt(i));};tag(0,'RIFF');v.setUint32(4,wav.byteLength-8,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,480,true);const u=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));appleAudioPrimingUrl=u;a.src=u;appleAudioPriming=Promise.resolve(a.play()).then(()=>{appleAudioUnlocked=true;},()=>{}).finally(()=>{if(appleAudioPrimingUrl===u)appleAudioPrimingUrl=null;URL.revokeObjectURL(u);appleAudioPriming=null;});}catch{if(appleAudioPrimingUrl){URL.revokeObjectURL(appleAudioPrimingUrl);appleAudioPrimingUrl=null;}appleAudioPriming=null;}}
