@@ -516,3 +516,28 @@ body.lite {
   html[lang=ar] .lite .lite-bottom #question:placeholder-shown { direction: rtl; }
   .lite .lite-home { font-size: 0; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lite .one-persona img,
+  .lite .message.assistant::before {
+    transition: transform 120ms ease-out, box-shadow 140ms ease-out;
+  }
+
+  .lite[data-speaking-persona="lina"] .one-persona[data-persona="lina"] img,
+  .lite[data-speaking-persona="george"] .one-persona[data-persona="george"] img,
+  .lite[data-speaking-persona] .message.assistant[data-speaking]::before {
+    transform: translateY(calc(-2px * var(--speech-level, 0))) scale(calc(1 + .055 * var(--speech-level, 0)));
+    box-shadow: 0 0 calc(15px * var(--speech-level, 0)) #ff5369;
+  }
+
+  .lite[data-native-speaking][data-speaking-persona="lina"] .one-persona[data-persona="lina"] img,
+  .lite[data-native-speaking][data-speaking-persona="george"] .one-persona[data-persona="george"] img,
+  .lite[data-native-speaking] .message.assistant[data-speaking]::before {
+    animation: lina-speaking-portrait 900ms ease-in-out infinite alternate;
+  }
+
+  @keyframes lina-speaking-portrait {
+    from { transform: translateY(0) scale(1); }
+    to { transform: translateY(-2px) scale(1.035); }
+  }
+}
