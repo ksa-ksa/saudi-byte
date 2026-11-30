@@ -230,7 +230,7 @@ function turboChunks(text,max,first,maxPieces=Infinity){
  if(part)out.push(part);return out;
 }
 async function turboQueue(chunks,provider,rate,serial,generate,trackKey,reply){
- const request=new AbortController();turboAbort=()=>request.abort();
+ const request=new AbortController();const abort=()=>request.abort();turboAbort=abort;
  const ensure=()=>{if(serial!==voiceEpoch||request.signal.aborted)throw Error('cancelled');};
  const cached=getVoiceCache(trackKey)?.blob;
  let played=0;
@@ -252,7 +252,7 @@ async function turboQueue(chunks,provider,rate,serial,generate,trackKey,reply){
   }
   const joined=await joinLocalSpeech(parts);ensure();if(joined.size<=8000000)putVoiceCache(trackKey,joined,provider);
  }catch(e){throw Object.assign(Error('turbo speech failed'),{played});}
- finally{request.abort();turboAbort=null;}
+ finally{request.abort();if(turboAbort===abort)turboAbort=null;}
 }
 async function playKokoro(text,onDone,reply=null){
  stopRecognition();cancelSpeech();currentReply=reply;const serial=voiceEpoch;speaking=true;
