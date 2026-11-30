@@ -1,7 +1,12 @@
 'use strict';
-const limits=new Map();let total=0,reset=0,probeAt=0,quotaUntil=0;const independentCooldown=new Map();
+const limits=new Map();let total=0,reset=0,probeAt=new Map(),quotaUntil=0;const independentCooldown=new Map();
 const model='gemini-3.8-flash-lite-tts';
 const allowed=new Set(['Kore','Aoede']);
+const arabicVoices = {
+ Aoede: 'Natural Saudi Arabic pronunciation. Warm, friendly, and composed with clear articulation, a relaxed conversational pace, and gentle pauses at punctuation.',
+ Charon: 'Natural Saudi Arabic pronunciation. Calm, approachable, and composed with clear articulation, a relaxed conversational pace, and gentle pauses at punctuation.',
+};
+const arabicSample = 'يا هلا بك في سعودي بايت! يسعدني أساعدك. قل لي وش تبي، ونبدأ مع بعض خطوة بخطوة.';
 function fail(res,status,error){console.warn('SB_TTS',error);return res.status(status).json({error});}
 function quota(res,error,seconds){res.setHeader('Retry-After',String(seconds));console.warn('SB_TTS',error);return res.status(429).json({error,retryAfter:seconds});}
 function wav(pcm,rate){const h=Buffer.alloc(44);h.write('RIFF',0);h.writeUInt32LE(36+pcm.length,4);h.write('WAVEfmt ',8);h.writeUInt32LE(16,16);h.writeUInt16LE(1,20);h.writeUInt16LE(1,22);h.writeUInt32LE(rate,24);h.writeUInt32LE(rate*2,28);h.writeUInt16LE(2,32);h.writeUInt16LE(16,34);h.write('data',36);h.writeUInt32LE(pcm.length,40);return Buffer.concat([h,pcm]);}
@@ -11,10 +16,23 @@ module.exports=async(req,res)=>{
  if(req.method!=='POST'&&!probe)return fail(res,405,'method');
  if(!probe&&req.headers.origin!=='https://'+req.headers.host)return fail(res,403,'origin');
 
- const b=probe?{text:'Hello, welcome to Saudi Byte.',voice:'Kore',dialect:'en-US',consent:true}:req.body;
- if(!b||b.consent!==true||typeof b.text!=='string'||!b.text.trim()||b.text.length>1400||!allowed.has(b.voice)||b.dialect!=='en-US'||/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/u.test(b.text))return fail(res,400,'invalid_request');
- const now=Date.now();if(now>reset){total=0;reset=now+3600000;}if(probe&&now-probeAt<300000)return fail(res,429,'probe_limit');if(probe)probeAt=now;
+ const probeArabic=probe&&req.query.dialect==='ar-SA';
+ const probeVoice=req.query?.persona==='george'?'Charon':'Aoede';
+ const b=probe
+  ? (probeArabic?{text:arabicSample,voice:probeVoice,dialect:'ar-SA',consent:true}:{text:'Hello, welcome to Saudi Byte.',voice:'Kore',dialect:'en-US',consent:true})
+  : req.body;
+ const isArabic=b?.dialect==='ar-SA';
+ if(!b||b.consent!==true||typeof b.text!=='string'||!b.text.trim()||b.text.length>(isArabic?1800:1400))return fail(res,400,'invalid_request');
+ if(isArabic){
+  if(!Object.hasOwn(arabicVoices,b.voice))return fail(res,400,'invalid_request');
+ }else if(!allowed.has(b.voice)||b.dialect!=='en-US'||/\p{Script=Arabic}/u.test(b.text))return fail(res,400,'invalid_request');
+ const now=Date.now();if(now>reset){total=0;reset=now+3600000;}if(probe){
+  const key=b.dialect+':'+b.voice;
+  if(now-(probeAt.get(key)||0)<300000)return fail(res,429,'probe_limit');
+  probeAt.set(key,now);
+ }
  for(const [k,v] of limits)if(v.end<now)limits.delete(k);const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0];const v=limits.get(ip)||{n:0,end:now+60000};if(v.n>=4||total>=60||limits.size>1000)return quota(res,'voice_limit',Math.max(1,Math.ceil(((total>=60?reset:v.end)-now)/1000)));v.n++;total++;limits.set(ip,v);
+ if(isArabic)return arabicVoice(b,probe,probe&&req.query.sample==='1',res);
  const independent=await independentVoice(b).catch(()=>null);if(independent){console.info('SB_TTS success',independent.provider);if(probe)return res.status(200).json({ok:true,provider:independent.provider,bytes:independent.audio.length});res.setHeader('X-SB-Voice-Provider',independent.provider);res.setHeader('Content-Type',independent.mime);return res.status(200).send(independent.audio);}
  const unavailable=()=>quota(res,'provider_quota',Math.max(1,Math.ceil((quotaUntil-Date.now())/1000)));if(!process.env.SB_AI_API_KEY)return fail(res,503,'not_configured');if(Date.now()<quotaUntil)return unavailable();
  try{
@@ -29,6 +47,49 @@ module.exports=async(req,res)=>{
  console.info('SB_TTS success','gemini');res.setHeader('X-SB-Voice-Provider','gemini');res.setHeader('Content-Type','audio/wav');return res.status(200).send(audio);
  }catch{return fail(res,502,'provider_unavailable');}
 };
+async function arabicVoice({text,voice},probe,sample,res){
+ const key=process.env.SB_AI_API_KEY?.trim();
+ if(!key)return fail(res,503,'not_configured');
+ const unavailable=()=>quota(res,'provider_quota',Math.max(1,Math.ceil((quotaUntil-Date.now())/1000)));
+ if(Date.now()<quotaUntil)return unavailable();
+ const payload={
+  model,
+  store:false,
+  input:[{type:'user_input',content:[{
+   type:'text',text:text.trim().replace(/[<>]/g,' '),
+   annotations:[{type:'speech_metadata',style:arabicVoices[voice]}],
+  }]}],
+  response_format:{type:'audio',mime_type:'audio/l16',sample_rate:24000},
+  generation_config:{speech_config:[{voice}]},
+ };
+ try{
+  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
+   method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
+   body:JSON.stringify(payload),signal:AbortSignal.timeout(22000),
+  });
+  if(!response.ok){
+   console.warn('SB_TTS Arabic provider',response.status);
+   if(response.status===429){
+    const seconds=Math.max(60,Math.min(3600,Number(response.headers.get('retry-after'))||300));
+    quotaUntil=Date.now()+seconds*1000;
+    return unavailable();
+   }
+   return fail(res,502,response.status===400?'provider_request':response.status===404?'provider_model':'provider_unavailable');
+  }
+  const data=await response.json();
+  const part=data.steps?.filter(step=>step.type==='model_output').flatMap(step=>step.content||[]).findLast(item=>item.type==='audio');
+  if(typeof part?.data!=='string'||part.data.length>5_200_000)return fail(res,502,'empty_audio');
+  const pcm=Buffer.from(part.data,'base64');
+  if(!pcm.length||pcm.length%2||pcm.length>3_900_000)return fail(res,502,'audio_size');
+  const hasWavHeader=pcm.subarray(0,4).toString()==='RIFF'&&pcm.subarray(8,12).toString()==='WAVE';
+  if(!hasWavHeader&&!/^audio\/(?:l16|pcm)(?:;|$)/i.test(part.mime_type||''))return fail(res,502,'audio_format');
+  const audio=hasWavHeader?pcm:wav(pcm,24000);
+  res.setHeader('X-SB-Voice-Provider','gemini');
+  if(probe&&!sample)return res.status(200).json({ok:true,provider:'gemini',voice,bytes:audio.length});
+  res.setHeader('Content-Type','audio/wav');
+  return res.status(200).send(audio);
+ }catch{return fail(res,502,'provider_unavailable');}
+}
 function xml(s){return s.replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));}
 async function independentVoice(b){
  const region=String(process.env.SB_AZURE_SPEECH_REGION||'').trim().toLowerCase(),key=process.env.SB_AZURE_SPEECH_KEY;

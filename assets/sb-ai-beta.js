@@ -1,7 +1,7 @@
 'use strict';
 const errorLabels={"not_configured":["لم يتم ضبط مفتاح أو نموذج الذكاء الاصطناعي.","AI credentials or model are not configured."],"provider_auth":["رفض Google صلاحية المفتاح.","Google rejected the API credentials."],"provider_model":["النموذج غير متاح لهذا المفتاح.","Model unavailable for this key."],"provider_quota":["تم بلوغ حصة Gemini. حاول لاحقًا.","Gemini quota reached. Try later."],"provider_request":["رفض Gemini صيغة الطلب أو إعدادات المفتاح.","Gemini rejected the request or key settings."],"provider_timeout":["استغرق الاتصال وقتًا طويلًا.","Provider request timed out."],"origin":["رفض الخادم مصدر الطلب.","Request origin rejected."],"web_disabled":["البحث غير مفعل.","Web search is disabled."],"rate_limit":["تم بلوغ حد الطلبات. حاول بعد دقيقة.","Rate limit reached. Try in a minute."],"empty_reply":["لم يرجع النموذج نصًا.","Model returned no text."]};
 const $=id=>document.getElementById(id);
-const translations={ar:{intro:'مساعدك للأسئلة العامة والألعاب والكمبيوتر.',cloud:'أوافق على إرسال سؤالي إلى Gemini والوسائط المطلوبة إلى مزوديها',web:'بحث Google غير متاح في الخطة المجانية',voice:'قراءة الرد صوتيًا',privacy:'لا تدخل بيانات حساسة. قد يعالج المتصفح صوتك عبر خدمته. السجل في ذاكرة الصفحة افتراضيًا. عند الموافقة يُرسل السياق إلى Gemini وكلمات البحث للوسائط المطلوبة إلى Wikimedia Commons وJikan. عند طلب توليد صورة يُرسل وصفها إلى Cloudflare بعد مراجعة السلامة. عند تشغيل الصوت السحابي يُرسل نص الرد إلى مزود النطق المتاح (Groq أو Azure أو Cloudflare أو Gemini).',send:'إرسال',mic:'🎙️ تحدث',stop:'إيقاف',clear:'محادثة جديدة',nav:'أقسام الموقع',placeholder:'اسألني عن أي شيء...',hello:'مرحبًا! اختر سؤالًا أو اكتب سؤالك. فعّل الموافقة لاستخدام الذكاء الاصطناعي.',busy:'جاري التفكير ومراجعة الإجابة…',micerror:'تعذر استخدام الميكروفون. تحقق من الإذن أو استخدم الكتابة.',unsupported:'هذا المتصفح لا يدعم التعرف على الصوت.',local:'نتائج من أقسام الموقع (ليس ردًا مولدًا بالذكاء الاصطناعي):',empty:'لم أجد قسمًا مطابقًا. يمكنك تصفح الأقسام أدناه.',error:'تعذر الاتصال بخدمة الذكاء الاصطناعي. تحقق من إعدادات الخدمة أو جرّب لاحقًا.',off:'تم الإيقاف.',prompts:['ألعاب تناسب جهازي','أفضل برامج الكمبيوتر','عروض Steam','كيف أفحص جهازي؟']},en:{intro:'Your assistant for general questions, gaming and PC help.',cloud:'I consent to Gemini and requested media providers',web:'Google Search unavailable on free tier',voice:'Read replies aloud',privacy:'Do not enter sensitive information. Your browser may process speech using its own service. History stays in page memory by default. With consent, context goes to Gemini and requested media search terms to Wikimedia Commons and Jikan. Explicit image prompts are sent to Cloudflare after a safety check. English reply speech is generated locally; no cloud speech request is made.',send:'Send',mic:'🎙️ Speak',stop:'Stop',clear:'New chat',nav:'Site sections',placeholder:'Ask me anything...',hello:'Welcome! Pick a question or type your own. Enable consent to use AI.',busy:'Thinking and reviewing the answer…',micerror:'Microphone unavailable. Check permission or type instead.',unsupported:'Speech recognition is unsupported in this browser.',local:'Matching site sections (not an AI-generated answer):',empty:'No matching section. Browse the sections below.',error:'AI service unavailable. Check configuration or try later.',off:'Stopped.',prompts:['Games for my PC','Best PC software','Steam deals','How do I check my PC?']}};
+const translations={ar:{intro:'مساعدك للأسئلة العامة والألعاب والكمبيوتر.',cloud:'أوافق على إرسال سؤالي إلى Gemini والوسائط المطلوبة إلى مزوديها',web:'بحث Google غير متاح في الخطة المجانية',voice:'قراءة الرد صوتيًا',privacy:'لا تدخل بيانات حساسة. قد يعالج المتصفح صوتك عبر خدمته. السجل في ذاكرة الصفحة افتراضيًا. عند الموافقة يُرسل السياق إلى Gemini وكلمات البحث للوسائط المطلوبة إلى Wikimedia Commons وJikan. عند طلب توليد صورة يُرسل وصفها إلى Cloudflare بعد مراجعة السلامة. عند تشغيل الصوت العربي، يُرسل نص الرد إلى Gemini لتوليد الصوت. يمكنك سحب الموافقة من إعدادات الخصوصية.',send:'إرسال',mic:'🎙️ تحدث',stop:'إيقاف',clear:'محادثة جديدة',nav:'أقسام الموقع',placeholder:'اسألني عن أي شيء...',hello:'مرحبًا! اختر سؤالًا أو اكتب سؤالك. فعّل الموافقة لاستخدام الذكاء الاصطناعي.',busy:'جاري التفكير ومراجعة الإجابة…',micerror:'تعذر استخدام الميكروفون. تحقق من الإذن أو استخدم الكتابة.',unsupported:'هذا المتصفح لا يدعم التعرف على الصوت.',local:'نتائج من أقسام الموقع (ليس ردًا مولدًا بالذكاء الاصطناعي):',empty:'لم أجد قسمًا مطابقًا. يمكنك تصفح الأقسام أدناه.',error:'تعذر الاتصال بخدمة الذكاء الاصطناعي. تحقق من إعدادات الخدمة أو جرّب لاحقًا.',off:'تم الإيقاف.',prompts:['ألعاب تناسب جهازي','أفضل برامج الكمبيوتر','عروض Steam','كيف أفحص جهازي؟']},en:{intro:'Your assistant for general questions, gaming and PC help.',cloud:'I consent to Gemini and requested media providers',web:'Google Search unavailable on free tier',voice:'Read replies aloud',privacy:'Do not enter sensitive information. Your browser may process speech using its own service. History stays in page memory by default. With consent, context goes to Gemini and requested media search terms to Wikimedia Commons and Jikan. Explicit image prompts are sent to Cloudflare after a safety check. English speech is generated on your device. For Arabic speech, reply text is sent to Gemini to generate audio.',send:'Send',mic:'🎙️ Speak',stop:'Stop',clear:'New chat',nav:'Site sections',placeholder:'Ask me anything...',hello:'Welcome! Pick a question or type your own. Enable consent to use AI.',busy:'Thinking and reviewing the answer…',micerror:'Microphone unavailable. Check permission or type instead.',unsupported:'Speech recognition is unsupported in this browser.',local:'Matching site sections (not an AI-generated answer):',empty:'No matching section. Browse the sections below.',error:'AI service unavailable. Check configuration or try later.',off:'Stopped.',prompts:['Games for my PC','Best PC software','Steam deals','How do I check my PC?']}};
 const sections=[['games','مكتبة الألعاب','Game library','لعبة ألعاب العاب لعبه gaming game games توافق requirements'],['apps','مركز البرامج','Software vault','برامج برنامج تحديث software apps update'],['mods','المودات','Mods','مودات مود mods mod'],['tv','التلفزيون المباشر','Live TV','تلفزيون tv news اخبار'],['movies','السينما','Cinema','سينما فيلم cinema movies'],['themes','Them PC','Them PC','ثيم خلفية themes'],['free','الألعاب المجانية','Free games','مجاني مجانية free'],['deals','عروض Steam','Steam deals','عروض خصم steam deals sale'],['upcoming','الإصدارات القادمة','Upcoming games','قادمة upcoming release'],['guides','الأدلة والحلول','Guides','حلول شرح مشكلة virus حماية فيروسات guides help'],['lab','مختبر الأداء والمقارنات (تجريبي)','Performance Lab (Beta)','performance fps مقارنة ترقية أداء benchmark'],['health','فحص الجهاز (تجريبي)','PC Health Check (Beta)','فحص جهاز جهازي pc توافق scan check antivirus drivers تحديث'],['trending','المودات الرائجة','Trending mods','مودات trending'],['anime','الأنمي','Anime','انمي أنمي anime']];
 const extra={ar:{settings:'إعدادات الصوت',dialect:'اللهجة',sa:'السعودية',standard:'العربية الفصحى',gender:'تفضيل الصوت',auto:'تلقائي (أفضل صوت متاح)',male:'رجالي',female:'نسائي',choice:'الصوت المتاح',rate:'السرعة',sample:'استمع للتجربة',sampleText:'هلا وسهلا! أنا مساعد سعودي بايت. كيف أقدر أساعدك اليوم؟',sampleStandard:'مرحبًا بك! أنا مساعد سعودي بايت. كيف يمكنني مساعدتك اليوم؟',continuous:'🎧 محادثة صوتية مستمرة',endContinuous:'⏹ إنهاء المحادثة الصوتية',listening:'أستمع لك الآن…',speaking:'المساعد يتحدث…',consent:'فعّل الموافقة على خدمة الذكاء الاصطناعي أولًا.',noSpeech:'لم أسمع كلامًا. اضغط بدء المحادثة الصوتية للمحاولة مجددًا.',noVoice:'لا يوجد صوت مناسب مثبت أو متاح في متصفحك.',fallback:'لم يتوفر صوت سعودي؛ سيتم استخدام أفضل صوت عربي متاح.',genderFallback:'لا يمكن تحديد جنس الأصوات المتاحة بشكل موثوق؛ اختر الصوت باسمه وجرّبه.',voiceInfo:'الأصوات من متصفحك. الجودة واللهجة والجنس تعتمد على الأصوات المتاحة؛ قد تستخدم خدمة صوتية عبر الإنترنت.',copy:'نسخ الرد',copied:'تم النسخ',read:'استمع',voiceOff:'التعرف على الصوت أو النطق غير متاح في هذا المتصفح.',voiceError:'تعذر تشغيل الصوت. اختر صوتًا آخر أو استخدم الكتابة.',rateHelp:'المحادثة المستمرة تستمع بعد انتهاء الرد، وترسل كلامك تلقائيًا إلى Gemini. أوقفها متى شئت.'},en:{settings:'Voice settings',dialect:'Dialect',sa:'Saudi Arabic',standard:'Standard Arabic',gender:'Voice preference',auto:'Automatic (best available)',male:'Male',female:'Female',choice:'Available voice',rate:'Speed',sample:'Preview voice',sampleText:'Hello! I am your Saudi Byte assistant. How can I help you today?',sampleStandard:'Hello! I am your Saudi Byte assistant. How can I help you today?',continuous:'🎧 Continuous voice chat',endContinuous:'⏹ End voice chat',listening:'Listening…',speaking:'Assistant is speaking…',consent:'Enable AI service consent first.',noSpeech:'No speech detected. Start voice chat again to retry.',noVoice:'No matching voice is available in your browser.',fallback:'Saudi voice unavailable; using the best available Arabic voice.',genderFallback:'Voice gender is not reliably exposed; select a named voice and preview it.',voiceInfo:'Voices come from your browser. Quality, accent and gender depend on availability; online voice services may be used.',copy:'Copy reply',copied:'Copied',read:'Listen',voiceOff:'Speech recognition or synthesis is unavailable in this browser.',voiceError:'Voice playback failed. Try another voice or use text.',rateHelp:'Continuous chat listens after the reply ends and sends speech to Gemini automatically. Stop at any time.'}};
 let cloudAudio=null,audioUrl=null,appleAudio=null,appleAudioPriming=null,appleAudioUnlocked=false,appleAudioPrimingUrl=null;
@@ -15,7 +15,7 @@ const appleMobile=/iPad|iPhone|iPod/i.test(navigator.userAgent)||(navigator.plat
 let kokoroSingle=appleMobile,kokoroStage='idle',kokoroLoaded=0,kokoroWarmWaiter=0;
 let micRetryTimer=null,micRetries=0;
 let visitorNickname='',nameCard=null;
-let history=[],controller=null,recognition=null,epoch=0,voiceEpoch=0,continuous=false,speaking=false,selectedVoices={ar:'',en:''},rates={ar:0.85,en:1},previousLang='ar';
+let history=[],controller=null,recognition=null,epoch=0,voiceEpoch=0,continuous=false,speaking=false,selectedVoices={ar:'',en:''},rates={ar:0.95,en:1},previousLang='ar';
 const linaDesktop = matchMedia('(min-width: 1025px)');
 const lang = () => $('language').value === 'ar' ? 'ar' : 'en';
 let desktopLanguage = 'ar';
@@ -100,7 +100,7 @@ function voices(){return (synth()?.getVoices()||[]).filter(v=>v.lang.toLowerCase
 function ranked(){const male=$('voice-choice')?.value==='kokoro:bm_george'||selectedVoices.en==='kokoro:bm_george';return voices().filter(v=>v.localService===true&&voiceGender(v)===(male?'male':'female')).sort((a,b)=>(b.lang===(male?'en-GB':'en-US')?10:0)-(a.lang===(male?'en-GB':'en-US')?10:0));}
 
 function chooseVoice(){const all=ranked(),chosen=all.find(v=>v.voiceURI===$('voice-choice').value);return chosen||all[0]||null;}
-function refreshVoices(){const list=ranked(),sel=$('voice-choice'),saved=selectedVoices.en;sel.replaceChildren();for(const id of KOKORO_VOICES){const name=id.slice(3);sel.append(new Option(id==='bm_george'?'George · British male · Local':'Kokoro '+name[0].toUpperCase()+name.slice(1)+' · '+(id.startsWith('af_')?'US':'UK')+' · Local','kokoro:'+id));}for(const v of list)sel.append(new Option(v.name+' ('+v.lang+') · Local',v.voiceURI));sel.value=[...sel.options].some(o=>o.value===saved)?saved:'kokoro:af_heart';$('voice-note').textContent='HEART and George are independent local English voices. Full replies are read automatically. The first model load and slower devices may need more time. If the engine fails, a matching local browser voice may be used when available.';const profile=$('lina-profile');if(profile)profile.value=sel.value==='kokoro:bm_george'?'george':'lina';renderNameCard();}
+function refreshVoices(){const list=ranked(),sel=$('voice-choice'),saved=selectedVoices.en;sel.replaceChildren();for(const id of KOKORO_VOICES){const name=id.slice(3);sel.append(new Option(id==='bm_george'?'George · British male · Local':'Kokoro '+name[0].toUpperCase()+name.slice(1)+' · '+(id.startsWith('af_')?'US':'UK')+' · Local','kokoro:'+id));}for(const v of list)sel.append(new Option(v.name+' ('+v.lang+') · Local',v.voiceURI));sel.value=[...sel.options].some(o=>o.value===saved)?saved:'kokoro:af_heart';$('voice-note').textContent=voiceText('لينا وجورج لهما صوتان عربيان مختلفان. تُقرأ الردود العربية عبر Gemini عند الموافقة، ويُستخدم صوت الجهاز إذا تعذّرت الخدمة.','English voices run on your device. Arabic replies use two distinct Gemini voices with consent, with device speech as a fallback.');const profile=$('lina-profile');if(profile)profile.value=sel.value==='kokoro:bm_george'?'george':'lina';renderNameCard();}
 function refreshContinuous(){const b=$('continuous');b.setAttribute('aria-pressed',String(continuous));b.textContent=continuous?t().endContinuous:t().continuous;window.dispatchEvent(new Event('sb-companion-state'));}
 function render(){document.documentElement.lang=lang();document.title='Lina & George | BYTE AI Lite 01 | SAUDI BYTE';$('lina-name').textContent='Lina & George';renderNameCard();document.documentElement.dir=lang()==='ar'?'rtl':'ltr';for(const [id,k] of Object.entries({intro:'intro','cloud-label':'cloud','web-label':'web','voice-label':'voice',privacy:'privacy',send:'send',mic:'mic',stop:'stop',clear:'clear','nav-title':'nav','voice-settings-title':'settings','gender-label':'gender','voice-choice-label':'choice','rate-label':'rate',sample:'sample'}))$(id).textContent=t()[k];$('question').placeholder=lang()==='ar'?'اكتب سؤالك هنا...':t().placeholder;$('question').setAttribute('aria-label',t().placeholder);for(const o of $('gender').options)o.textContent=t()[o.value];$('rate').value=rates[lang()];$('rate-value').textContent=Number($('rate').value).toFixed(2)+'×';$('suggestions').replaceChildren();for(const q of t().prompts)$('suggestions').append(button(q,()=>{$('question').value=q;$('question').focus();}));$('sections').replaceChildren(...sectionLinks(sections).map(x=>link(x.title,x.url)));$('continuous').title=t().rateHelp;$('background-voice-label').textContent=lang()==='ar'?'استمرار الصوت في الخلفية (والميكروفون عند تفعيل المحادثة المستمرة)':'Keep audio in background (and microphone in continuous voice mode)';$('background-voice-note').textContent=lang()==='ar'?'إذا فعّلت المحادثة الصوتية المستمرة، قد يبقى الميكروفون نشطًا عند تصفح تبويب آخر. اضغط إيقاف أو أغلق صفحة المساعد لإنهائه. قد يقيّد المتصفح الاستماع في الخلفية.':'Continuous voice mode may keep the microphone active while you browse another tab. Press Stop or close the assistant to end it. Your browser may restrict background recognition.';refreshContinuous();refreshVoices();}
 function resetNativeReply() {
@@ -118,17 +118,112 @@ function playBrowser(clean,onDone,v=chooseVoice(),fallbackNote='',reply=null){if
 function usesKokoro(){return (['','local-only'].includes($('voice-choice').value)||KOKORO_VOICES.some(id=>$('voice-choice').value==='kokoro:'+id));}
 
 function play(text,force=false,onDone=()=>{},entry=null){if(!force&&!$('voice').checked){onDone();return;}const reply=entry||findReply(text);const clean=plainSpeech(text);if(!clean){onDone();return;}if (/\p{Script=Arabic}/u.test(clean)) {
-  const male = (reply?.voice || $('voice-choice').value) === 'kokoro:bm_george';
-  const local = (synth()?.getVoices() || []).filter(v => v.localService === true && /^ar(?:-|$)/i.test(v.lang));
-  const voice = local.find(v => voiceGender(v) === (male ? 'male' : 'female')) || local[0];
-  if (voice) playBrowser(clean, onDone, voice, '', reply);
-  else {
-    status(voiceText('الصوت العربي غير متاح على هذا الجهاز. الرد النصي جاهز.', 'Arabic speech is unavailable on this device.'));
-    onDone();
-  }
+  void playArabic(clean,onDone,reply);
   return;
 }
 if(usesKokoro()){void playKokoro(clean,onDone,reply);return;}currentReply=reply;const v=chooseVoice();if(v?.localService===true){playBrowser(clean,onDone,v);return;}stop('No local English female voice is available. Text remains available.');}
+function arabicBrowserVoice(george) {
+  const local = (synth()?.getVoices() || []).filter(voice => voice.localService === true && /^ar(?:-|$)/i.test(voice.lang));
+  const gender = george ? 'male' : 'female';
+  const saudi = local.filter(voice => /^ar[-_]sa$/i.test(voice.lang));
+  return saudi.find(voice => voiceGender(voice) === gender)
+    || local.find(voice => voiceGender(voice) === gender)
+    || saudi[0] || local[0];
+}
+
+function arabicSpeechChunks(text) {
+  const limit = 1800;
+  const pieces = [];
+  let remaining = text.trim();
+  while (remaining.length > limit) {
+    const window = remaining.slice(0, limit);
+    const punctuation = [...window.matchAll(/[.!؟?؛\n](?=\s|$)/gu)].at(-1)?.index;
+    const wordBoundary = window.lastIndexOf(' ');
+    const end = (punctuation ?? 0) >= limit / 2
+      ? punctuation + 1
+      : (wordBoundary >= limit / 2 ? wordBoundary : limit);
+    pieces.push(remaining.slice(0, end).trim());
+    remaining = remaining.slice(end).trimStart();
+  }
+  if (remaining) pieces.push(remaining);
+  return pieces;
+}
+
+async function playArabic(text,onDone,reply) {
+  const george = (reply?.voice || $('voice-choice').value) === 'kokoro:bm_george';
+  const voice = george ? 'Charon' : 'Aoede';
+  const useBrowser = () => {
+    const local = arabicBrowserVoice(george);
+    if (local) playBrowser(text,onDone,local,'',reply);
+    else {
+      status(voiceText('تعذّر تشغيل الصوت العربي. الرد النصي جاهز.', 'Arabic speech is unavailable. The text reply is ready.'));
+      onDone();
+    }
+  };
+  if (!$('cloud').checked) {
+    useBrowser();
+    return;
+  }
+
+  stopRecognition();
+  cancelSpeech();
+  currentReply = reply;
+  const serial = voiceEpoch;
+  const request = new AbortController();
+  const abort = () => {
+    reply?.playBtn.removeAttribute('aria-busy');
+    request.abort();
+  };
+  segmentAbort = abort;
+  speaking = true;
+  reply?.playBtn.setAttribute('aria-busy','true');
+  const timeout = setTimeout(abort,48000);
+  try {
+    status(voiceText('جاري تجهيز الصوت العربي…','Preparing Arabic audio…'),true);
+    const pieces = arabicSpeechChunks(text);
+    // Synthesize each passage once and reuse the finished track for replay.
+    const cacheKey = JSON.stringify(['arabic-gemini-v1',voice,text]);
+    let audio = getVoiceCache(cacheKey)?.blob;
+    if (!audio) {
+      if (pieces.length > 4) throw Error('Arabic reply exceeds the speech request budget');
+      const parts = [];
+      for (const piece of pieces) {
+        if (request.signal.aborted) throw Error('Arabic speech cancelled');
+        const response = await fetch('/api/sb-ai-voice',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({text:piece,voice,dialect:'ar-SA',consent:true}),
+          signal:request.signal,
+        });
+        if (!response.ok) throw Error('Arabic speech unavailable');
+        const part = await response.blob();
+        if (part.type !== 'audio/wav' || part.size <= 44 || part.size > 3900044) throw Error('Invalid Arabic speech');
+        parts.push(part);
+      }
+      audio = await joinLocalSpeech(parts);
+      if (serial !== voiceEpoch) return;
+      putVoiceCache(cacheKey,audio,'gemini-ar');
+    }
+    if (appleAudioPriming) await appleAudioPriming;
+    if (serial !== voiceEpoch) return;
+    clearTimeout(timeout);
+    if (segmentAbort === abort) segmentAbort = null;
+    reply?.playBtn.removeAttribute('aria-busy');
+    await playLocalSegment(audio,0.95,serial);
+    if (serial !== voiceEpoch) return;
+    cancelSpeech();
+    status('');
+    onDone();
+  } catch {
+    if (serial !== voiceEpoch) return;
+    cancelSpeech();
+    useBrowser();
+  } finally {
+    clearTimeout(timeout);
+    if (segmentAbort === abort) segmentAbort = null;
+    if (serial === voiceEpoch || currentReply !== reply || reply?.native) reply?.playBtn.removeAttribute('aria-busy');
+  }
+}
 function retryRecognition(){if(!continuous||!$('cloud').checked||(! $('background-voice').checked&&document.hidden)){stop();return;}if(micRetries>=3){stop(lang()==='ar'?'توقف الاستماع مؤقتًا. اضغط الميكروفون لاستئنافه.':'Listening paused. Press the microphone to resume.');return;}micRetries++;status(lang()==='ar'?'إعادة محاولة الاستماع…':'Reconnecting microphone…',true);clearTimeout(micRetryTimer);const gen=epoch;micRetryTimer=setTimeout(()=>{micRetryTimer=null;if(gen===epoch&&continuous&&$('cloud').checked)startRecognition(true);},Math.min(5000,1000*micRetries));}
 function startRecognition(auto=false){if(!R()){stop(t().unsupported);return;}if(recognition||controller||speaking)return;const r=new (R())();recognition=r;let transcript='',failed=false;r.lang=currentLocale();r.interimResults=false;r.continuous=false;r.maxAlternatives=1;r.onstart=()=>{if(recognition===r)status(t().listening,true);};r.onresult=e=>{if(recognition!==r)return;transcript=Array.from(e.results).filter(v=>v.isFinal).map(v=>v[0].transcript).join(' ').trim().slice(0,1500);};r.onerror=e=>{if(recognition!==r)return;failed=true;if(auto&&continuous&&e.error==='no-speech'){return;}stop(t().micerror);};r.onend=()=>{if(recognition!==r)return;recognition=null;if(failed||!transcript){if(auto&&continuous)retryRecognition();else status('');return;}micRetries=0;$('question').value=transcript;if(auto&&continuous&&$('cloud').checked)void submit();else{status('');$('question').focus();}};try{r.start();}catch{stop(t().micerror);}}
 
@@ -142,7 +237,8 @@ $('form').addEventListener('submit',e=>{e.preventDefault();void submit();});$('c
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!controller)void submit();}});
 $('mic').addEventListener('click',()=>{if(recognition&&!continuous){try{recognition.stop();}catch{stop();}return;}if(continuous)stop();if(controller)return;cancelSpeech();startRecognition(false);});
 $('continuous').addEventListener('click',()=>{if(continuous){stop();return;}if(!$('cloud').checked){status(t().consent);return;}if(!R()||(!synth()&&!usesKokoro())){status(t().voiceOff);return;}if(controller)return;stopRecognition();cancelSpeech();continuous=true;micRetries=0;$('voice').checked=true;if(usesKokoro())void warmKokoro();refreshContinuous();startRecognition(true);});
-$('sample').addEventListener('click',()=>{if(controller||continuous||recognition)return;play('Hi! I’m Lina. How can I help you today?',true);});
+$('sample').addEventListener('click',()=>{if(controller||continuous||recognition)return;const george=$('lina-profile').value==='george';
+play(voiceText(george?'يا هلا، أنا جورج. وش ودّك أساعدك فيه اليوم؟':'يا هلا، أنا لينا. وش ودّك أساعدك فيه اليوم؟',george?'Hi! I’m George. How can I help you today?':'Hi! I’m Lina. How can I help you today?'),true);});
 $('stop').addEventListener('click',()=>stop());$('clear').addEventListener('click',()=>{stop();history=[];eraseLiteMemory();clearVoiceCache();clearGeneratedImages();$('chat').replaceChildren();$('question').value='';status('');visitorNickname='';nameCard=null;showLinaWelcome();});
 
 $('gender').addEventListener('change',()=>{if(continuous||speaking||recognition)stop();selectedVoices.en='';refreshVoices();});$('voice-choice').addEventListener('change',()=>{if(continuous||speaking||recognition||controller)stop();if(kokoroWarmJob&&kokoroWarmJob.voice!==kokoroVoice())resetKokoro();selectedVoices.en=$('voice-choice').value;refreshVoices();saveVoicePrefs();if(usesKokoro()&&$('voice').checked)void warmKokoro();});$('rate').addEventListener('input',()=>{rates[lang()]=Number($('rate').value);$('rate-value').textContent=rates[lang()].toFixed(2)+'×';applyAudioRate();saveVoicePrefs();});
@@ -151,9 +247,9 @@ if(synth()?.addEventListener)synth().addEventListener('voiceschanged',refreshVoi
 
 function eraseLiteMemory(){try{localStorage.removeItem('sb-lite-history-v1')}catch{}}function saveLiteMemory(){if(!$('lite-memory')?.checked)return;try{localStorage.setItem('sb-lite-history-v1',JSON.stringify(history.slice(-12).map(x=>({role:x.role,text:x.text.slice(0,1800)}))))}catch{status(lang()==='ar'?'تعذر حفظ الذاكرة محليًا.':'Could not save local memory.')}}function restoreLiteMemory(){const m=$('lite-memory');if(!m)return;try{const saved=JSON.parse(localStorage.getItem('sb-lite-history-v1')||'null');if(Array.isArray(saved)){history=saved.slice(-12).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').map(x=>({role:x.role,text:x.text.slice(0,1800)}));m.checked=true;for(const x of history)msg(x.role,x.text)}}catch{eraseLiteMemory()}m.addEventListener('change',()=>{if(m.checked)saveLiteMemory();else eraseLiteMemory()});$('lite-forget').addEventListener('click',()=>{m.checked=false;$('clear').click();$('lite-dialog').close()})}function showLiteMedia(bubble,items){if(!Array.isArray(items)||!items.length||!bubble)return;const box=document.createElement('section');box.className='lite-media';const title=document.createElement('h4');title.textContent=lang()==='ar'?'وسائط وروابط مرتبطة':'Related media and links';const grid=document.createElement('div');grid.className='lite-media-grid';for(const x of items.slice(0,5)){try{const u=new URL(x.url);if(u.protocol!=='https:'||!['commons.wikimedia.org','www.youtube.com','www.google.com','myanimelist.net'].includes(u.hostname))continue;const a=link(String(x.title).slice(0,150),u.href);if(x.thumb){const im=new URL(x.thumb);if(im.protocol==='https:'&&['upload.wikimedia.org','cdn.myanimelist.net','i.ytimg.com'].includes(im.hostname)){const img=document.createElement('img');img.src=im.href;img.alt=String(x.title).slice(0,150);img.loading='lazy';img.referrerPolicy='no-referrer';a.prepend(img)}}const s=document.createElement('small');s.textContent=x.kind==='search'?(lang()==='ar'?'رابط بحث وليس نتيجة مؤكدة':'Search link, not a verified result'):String(x.source||'Wikimedia Commons')+' · '+(x.kind==='video'?(lang()==='ar'?'شاهد الفيديو':'Watch video'):(lang()==='ar'?'المصدر':'Source'));a.append(s);grid.append(a)}catch{}}if(!grid.childElementCount)return;box.append(title,grid);const p=document.createElement('p');p.textContent=lang()==='ar'?'الوسائط الخارجية قد لا تطابق السؤال بدقة.':'External media may not match the question exactly.';box.append(p);bubble.append(box);$('chat').scrollTop=$('chat').scrollHeight;}
 
-function parseVoicePrefs(raw){try{const p=JSON.parse(raw||'null');if(!p||typeof p!=='object')return null;const result={language:p.language==='en'?'en':'ar',dialect:p.dialect==='ar'?'ar':'ar-SA',voice:p.voice===true,autoByLang:{ar:typeof p.autoByLang?.ar==='boolean'?p.autoByLang.ar:(p.language!=='en'&&p.voice===true),en:typeof p.autoByLang?.en==='boolean'?p.autoByLang.en:true},background:p.background===true,economy:p.economy!==false,rates:{ar:0.85,en:1},selected:{ar:'',en:''}};for(const k of ['ar','en']){const r=p.rates?.[k];if(typeof r==='number'&&Number.isFinite(r)&&r>=0.5&&r<=2)result.rates[k]=r;const x=p.selected?.[k];if(typeof x==='string'&&x.length<=300)result.selected[k]=x;}return result;}catch{return null;}}
+function parseVoicePrefs(raw){try{const p=JSON.parse(raw||'null');if(!p||typeof p!=='object')return null;const result={language:p.language==='en'?'en':'ar',dialect:p.dialect==='ar'?'ar':'ar-SA',voice:p.voice===true,autoByLang:{ar:typeof p.autoByLang?.ar==='boolean'?p.autoByLang.ar:(p.language!=='en'&&p.voice===true),en:typeof p.autoByLang?.en==='boolean'?p.autoByLang.en:true},background:p.background===true,economy:p.economy!==false,rates:{ar:0.95,en:1},selected:{ar:'',en:''}};for(const k of ['ar','en']){const r=p.rates?.[k];if(typeof r==='number'&&Number.isFinite(r)&&r>=0.5&&r<=2)result.rates[k]=r;const x=p.selected?.[k];if(typeof x==='string'&&x.length<=300)result.selected[k]=x;}return result;}catch{return null;}}
 function saveVoicePrefs(){voiceAutoByLang.en=$('voice').checked;try{localStorage.setItem('sb-lite-voice-prefs-v1',JSON.stringify({language:'en',rates,selected:selectedVoices,voice:$('voice').checked,autoByLang:voiceAutoByLang,background:$('background-voice').checked}));}catch{}}
-function loadVoicePrefs(){try{const p=parseVoicePrefs(localStorage.getItem('sb-lite-voice-prefs-v1'));if(p){rates=p.rates;selectedVoices.en=p.selected.en;voiceAutoByLang.en=p.autoByLang.en;$('background-voice').checked=p.background;}}catch{}if(!selectedVoices.en||selectedVoices.en==='nabra'||selectedVoices.en.startsWith('cloud:'))selectedVoices.en='kokoro:af_heart';$('voice').checked=voiceAutoByLang.en;$('gender').value='female';for(const id of ['voice','background-voice','continuous'])$(id).addEventListener(id==='continuous'?'click':'change',saveVoicePrefs);$('rate-reset').addEventListener('click',()=>{rates[lang()]=lang()==='ar'?0.85:1;$('rate').value=rates[lang()];$('rate-value').textContent=rates[lang()].toFixed(2)+'×';applyAudioRate();saveVoicePrefs();});window.addEventListener('pagehide',saveVoicePrefs);}
+function loadVoicePrefs(){try{const p=parseVoicePrefs(localStorage.getItem('sb-lite-voice-prefs-v1'));if(p){rates=p.rates;selectedVoices.en=p.selected.en;voiceAutoByLang.en=p.autoByLang.en;$('background-voice').checked=p.background;}}catch{}if(!selectedVoices.en||selectedVoices.en==='nabra'||selectedVoices.en.startsWith('cloud:'))selectedVoices.en='kokoro:af_heart';$('voice').checked=voiceAutoByLang.en;$('gender').value='female';for(const id of ['voice','background-voice','continuous'])$(id).addEventListener(id==='continuous'?'click':'change',saveVoicePrefs);$('rate-reset').addEventListener('click',()=>{rates[lang()]=lang()==='ar'?0.95:1;$('rate').value=rates[lang()];$('rate-value').textContent=rates[lang()].toFixed(2)+'×';applyAudioRate();saveVoicePrefs();});window.addEventListener('pagehide',saveVoicePrefs);}
 
 function imagePrompt(q){const s=q.trim();if(s.length<8||s.length>1500)return null;const core=s.replace(/^(?:(?:please|hey lina|lina)[,!:]?\s*|(?:can|could|would|will)\s+you\s+|i(?:'d like| would like| want)(?: you)?\s+to\s+)+/i,'');if(/^(?:draw|paint|illustrate|sketch|render)\s+.{3,}$/is.test(core))return s;if(/^(?:generate|create|design|make|produce)\s+(?:me\s+)?(?:an?\s+|the\s+|some\s+)?(?:(?:[a-z-]+\s+){0,5})?(?:images?|pictures?|pics?|photos?|illustrations?|wallpapers?|posters?|logos?|artwork|art|portraits?|sketches?|drawings?|anime|concept art|character designs?)\b.{0,}$/is.test(core)&&/\s.{3,}$/.test(core))return s;return null;}
 const generatedImages=new Set();function clearGeneratedImages(){for(const u of generatedImages)URL.revokeObjectURL(u);generatedImages.clear();}window.addEventListener('pagehide',clearGeneratedImages);
@@ -179,7 +275,7 @@ w.onmessage=({data:m})=>{if(kokoroWorker!==w)return;const warm=kokoroWarmJob,p=k
 function updateKokoroProgress(m){if(m.type==='progress'){kokoroStage='download';kokoroLoaded=Math.round(m.loaded/1048576);}else{kokoroStage=m.stage||'loading';}if(!speaking||cloudAudio)return;showKokoroStage();}
 function showKokoroStage(){status(kokoroStage==='download'?'Preparing your voice for the first time…':'Preparing voice…',true);}
 function armKokoroDeadline(job,ms,cap){clearTimeout(job.timer);const left=Math.max(1,Math.min(ms,job.started+cap-Date.now()));job.timer=setTimeout(()=>{if(kokoroWarmJob===job||kokoroPending===job){if(kokoroPending===job)kokoroPending=null;if(kokoroWarmJob===job)kokoroWarmJob=null;resetKokoro();job.reject(Error('HEART engine timeout'));}},left);}
-function warmKokoro(){if(!usesKokoro()||!$('voice').checked)return Promise.resolve(false);const voice=kokoroVoice();if(kokoroWorker&&kokoroReadyVoice===voice)return Promise.resolve(true);if(kokoroWarm)return kokoroWarm;if(kokoroPending)return Promise.resolve(false);let promise;try{const w=getKokoroWorker(),id=++kokoroRequestId;promise=new Promise((resolve,reject)=>{kokoroWarmJob={id,voice,resolve,reject,started:Date.now(),timer:null};kokoroStage='loading';armKokoroDeadline(kokoroWarmJob,appleMobile?45000:25000,appleMobile?120000:60000);w.postMessage({id,voice,type:'warmup'});});}catch{return Promise.resolve(false);}const settled=promise.catch(()=>false).finally(()=>{if(kokoroWarm===settled)kokoroWarm=null;});kokoroWarm=settled;return settled;}
+function warmKokoro(){if(lang()==='ar'||!usesKokoro()||!$('voice').checked)return Promise.resolve(false);const voice=kokoroVoice();if(kokoroWorker&&kokoroReadyVoice===voice)return Promise.resolve(true);if(kokoroWarm)return kokoroWarm;if(kokoroPending)return Promise.resolve(false);let promise;try{const w=getKokoroWorker(),id=++kokoroRequestId;promise=new Promise((resolve,reject)=>{kokoroWarmJob={id,voice,resolve,reject,started:Date.now(),timer:null};kokoroStage='loading';armKokoroDeadline(kokoroWarmJob,appleMobile?45000:25000,appleMobile?120000:60000);w.postMessage({id,voice,type:'warmup'});});}catch{return Promise.resolve(false);}const settled=promise.catch(()=>false).finally(()=>{if(kokoroWarm===settled)kokoroWarm=null;});kokoroWarm=settled;return settled;}
 function requestKokoroCPU(text,voice,serial,rate){return new Promise((resolve,reject)=>{const w=getKokoroWorker(),id=++kokoroRequestId;kokoroPending={id,voice,serial,resolve,reject,length:text.length,started:Date.now(),timer:null};armKokoroDeadline(kokoroPending,kokoroReadyVoice===voice?Math.min(120000,Math.max(18000,text.length*650)):(appleMobile?45000:25000),150000);w.postMessage({id,text,voice,rate,type:'speak'});});}
 async function generateKokoro(text,voice,serial,rate){if(kokoroWarm){if(!cloudAudio)showKokoroStage();const warmed=await kokoroWarm;if(!warmed&&serial===voiceEpoch){resetKokoro();kokoroSingle=true;if(!cloudAudio)status('Preparing voice…',true);}}if(serial!==voiceEpoch)throw Error('cancelled');try{return await requestKokoroCPU(text,voice,serial,rate);}catch(e){if(serial!==voiceEpoch||kokoroSingle)throw e;resetKokoro();kokoroSingle=true;if(!cloudAudio)status('Preparing voice…',true);return await requestKokoroCPU(text,voice,serial,rate);}}
 
