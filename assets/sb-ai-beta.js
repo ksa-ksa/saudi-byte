@@ -155,7 +155,7 @@ async function playArabic(text,onDone,reply){
  const george=(reply?.voice||$('voice-choice').value)==='kokoro:bm_george',voice=george?'Charon':'Aoede';
  const fallback=()=>{const local=arabicBrowserVoice(george);if(local)playBrowser(text,onDone,local,'',reply);else{status(voiceText('تعذّر تشغيل الصوت العربي. الرد النصي جاهز.','Arabic speech is unavailable. The text reply is ready.'));onDone();}};
  if(!$('cloud').checked){fallback();return;}
- stopRecognition();cancelSpeech();currentReply=reply;const serial=voiceEpoch;speaking=true;reply?.playBtn.setAttribute('aria-busy','true');
+ stopRecognition();cancelSpeech();currentReply=reply;const serial=voiceEpoch;speaking=true;reply?.playBtn?.setAttribute('aria-busy','true');
  // Respect the existing four-request-per-minute Arabic TTS limit.
  const pieces=text.length<=1800?turboChunks(text,1800,Math.min(230,Math.max(100,Math.ceil(text.length/3))),2):arabicSpeechChunks(text);
  try{
@@ -166,7 +166,7 @@ async function playArabic(text,onDone,reply){
  },JSON.stringify(['arabic-gemini-v1',voice,text]),reply);
  if(serial!==voiceEpoch)return;cancelSpeech();status('');onDone();
  }catch(e){if(serial!==voiceEpoch)return;cancelSpeech();if(!e.played)fallback();else status(voiceText('توقف الصوت. النص الكامل متاح.','Audio stopped. The full text is available.'));}
- finally{reply?.playBtn.removeAttribute('aria-busy');}
+ finally{reply?.playBtn?.removeAttribute('aria-busy');}
 }
 function retryRecognition(){if(!continuous||!$('cloud').checked||(! $('background-voice').checked&&document.hidden)){stop();return;}if(micRetries>=3){stop(lang()==='ar'?'توقف الاستماع مؤقتًا. اضغط الميكروفون لاستئنافه.':'Listening paused. Press the microphone to resume.');return;}micRetries++;status(lang()==='ar'?'إعادة محاولة الاستماع…':'Reconnecting microphone…',true);clearTimeout(micRetryTimer);const gen=epoch;micRetryTimer=setTimeout(()=>{micRetryTimer=null;if(gen===epoch&&continuous&&$('cloud').checked)startRecognition(true);},Math.min(5000,1000*micRetries));}
 function startRecognition(auto=false){if(!R()){stop(t().unsupported);return;}if(recognition||controller||speaking)return;const r=new (R())();recognition=r;let transcript='',failed=false;r.lang=currentLocale();r.interimResults=false;r.continuous=false;r.maxAlternatives=1;r.onstart=()=>{if(recognition===r)status(t().listening,true);};r.onresult=e=>{if(recognition!==r)return;transcript=Array.from(e.results).filter(v=>v.isFinal).map(v=>v[0].transcript).join(' ').trim().slice(0,1500);};r.onerror=e=>{if(recognition!==r)return;failed=true;if(auto&&continuous&&e.error==='no-speech'){return;}stop(t().micerror);};r.onend=()=>{if(recognition!==r)return;recognition=null;if(failed||!transcript){if(auto&&continuous)retryRecognition();else status('');return;}micRetries=0;$('question').value=transcript;if(auto&&continuous&&$('cloud').checked)void submit();else{status('');$('question').focus();}};try{r.start();}catch{stop(t().micerror);}}
@@ -313,7 +313,7 @@ async function turboQueue(chunks,provider,rate,serial,generate,trackKey,reply){
    const result=await pending;ensure();if(result.error)throw result.error;
    const blob=result.blob;parts.push(blob);
    pending=i+1<chunks.length?safeLoad(i+1):null;
-   reply?.playBtn.removeAttribute('aria-busy');
+   reply?.playBtn?.removeAttribute('aria-busy');
    currentReply=reply;await playLocalSegment(blob,rate,serial);played++;ensure();
   }
   const joined=await joinLocalSpeech(parts);ensure();if(joined.size<=3900000)putVoiceCache(trackKey,joined,provider);
@@ -325,10 +325,10 @@ async function playKokoro(text,onDone,reply=null){
  const voice=kokoroVoice(),clean=text.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,' ').replace(/\s+/g,' ').trim(),rate=speechRate();
  if(!/[\p{L}\p{N}]/u.test(clean)){speaking=false;status('');onDone();return;}
  const chunks=turboChunks(clean,180,85),key=JSON.stringify(['kokoro-complete-v1',voice,rate,clean]);
- reply?.playBtn.setAttribute('aria-busy','true');
+ reply?.playBtn?.setAttribute('aria-busy','true');
  try{await turboQueue(chunks,'kokoro:'+voice,rate,serial,chunk=>generateKokoro(chunk,voice,serial,rate),key,reply);if(serial!==voiceEpoch)return;cancelSpeech();status('');onDone();}
- catch(e){if(serial!==voiceEpoch)return;resetKokoro();const v=ranked()[0];if(!e.played&&v?.localService===true){playBrowser(clean,onDone,v,'Using local '+v.name+'.',reply);return;}stop(voiceText('توقف الصوت. النص جاهز، اضغط استماع لإعادة التشغيل.','Audio stopped. Text is ready; select Listen to replay.'));}
- finally{reply?.playBtn.removeAttribute('aria-busy');}
+ catch(e){if(serial!==voiceEpoch)return;resetKokoro();const v=ranked()[0];if(!e.played&&v?.localService===true){playBrowser(clean,onDone,v,'Using local '+v.name+'.',reply);return;}stop(voiceText('توقف الصوت. النص جاهز، اضغط استماع لإعادة التشغيل.','Voice could not finish. Text is ready. Select Listen to retry.'));}
+ finally{reply?.playBtn?.removeAttribute('aria-busy');}
 }
 function kokoroSpeechBatches(text){const chunks=localSpeechChunks(text,true);if(!chunks.length)return [];const batches=[];let batch=[],length=0;for(const chunk of chunks){if(batch.length&&(!batches.length||batch.length>=2||length+1+chunk.length>130)){batches.push(batch);batch=[];length=0;}batch.push(chunk);length+=chunk.length+(batch.length>1?1:0);}if(batch.length)batches.push(batch);return batches;}
 function localSpeechChunks(text,fastEnglish=false){const words=text.trim().split(/\s+/),out=[];let part='';for(const word of words){const max=fastEnglish?180:90;if(part&&(part.length+1+word.length>max||(/[.!?؟؛]$/.test(part)&&part.length>=(fastEnglish?110:35)))){out.push(part);part='';}part+=(part?' ':'')+word;}if(part)out.push(part);return out;}
