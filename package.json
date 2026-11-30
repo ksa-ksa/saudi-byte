@@ -2,7 +2,8 @@
   "name": "saudi-byte-static-build",
   "private": true,
   "scripts": {
-    "build": "node scripts/optimize-assets.cjs"
+    "build": "npm run test:context && node scripts/optimize-assets.cjs",
+    "test:context": "node scripts/test-ai-context.cjs"
   },
   "dependencies": {
     "sharp": "0.34.3",
