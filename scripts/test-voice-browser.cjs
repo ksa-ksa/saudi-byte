@@ -25,9 +25,36 @@ await ui.evaluate(()=>document.getElementById('lite-privacy-menu').click());awai
 await poll(()=>ui.evaluate(()=>document.querySelector('#chat')?.textContent.includes('Hello! How can I help?')),20000);
 const displayed=await ui.evaluate(()=>performance.now());await poll(()=>ui.evaluate(()=>window.__voicePlay.length>0),150000);report.uiAutoPlayMs=Math.max(0,Math.round(await ui.evaluate(()=>window.__voicePlay[0])-displayed));report.uiAutoPlayed=true;if(!await ui.evaluate(()=>!!document.querySelector('.message.assistant .reply-player button')&&!!document.querySelector('.message.assistant .reply-bars i')))throw Error('Missing reply audio player');report.replyPlayerTested=true;if(capturedNickname!=='Sky')throw Error('Nickname not forwarded');report.nicknameTested=true;report.uiIsolated=await ui.evaluate(()=>crossOriginIsolated);
 await ui.locator('#stop').click();await ui.locator('#lina-profile').selectOption('george');if(!await ui.evaluate(()=>document.getElementById('voice-choice').value==='kokoro:bm_george'&&document.getElementById('lina-name').textContent==='Lina & George'))throw Error('George profile or shared heading mismatch');await ui.locator('#lina-profile').selectOption('lina');report.englishOnly=await ui.evaluate(()=>document.documentElement.lang==='en'&&document.getElementById('language').value==='en'&&!document.getElementById('heart-gpu')&&!document.getElementById('nabra-trial'));if(!report.englishOnly)throw Error('English-only UI expected');
-// A multi-part response must be joined before the single playback starts.
+// The first segment should play while the remaining segments are synthesized.
 uiReply='Keep your computer clean and give it enough room to breathe. Close unused programs when gaming. Check for updates regularly. Keep the cooling vents clear, monitor temperatures during demanding games, and restart after installing important updates when convenient.';
-const expectedParts=await ui.evaluate(s=>localSpeechChunks(s,true).length,uiReply),expectedBatches=await ui.evaluate(s=>kokoroSpeechBatches(s).length,uiReply);if(expectedParts<2||expectedBatches<1)throw Error('Multi-part fixture invalid');await ui.evaluate(()=>{window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;});await ui.locator('#question').fill('Give me a useful tip');await ui.locator('#send').click();await poll(()=>ui.evaluate(()=>window.__voicePlay.length>0),120000);await poll(()=>ui.evaluate(n=>window.__voiceEnds===n,1),150000);await poll(()=>ui.evaluate(()=>!document.getElementById('status').classList.contains('status-active')&&document.getElementById('status').textContent===''),10000);const durations=await ui.evaluate(()=>window.__voiceDurations);const total=durations.reduce((a,b)=>a+b,0);if(durations.length!==1||!Number.isFinite(total)||total<5)throw Error('Full reply audio incomplete');report.continuousPlaybackTested=true;report.continuousParts=expectedParts;report.responsiveOneUiTested=await ui.evaluate(()=>!!document.getElementById('lina-profile')&&!!document.getElementById('lina-wave'));report.continuousAudioSeconds=total;report.firstBatchSeconds=durations[0];report.singlePlaybackTested=true;report.fullSpeechBatchingTested=await ui.evaluate(()=>{const text=Array.from({length:80},(_,i)=>'Sentence number '+i+' is included.').join(' ');const batches=kokoroSpeechBatches(text);return batches.length>1&&batches.flat().join(' ')===text&&batches.every(b=>b.length<=4);});if(!report.fullSpeechBatchingTested)throw Error('Full speech batching truncated the reply');await ui.locator('#stop').click();await ui.locator('#lina-profile').selectOption('george');await ui.evaluate(()=>{window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;});await ui.locator('#question').fill('Read the whole answer again');await ui.locator('#send').click();await poll(()=>ui.evaluate(()=>window.__voiceEnds===1&&!document.getElementById('status').classList.contains('status-active')),150000);if(!await ui.evaluate(()=>window.__voicePlay.length===1&&window.__voiceDurations[0]>5))throw Error('George audio did not play as a single full reply');report.georgeSinglePlaybackTested=true;await ui.locator('#lina-profile').selectOption('lina');await ui.locator('#stop').click();
+const expectedParts=await ui.evaluate(text=>{
+  const chunks=speechChunks(text,90,180);
+  if(chunks.join(' ')!==text||chunks[0].length>90||chunks.some(chunk=>chunk.length>180))throw Error('Speech chunking lost text or exceeded its limits');
+  return chunks.length;
+},uiReply);
+if(expectedParts<2)throw Error('Multi-part fixture invalid');
+async function verifyQueuedReply(persona,question){
+  await ui.locator('#lina-profile').selectOption(persona);
+  await ui.evaluate(()=>{window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;});
+  await ui.locator('#question').fill(question);
+  await ui.locator('#send').click();
+  await poll(()=>ui.evaluate(persona=>document.body.dataset.speakingPersona===persona&&
+    Number(document.body.style.getPropertyValue('--speech-level'))>0.025,persona),120000);
+  await poll(()=>ui.evaluate(count=>window.__voiceEnds===count&&!document.getElementById('status').classList.contains('status-active'),expectedParts),150000);
+  const playback=await ui.evaluate(()=>({
+    durations:window.__voiceDurations,
+    activePortrait:document.body.dataset.speakingPersona,
+  }));
+  const total=playback.durations.reduce((sum,duration)=>sum+duration,0);
+  if(playback.durations.length!==expectedParts||playback.durations.some(duration=>!Number.isFinite(duration)||duration<=0)||total<5||playback.activePortrait)throw Error('Incomplete queued playback for '+persona);
+  return total;
+}
+report.linaQueuedAudioSeconds=await verifyQueuedReply('lina','Give me a useful tip');
+report.georgeQueuedAudioSeconds=await verifyQueuedReply('george','Read the whole answer again');
+report.continuousParts=expectedParts;
+report.speakingPortraitsTested=true;
+await ui.locator('#lina-profile').selectOption('lina');
+await ui.locator('#stop').click();
 const funIntent=await ui.evaluate(()=>[linaFunIntent('Sing for me'),linaFunIntent('Can you laugh with me?'),linaFunIntent('غني'),linaFunIntent('Explain singing techniques'),linaFunIntent('Draw a singing anime woman')]);if(JSON.stringify(funIntent)!==JSON.stringify(['sing','laugh','sing',null,null]))throw Error('Fun intent mismatch '+JSON.stringify(funIntent));
 await ui.evaluate(()=>{window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;});await ui.locator('#question').fill('Sing for me');await ui.locator('#send').click();await poll(()=>ui.evaluate(()=>window.__voicePlay.length===1),90000);await poll(()=>ui.evaluate(()=>window.__voiceEnds===1),30000);const tuneDuration=await ui.evaluate(()=>window.__voiceDurations[0]);if(!Number.isFinite(tuneDuration)||tuneDuration<2)throw Error('Tune too short');report.localTuneTested=true;report.localTuneSeconds=tuneDuration;
 await ui.evaluate(()=>{window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;});await ui.locator('#question').fill('Laugh with me');await ui.locator('#send').click();await poll(()=>ui.evaluate(()=>window.__voicePlay.length===1),90000);await poll(()=>ui.evaluate(()=>window.__voiceEnds===1),30000);report.localLaughTested=true;await ui.locator('#stop').click();
@@ -41,7 +68,7 @@ await retry.goto('http://127.0.0.1:'+server.address().port+'/ai-assistant.html')
 await retry.locator('#stop').click();
 // Simulate a worker that never sends its audio or readiness response. Advance only the
 // voice preparation deadlines in this test, leaving actual browser playback timers intact.
-const timeoutResult=await retry.evaluate(async()=>{resetKokoro();clearVoiceCache();kokoroSingle=false;const originalWorker=window.Worker,originalTimer=window.setTimeout;const originalRanked=ranked;let workers=0,terminated=0;try{window.Worker=function(){workers++;return {onmessage:null,onerror:null,postMessage(){},terminate(){terminated++;}};};window.setTimeout=(fn,ms,...args)=>originalTimer(fn,ms>=18000?120:ms,...args);ranked=()=>[];await playKokoro('Test a stalled speech engine.',()=>{},false);return {workers,terminated,status:document.getElementById('status').textContent,active:speaking,pending:!!kokoroPending,warming:!!kokoroWarmJob};}finally{window.Worker=originalWorker;window.setTimeout=originalTimer;ranked=originalRanked;resetKokoro();kokoroSingle=false;}});
+const timeoutResult=await retry.evaluate(async()=>{resetKokoro();clearVoiceCache();kokoroSingle=false;const originalWorker=window.Worker,originalTimer=window.setTimeout;const originalRanked=ranked;let workers=0,terminated=0;try{window.Worker=function(){workers++;return {onmessage:null,onerror:null,postMessage(){},terminate(){terminated++;}};};window.setTimeout=(fn,ms,...args)=>originalTimer(fn,ms>=18000?120:ms,...args);ranked=()=>[];await playKokoro('Test a stalled speech engine.',()=>{});return {workers,terminated,status:document.getElementById('status').textContent,active:speaking,pending:!!kokoroPending,warming:!!kokoroWarmJob};}finally{window.Worker=originalWorker;window.setTimeout=originalTimer;ranked=originalRanked;resetKokoro();kokoroSingle=false;}});
 if(timeoutResult.active||timeoutResult.pending||timeoutResult.warming||timeoutResult.terminated<1||timeoutResult.status!=='Voice could not finish. Text is ready. Select Listen to retry.')throw Error('Speech watchdog failed '+JSON.stringify(timeoutResult));
 report.stallRecoveryTested=true;report.stallRecovery=timeoutResult;
 // After a stalled worker, the next real request must still play.
