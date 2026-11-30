@@ -22,7 +22,7 @@ module.exports=async function(req,res){
  if(!probe&&clockOnly)return res.status(200).json({answer:clock+' ('+zone+')',sources:[],media:[]});
  const expression=simple.match(/^(?:(?:calculate|احسب|كم يساوي)\s+)?(-?\d+(?:\.\d+)?)\s*([+*/×÷−-])\s*(-?\d+(?:\.\d+)?)$/iu);
  if(!probe&&expression){const a=Number(expression[1]),d=Number(expression[3]),op=expression[2],n=op==='+'?a+d:op==='-'||op==='−'?a-d:op==='*'||op==='×'?a*d:d===0?NaN:a/d;return res.status(200).json({answer:Number.isFinite(n)?String(Number(n.toPrecision(15))):(b.lang==='ar'?'العملية غير معرّفة أو خارج النطاق.':'The calculation is undefined or outside the supported range.'),sources:[],media:[]});}
- if(!probe&&!b.attachment){const weather=await independentWeather(simple,b.lang).catch(()=>null);if(weather)return res.status(200).json(weather);}
+ if(!probe&&!b.attachment){const intent=weatherIntent(simple);if(intent){const weather=await independentWeather(intent,b.lang).catch(()=>({answer:b.lang==='ar'?'تعذر جلب الطقس المباشر الآن. حاول مرة أخرى بعد قليل.':'The live weather service is temporarily unavailable. Please try again shortly.',sources:[],media:[],provider:'weather_unavailable'}));return res.status(200).json(weather);}}
  if(!process.env.SB_AI_API_KEY&&!process.env.SB_GROQ_API_KEY&&!process.env.SB_OPENROUTER_API_KEY)return fail(res,503,'not_configured');
  const attachment=b.attachment;
  let inline=null;
@@ -57,6 +57,7 @@ module.exports=async function(req,res){
  const sources=[];for(const item of c?.groundingMetadata?.groundingChunks||[]){try{const u=new URL(item.web?.uri);if(u.protocol==='https:'&&!sources.some(s=>s.url===u.href))sources.push({url:u.href,title:String(item.web?.title||u.hostname).slice(0,200)});}catch{}}
  return {answer,sources};}});
  // Attachments stay with Gemini: do not silently forward files to another provider.
+ if(b.voice===true)instruction+=' For ordinary live-data questions give the key facts first in at most three short sentences; the interface shows source links separately. Do not read out links. Preserve requested detail for complex questions.';
  const fallbackInstruction=instruction+(fresh.length?' Live search records were supplied by the server. Use them and never claim you fetched full articles.':' This fallback has NO live browsing or file access. Disclose this for current questions. Do not invent sources.');
  const messages=[{role:'system',content:fallbackInstruction},...past.map(x=>({role:x.role==='model'?'assistant':'user',content:x.parts[0].text})),{role:'user',content:b.question}];
  if(!inline&&process.env.SB_GROQ_API_KEY)providers.push({name:'groq',run:signal=>compatibleChat('https://api.groq.com/openai/v1/chat/completions',process.env.SB_GROQ_API_KEY,process.env.SB_GROQ_MODEL||'llama-3.3-70b-versatile',messages,signal)});
@@ -94,18 +95,40 @@ function reviewConfig(model,effort){const deep=effort==='deep',quick=effort==='q
 
 function providerError(status){return Object.assign(Error('provider'),{status,code:status===429?'provider_quota':status===401||status===403?'provider_auth':status===404?'provider_model':'provider_unavailable'});}
 async function compatibleChat(url,key,model,messages,signal){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key.trim()},body:JSON.stringify({model,messages,max_tokens:1800,temperature:.5,stream:false}),signal});const d=await r.json().catch(()=>({}));if(!r.ok)throw providerError(r.status);const c=d.choices?.[0];if(c?.finish_reason==='content_filter')throw Object.assign(Error('blocked'),{terminal:true});const answer=typeof c?.message?.content==='string'?c.message.content.trim():'';if(!answer)throw Error('empty_reply');return {answer,sources:[]};}
-async function independentWeather(q,lang){const m=q.match(/^(?:(?:what(?:'s| is) (?:the )?)?(?:current )?weather (?:like )?(?:in|at|for) |(?:كيف |وش |ما |حالة )?(?:الطقس|الجو) (?:في |بـ?)?\s*)([\p{L}\p{M}\s,-]{2,70})$/iu);if(!m)return null;const ar=lang==='ar',city=m[1].trim().replace(/\s+(?:today|now|اليوم|الآن)$/iu,'');const geo=new URL('https://geocoding-api.open-meteo.com/v1/search');geo.search=new URLSearchParams({name:city,count:'5',language:ar?'ar':'en',format:'json'});const g=await fetch(geo,{signal:AbortSignal.timeout(3500)});if(!g.ok)throw Error('weather');const d=await g.json(),loc=d.results?.[0];if(!loc)return {answer:ar?'لم أجد المدينة. اكتب اسم المدينة والدولة.':'I could not find that city. Please specify the city and country.',sources:[],media:[],provider:'local'};
-const u=new URL('https://api.open-meteo.com/v1/forecast');u.search=new URLSearchParams({latitude:String(loc.latitude),longitude:String(loc.longitude),current:'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code',timezone:'auto'});const w=await fetch(u,{signal:AbortSignal.timeout(3500)});if(!w.ok)throw Error('weather');const data=await w.json(),c=data.current;if(!c||!Number.isFinite(c.temperature_2m))throw Error('weather');
-return {answer:ar?`الطقس الحالي في ${loc.name}، ${loc.country||''}: الحرارة ${c.temperature_2m}°م، المحسوسة ${c.apparent_temperature}°م، الرطوبة ${c.relative_humidity_2m}%، والرياح ${c.wind_speed_10m} كم/س. وقت البيانات: ${c.time} بالتوقيت المحلي.`:`Current weather in ${loc.name}, ${loc.country||''}: ${c.temperature_2m}°C, feels like ${c.apparent_temperature}°C, humidity ${c.relative_humidity_2m}%, wind ${c.wind_speed_10m} km/h. Local observation time: ${c.time}.`,sources:[{title:'Open-Meteo',url:'https://open-meteo.com/'}],media:[],provider:'weather'};}
-
+function weatherIntent(q){
+ const v=q.normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/[\u064b-\u065f]/g,'').replace(/[؟?!.,]+$/,'').trim().replace(/\s+/g,' ');
+ if(!/(?:\b(?:weather|wether|weater|waether|whether|temperature|forecast)\b|الطقس|الجو|الحرارة|حراره)/iu.test(v))return null;
+ if(/(?:\b(?:why|meaning|define|difference|news|climate change|write|translate)\b|معنى|ترجم|اخبار|لماذا|اشرح)/iu.test(v))return null;
+ const m=v.match(/(?:\b(?:weather|wether|weater|waether|whether|temperature|forecast)\b\s*(?:(?:like|lik|liek|is)\s+)?(?:(?:in|at|for)\s+)?|(?:الطقس|الجو|الحرارة|حراره)\s*(?:في\s+|بـ?)?)([\p{L}\p{M}\s,-]{0,80})$/iu);
+ if(!m)return {city:'',forecast:false};
+ let city=m[1].trim().replace(/\b(?:today|now|right now|tomorrow|please)\b|اليوم|الحين|الان|بكره|غدا/giu,' ').replace(/\s+/g,' ').trim();
+ const key=city.toLowerCase().replace(/[\s-]/g,'');
+ const aliases={'dammam':'Dammam','damam':'Dammam','dammmam':'Dammam','dammmamm':'Dammam','الدمام':'Dammam','دمام':'Dammam','لدمام':'Dammam','riyadh':'Riyadh','ryadh':'Riyadh','الرياض':'Riyadh','رياض':'Riyadh','jeddah':'Jeddah','jedah':'Jeddah','جدة':'Jeddah','جده':'Jeddah','الخبر':'Al Khobar','khobar':'Al Khobar','alkhobar':'Al Khobar','مكة':'Mecca','مكه':'Mecca','المدينة':'Medina','المدينه':'Medina'};
+ city=aliases[key]||city;
+ if(/^(?:like|lik|in|at|for|here|my city|عندي|هنا)$/iu.test(city))city='';
+ return {city,forecast:/\b(?:tomorrow|forecast)\b|بكره|غدا/iu.test(v),tomorrow:/\btomorrow\b|بكره|غدا/iu.test(v)};
+}
+async function independentWeather(intent,lang){
+ const ar=lang==='ar',city=intent.city;
+ if(!city)return {answer:ar?'في أي مدينة تبي تعرف الطقس؟':'Which city would you like the weather for?',sources:[],media:[],provider:'local'};
+ const geo=new URL('https://geocoding-api.open-meteo.com/v1/search');const parts=city.split(',').map(x=>x.trim());geo.search=new URLSearchParams({name:parts[0],count:'5',language:ar?'ar':'en',format:'json'});if(parts.length>1&&/^(?:saudi arabia|saudi|السعودية)$/i.test(parts[1]))geo.searchParams.set('countryCode','SA');
+ const g=await fetch(geo,{signal:AbortSignal.timeout(4000)});if(!g.ok)throw Error('weather');const d=await g.json(),loc=d.results?.[0];if(!loc)return {answer:ar?'لم أجد المدينة. اكتب اسمها والدولة.':'I could not find that city. Please specify the city and country.',sources:[],media:[],provider:'local'};
+ const u=new URL('https://api.open-meteo.com/v1/forecast');u.search=new URLSearchParams({latitude:String(loc.latitude),longitude:String(loc.longitude),current:'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code',daily:'temperature_2m_max,temperature_2m_min,precipitation_probability_max',forecast_days:'2',timezone:'auto'});const w=await fetch(u,{signal:AbortSignal.timeout(4000)});if(!w.ok)throw Error('weather');const data=await w.json(),c=data.current;if(!c||!Number.isFinite(c.temperature_2m))throw Error('weather');
+ let answer=ar?'الطقس الحالي في '+loc.name+'، '+(loc.country||'')+': الحرارة '+c.temperature_2m+' درجة مئوية، المحسوسة '+c.apparent_temperature+'، الرطوبة '+c.relative_humidity_2m+' بالمئة، والرياح '+c.wind_speed_10m+' كم/س. وقت البيانات: '+c.time+' بالتوقيت المحلي.':'Current weather in '+loc.name+', '+(loc.country||'')+': '+c.temperature_2m+'°C, feels like '+c.apparent_temperature+'°C, humidity '+c.relative_humidity_2m+'%, wind '+c.wind_speed_10m+' km/h. Local data time: '+c.time+'.';
+ if(intent.forecast){const i=intent.tomorrow?1:0,t=data.daily;if(t&&Number.isFinite(t.temperature_2m_max?.[i]))answer=ar?'توقعات '+loc.name+' ليوم '+t.time[i]+': العظمى '+t.temperature_2m_max[i]+' والصغرى '+t.temperature_2m_min[i]+' درجة مئوية، واحتمال الهطول '+t.precipitation_probability_max[i]+'%.':'Forecast for '+loc.name+' on '+t.time[i]+': high '+t.temperature_2m_max[i]+'°C, low '+t.temperature_2m_min[i]+'°C, precipitation probability '+t.precipitation_probability_max[i]+'%.';}
+ return {answer,sources:[{title:'Open-Meteo',url:'https://open-meteo.com/'}],media:[],provider:'weather'};
+}
 async function independentSearch(q,lang){
  const ar=lang==='ar', anime=/(?:anime|manga|انمي|أنمي|مانجا)/iu.test(q),steam=/(?:steam|ستيم)/iu.test(q)&&/(?:deal|discount|sale|عرض|عروض|خصم|تخفيض)/iu.test(q);
  if(/https?:|@|password|secret|api[_ -]?key|كلمة المرور|\b\d{7,}\b/i.test(q))return [];
  const get=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(4500),headers:{'User-Agent':'SaudiByteAI/2.0 public search'}});if(!r.ok)throw Error('search');return r;};
  if(steam){const d=await (await get('https://store.steampowered.com/api/featuredcategories?cc=sa&l=english')).json();return (d.specials?.items||[]).filter(x=>Number.isSafeInteger(x.id)&&typeof x.name==='string'&&x.currency==='SAR'&&Number.isFinite(x.final_price)).slice(0,6).map(x=>({title:x.name.slice(0,180),url:'https://store.steampowered.com/app/'+x.id+'/',detail:'SAR '+(x.final_price/100).toFixed(2)+'; '+Number(x.discount_percent||0)+'% off'}));}
- const topic=anime?'anime news':q.trim().slice(0,140);
+ const topic=q.trim().replace(/^(?:what(?:'s| is| are)? (?:the )?|show me|tell me|give me|ابغى|عطني|وش)\s*/iu,'').slice(0,140);
+ const terms=(topic.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(x=>x.length>=3&&!/^(?:latest|recent|today|news|about|what|the|and|current|اخبار|أخبار|احدث|أحدث|اليوم|عن)$/.test(x));
+ if(!terms.length)return [];
+
  const u=new URL('https://news.google.com/rss/search');u.search=new URLSearchParams({q:topic+' when:7d',hl:ar?'ar':'en-US',gl:ar?'SA':'US',ceid:ar?'SA:ar':'US:en'});
  const xml=(await (await get(u)).text()).slice(0,600000);
  const decode=v=>String(v||'').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/<[^>]*>/g,'').replace(/&(?:amp|lt|gt|quot|apos|#39);/g,x=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'",'&#39;':"'"})[x]).trim();
- return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0,8).flatMap(m=>{const tag=n=>decode(m[1].match(new RegExp('<'+n+'(?:\\s[^>]*)?>([\\s\\S]*?)</'+n+'>'))?.[1]);const title=tag('title'),link=tag('link'),date=tag('pubDate');try{const url=new URL(link);if(url.protocol!=='https:'||url.hostname!=='news.google.com'||!title||!Number.isFinite(Date.parse(date))||Date.now()-Date.parse(date)>8*86400000||Date.parse(date)>Date.now()+3600000)return [];return [{title:title.slice(0,220),url:url.href,date:new Date(date).toISOString().slice(0,10),detail:tag('source').slice(0,100)}];}catch{return []}}).slice(0,6);
+ return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0,8).flatMap(m=>{const tag=n=>decode(m[1].match(new RegExp('<'+n+'(?:\\s[^>]*)?>([\\s\\S]*?)</'+n+'>'))?.[1]);const title=tag('title'),link=tag('link'),date=tag('pubDate');try{const url=new URL(link);if(url.protocol!=='https:'||url.hostname!=='news.google.com'||!title||!terms.some(t=>title.toLowerCase().includes(t))||!Number.isFinite(Date.parse(date))||Date.now()-Date.parse(date)>8*86400000||Date.parse(date)>Date.now()+3600000)return [];return [{title:title.slice(0,220),url:url.href,date:new Date(date).toISOString().slice(0,10),detail:tag('source').slice(0,100)}];}catch{return []}}).slice(0,6);
 }
