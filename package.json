@@ -2,8 +2,9 @@
   "name": "saudi-byte-static-build",
   "private": true,
   "scripts": {
-    "build": "npm run test:context && node scripts/optimize-assets.cjs",
-    "test:context": "node scripts/test-ai-context.cjs"
+    "build": "npm run test:context && npm run test:turbo && node scripts/optimize-assets.cjs",
+    "test:context": "node scripts/test-ai-context.cjs",
+    "test:turbo": "node scripts/test-turbo-voice.cjs"
   },
   "dependencies": {
     "sharp": "0.34.3",
