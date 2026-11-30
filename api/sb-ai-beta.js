@@ -6,7 +6,7 @@ module.exports=async function(req,res){
  const probe=req.method==='GET'&&process.env.VERCEL_ENV==='preview'&&req.query?.probe==='1';
  if(req.method!=='POST'&&!probe)return res.status(405).json({error:'method'});
  if(!probe&&req.headers.origin!==('https://'+req.headers.host))return fail(res,403,'origin');
- if(!process.env.SB_AI_API_KEY||!process.env.SB_AI_MODEL)return fail(res,503,'not_configured');
+
  const b=probe?{question:'Reply exactly: OK',lang:'en',web:false,history:[]}:req.body;
  if(!b||typeof b.question!=='string'||!b.question.trim()||b.question.length>1500||!['ar','en'].includes(b.lang))return fail(res,400,'invalid_question');
  const wantsWeb=b.web===true; const webEnabled=wantsWeb&&process.env.SB_AI_WEB_ENABLED==='true';
@@ -17,10 +17,11 @@ module.exports=async function(req,res){
  let zone='UTC';try{if(typeof b.timeZone==='string'&&b.timeZone.length<=80){new Intl.DateTimeFormat('en',{timeZone:b.timeZone});zone=b.timeZone;}}catch{}
  const clock=new Intl.DateTimeFormat(b.lang==='ar'?'ar-SA-u-ca-gregory':'en-GB',{timeZone:zone,dateStyle:'full',timeStyle:'short'}).format(new Date(now));
  const simple=b.question.trim().replace(/[?؟!\.]+$/,'').trim();
- const clockOnly=/^(?:what(?: is|'s)? (?:the )?(?:date|time)(?: today| now)?|what date today|what day is it(?: today)?|today'?s date|current time|date today|كم الساعة(?: الآن)?|وش (?:تاريخ اليوم|الساعة|اليوم)|ما تاريخ اليوم|ما هو تاريخ اليوم|تاريخ اليوم|الوقت الآن|اليوم كم)$/iu.test(simple);
+ const clockOnly=/^(?:what(?: is|'s)? (?:the )?(?:date|time)(?: is it)?(?: today| now)?|what date today|what day is it(?: today)?|what(?: is|'s) today'?s date|what is today'?s date|what is the date today|tell me (?:the )?(?:date|time)(?: today| now)?|وش التاريخ(?: اليوم)?|كم التاريخ(?: اليوم)?|today'?s date|current time|date today|كم الساعة(?: الآن)?|وش (?:تاريخ اليوم|الساعة|اليوم)|ما تاريخ اليوم|ما هو تاريخ اليوم|تاريخ اليوم|الوقت الآن|اليوم كم)$/iu.test(simple);
  if(!probe&&clockOnly)return res.status(200).json({answer:clock+' ('+zone+')',sources:[],media:[]});
  const expression=simple.match(/^(?:(?:calculate|احسب|كم يساوي)\s+)?(-?\d+(?:\.\d+)?)\s*([+*/×÷−-])\s*(-?\d+(?:\.\d+)?)$/iu);
  if(!probe&&expression){const a=Number(expression[1]),d=Number(expression[3]),op=expression[2],n=op==='+'?a+d:op==='-'||op==='−'?a-d:op==='*'||op==='×'?a*d:d===0?NaN:a/d;return res.status(200).json({answer:Number.isFinite(n)?String(Number(n.toPrecision(15))):(b.lang==='ar'?'العملية غير معرّفة أو خارج النطاق.':'The calculation is undefined or outside the supported range.'),sources:[],media:[]});}
+ if(!process.env.SB_AI_API_KEY||!process.env.SB_AI_MODEL)return fail(res,503,'not_configured');
  const attachment=b.attachment;
  let inline=null;
  if(attachment!=null){if(!attachment||typeof attachment.data!=='string'||attachment.data.length>2800000||!['image/png','image/jpeg','image/webp','application/pdf','text/plain'].includes(attachment.mime)||! /^[A-Za-z0-9+/]+={0,2}$/.test(attachment.data))return fail(res,400,'invalid_attachment');inline={inlineData:{mimeType:attachment.mime,data:attachment.data}};}
