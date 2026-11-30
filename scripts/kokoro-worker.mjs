@@ -1,7 +1,7 @@
 import * as ort from 'onnxruntime-web/wasm';
 import {phonemize} from './kokoro-phonemize.mjs';
 import {concat,toWavBlob} from './kokoro-audio.mjs';
-const VOICES=new Set(["af_heart","af_bella","af_nicole","af_sarah","af_nova","af_alloy","af_aoede","af_jessica","af_kore","af_river","af_sky","bf_emma","bf_isabella","bf_alice","bf_lily"]);
+const VOICES=new Set(["af_heart","af_bella","af_nicole","af_sarah","af_nova","af_alloy","af_aoede","af_jessica","af_kore","af_river","af_sky","bf_emma","bf_isabella","bf_alice","bf_lily","bm_george"]);
 const base=new URL('/assets/kokoro-v1/',self.location.href);
 ort.env.wasm.wasmPaths=new URL('/assets/kokoro-v1/ort/',self.location.href).href;
 const threads=new URL(self.location.href).searchParams.get('single')==='1'?1:self.crossOriginIsolated?Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2))):1;
