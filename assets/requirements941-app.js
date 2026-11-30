@@ -466,11 +466,11 @@ updG();document.querySelectorAll(".lang-switch button").forEach(b=>b.addEventLis
  function editItem(id){const x=readItems().find(v=>v.id===id);if(!x)return;$a("sb-edit-id").value=x.id;$a("sb-name").value=x.n;$a("sb-category").value=x.c;$a("sb-summary").value=x.s;$a("sb-url").value=x.u;$a("sb-download").value=x.dl||"";$a("sb-icon").value=x.i||"🧩";$a("sb-status").value=x.status;currentImageUrl=x.img||null;if(currentImageUrl)showImagePreview(currentImageUrl);else clearImagePreview();$a("sb-editor-title").textContent="تعديل عنصر المحتوى";document.querySelector('[data-tab="content"]').click();$a("sb-name").focus();}
  async function deleteItem(id){if(!confirm("تأكيد حذف هذا العنصر؟"))return;try{await requireAdmin();const {error}=await window.sbSupabase.from("apps").delete().eq("id",id);if(error)throw error;writeItems(readItems().filter(x=>x.id!==id));refresh();await sbRefreshPublishedApps(true);$a("sb-form-status").textContent="تم حذف العنصر من قاعدة البيانات.";}catch(err){$a("sb-form-status").textContent="تعذر الحذف: "+(err.message||"خطأ غير معروف");}}
  let adminAttempt=0;
- function closeAdmin(){adminAttempt++;$a("sb-admin").classList.remove("open");$a("sb-admin").setAttribute("aria-hidden","true");$a("sb-auth-gate").style.display="none";$a("sb-auth-password").value="";history.replaceState(null,"",location.pathname+location.search);}
+ function closeAdmin(){adminAttempt++;$a("sb-admin").classList.remove("open");$a("sb-admin").setAttribute("aria-hidden","true");$a("sb-auth-gate").style.display="none";$a("sb-auth-password").value="";history.replaceState(null,"",location.pathname==="/admin"?"/":location.pathname+location.search);}
  async function openAdmin(){
   const attempt=++adminAttempt,panel=$a("sb-admin"),gate=$a("sb-auth-gate"),status=$a("sb-auth-status");
   panel.classList.remove("open");panel.setAttribute("aria-hidden","true");gate.style.display="flex";status.textContent="جارٍ التحقق من جلسة الدخول...";
-  try{await requireAdmin();if(attempt!==adminAttempt)return;gate.style.display="none";panel.classList.add("open");panel.setAttribute("aria-hidden","false");history.replaceState(null,"",location.pathname+location.search+"#admin");refresh();await syncAdminContent();if(attempt===adminAttempt)refresh();}
+  try{await requireAdmin();if(attempt!==adminAttempt)return;gate.style.display="none";panel.classList.add("open");panel.setAttribute("aria-hidden","false");history.replaceState(null,"",location.pathname==="/admin"?"/admin":location.pathname+location.search+"#admin");refresh();await syncAdminContent();if(attempt===adminAttempt)refresh();}
   catch(err){if(attempt===adminAttempt&&!panel.classList.contains("open"))status.textContent="سجّل الدخول بحساب المدير للمتابعة.";}
  }
  $a("sb-admin-launch").addEventListener("click",openAdmin);$a("sb-close").addEventListener("click",closeAdmin);
@@ -505,7 +505,7 @@ updG();document.querySelectorAll(".lang-switch button").forEach(b=>b.addEventLis
  $a("sb-reset-stats").onclick=()=>{if(!confirm("هل أنت متأكد من مسح كل الإحصائيات المحلية؟"))return;localStorage.removeItem(STATS_KEY);refresh();if(typeof updG==="function")updG();$a("sb-settings-status").textContent="تم مسح الإحصائيات المحلية.";};
  function sbRecordVisit(){if(location.origin!=="https://saudi-byte.vercel.app")return;try{if(!sessionStorage.getItem("sb_visit_recorded")&&window.sbTrackEvent){window.sbTrackEvent("visit","site").then(ok=>{if(ok){try{sessionStorage.setItem("sb_visit_recorded","1")}catch{}}});}}catch{}}if(document.readyState==="complete")setTimeout(sbRecordVisit,1500);else window.addEventListener("load",()=>setTimeout(sbRecordVisit,1500),{once:true});
  window.sbAdminAfterLogin=async()=>{refresh();try{await syncAdminContent();refresh();}catch(err){$a("sb-form-status").textContent="تعذرت مزامنة البرامج: "+(err.message||"تحقق من الاتصال");}};
- if(location.hash==="#admin")openAdmin();
+ if(location.pathname==="/admin"||location.hash==="#admin")openAdmin();
  // Add locally managed published entries to the live app directory before initial rendering.
  const sbBuiltInApps=apps.slice();
  // Only the published cloud query may add managed programs to the public catalog.
