@@ -1,10 +1,15 @@
 const assert=require('node:assert/strict');
 const route=require('../api/sb-ai-voice');
+console.log('SB_GROQ_VERIFY_BINDING',Boolean(process.env.SB_GROQ_API_KEY));
+process.env.SB_AI_API_KEY='mock-only';
 const upstream=fetch;
 global.fetch=async(url,options)=>{
  if(url.includes('googleapis'))return new Response(null,{status:429,headers:{'retry-after':'60'}});
  const response=await upstream(url,options);
- if(!response.ok){
+ if(response.ok){
+  const bytes=Buffer.from(await response.clone().arrayBuffer());
+  console.log('SB_GROQ_VERIFY_WAV',response.headers.get('content-type'),bytes.length,bytes.length>36?[bytes.toString('ascii',0,4),bytes.readUInt16LE(22),bytes.readUInt32LE(24),bytes.readUInt32LE(4)]:[]);
+ }else{
   const data=await response.clone().json().catch(()=>null);
   console.log('SB_GROQ_VERIFY_STATUS',response.status,data?.error?.code||'unknown');
  }
