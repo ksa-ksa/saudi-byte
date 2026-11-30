@@ -137,7 +137,9 @@ function readSpeechPcm(audio){
  if(audio.length<44||audio.length>3900044||audio.toString('ascii',0,4)!=='RIFF'||audio.toString('ascii',8,12)!=='WAVE')throw Error('audio_format');
  let format=false,data;
  for(let offset=12;offset+8<=audio.length;){
-  const type=audio.toString('ascii',offset,offset+4),size=audio.readUInt32LE(offset+4),start=offset+8;
+  const type=audio.toString('ascii',offset,offset+4),declaredSize=audio.readUInt32LE(offset+4),start=offset+8;
+  // Groq can stream WAV with unknown RIFF and data lengths. The buffered bytes give the final size.
+  const size=type==='data'&&declaredSize===0xffffffff&&audio.readUInt32LE(4)===0xffffffff?audio.length-start:declaredSize;
   if(size>audio.length-start)throw Error('audio_format');
   if(type==='fmt '&&size>=16)format=audio.readUInt16LE(start)===1&&audio.readUInt16LE(start+2)===1&&audio.readUInt32LE(start+4)===24000&&audio.readUInt16LE(start+14)===16;
   if(type==='data')data=audio.subarray(start,start+size);
