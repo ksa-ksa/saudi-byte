@@ -217,9 +217,9 @@
       ]
     }
   ],
-  "buildCommand": "npm run build",
+  "buildCommand": "node scripts/preview-arabic-voice.cjs && npm run build",
   "outputDirectory": "public",
-  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|*:preview-turkish-series|*:audit-hardening-20261130|*:cleanup-arabic-voice-20261130|*:lina-george-reference-ui|*:preview-lina-intelligence) exit 1;; *) exit 0;; esac",
+  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|*:preview-turkish-series|*:audit-hardening-20261130|*:cleanup-arabic-voice-20261130|*:lina-george-reference-ui|*:preview-lina-intelligence|*:fix/arabic-cloud-voice) exit 1;; *) exit 0;; esac",
   "rewrites": [
     {
       "source": "/admin",
