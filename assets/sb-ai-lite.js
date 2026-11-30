@@ -49,18 +49,13 @@ for(const el of chat.children)mark(el);new MutationObserver(records=>{for(const 
   const question = document.getElementById('question');
   document.getElementById('desktop-attachment').addEventListener('click', () => picker.click());
   picker.addEventListener('change', async () => {
-    const file = picker.files[0];
-    picker.value = '';
-    if (!file) return;
-    let contents = '';
-    try { if (file.size <= 6000) contents = (await file.text()).trim(); } catch {}
-    const draft = [question.value.trim(), contents].filter(Boolean).join('\n\n');
-    if (!contents || draft.length > question.maxLength || contents.includes('\0')) {
-      status(language.value === 'ar' ? 'اختر ملفًا نصيًا قصيرًا يتسع في خانة السؤال.' : 'Choose a short text file that fits the message field.');
-      return;
-    }
-    question.value = draft;
-    question.focus();
-    status(language.value === 'ar' ? 'أُضيف نص الملف إلى المسودة.' : 'File text added to the draft.');
+    const file=picker.files[0];picker.value='';if(!file)return;
+    const ar=language.value==='ar';
+    const tell=(a,b)=>{const el=document.getElementById('status');if(el)el.textContent=ar?a:b;};
+    if(!document.getElementById('cloud').checked){tell('فعّل الذكاء الاصطناعي أولاً.','Enable AI first.');return;}
+    const mime=['image/png','image/jpeg','image/webp','application/pdf'].includes(file.type)?file.type:/\.(txt|log|md)$/i.test(file.name)?'text/plain':'';
+    if(!mime||file.size<1||file.size>2000000){tell('اختر صورة أو PDF أو ملفًا نصيًا حتى 2 ميغابايت.','Choose an image, PDF or text file up to 2 MB.');return;}
+    if(!confirm(ar?'إرسال هذا الملف إلى مزود الذكاء الاصطناعي عند الضغط على إرسال؟':'Send this file to the AI provider when you press Send?'))return;
+    try{const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));window.sbPendingAttachment={mime,data:btoa(binary)};if(!question.value.trim())question.value=ar?'حلل الملف المرفق واشرح محتواه.':'Analyze the attached file and explain its contents.';question.focus();tell('الملف جاهز للإرسال.','Attachment ready to send.');}catch{tell('تعذرت قراءة الملف.','Could not read file.');}
   });
 })();
