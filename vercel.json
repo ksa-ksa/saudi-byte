@@ -219,7 +219,7 @@
   ],
   "buildCommand": "npm run build",
   "outputDirectory": "public",
-  "ignoreCommand": "exit 1",
+  "ignoreCommand": "if [ \"$VERCEL_ENV\" = \"production\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"preview-turkish-series\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"audit-hardening-20261130\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"cleanup-arabic-voice-20261130\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"lina-george-reference-ui\" ]; then exit 1; else exit 0; fi",
   "rewrites": [
     {
       "source": "/admin",
