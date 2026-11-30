@@ -23,7 +23,7 @@ module.exports=async function(req,res){
  if(!probe&&clockOnly)return res.status(200).json({answer:clock+' ('+zone+')',sources:[],media:[]});
  const expression=simple.match(/^(?:(?:calculate|احسب|كم يساوي)\s+)?(-?\d+(?:\.\d+)?)\s*([+*/×÷−-])\s*(-?\d+(?:\.\d+)?)$/iu);
  if(!probe&&expression){const a=Number(expression[1]),d=Number(expression[3]),op=expression[2],n=op==='+'?a+d:op==='-'||op==='−'?a-d:op==='*'||op==='×'?a*d:d===0?NaN:a/d;return res.status(200).json({answer:Number.isFinite(n)?String(Number(n.toPrecision(15))):(b.lang==='ar'?'العملية غير معرّفة أو خارج النطاق.':'The calculation is undefined or outside the supported range.'),sources:[],media:[]});}
- if(!probe&&!b.attachment){const intent=contextWeather(simple,past)||(routing.kind==='weather'&&routing.continuation?weatherIntent(routing.query):null);if(intent){const weather=await independentWeather(intent,b.lang).catch(()=>({answer:b.lang==='ar'?'تعذر جلب الطقس المباشر الآن. حاول مرة أخرى بعد قليل.':'The live weather service is temporarily unavailable. Please try again shortly.',sources:[],media:[],provider:'weather_unavailable'}));return res.status(200).json(weather);}}
+ if(!probe&&!b.attachment){const intent=contextWeather(simple,past);if(intent){const weather=await independentWeather(intent,b.lang).catch(()=>({answer:b.lang==='ar'?'تعذر جلب الطقس المباشر الآن. حاول مرة أخرى بعد قليل.':'The live weather service is temporarily unavailable. Please try again shortly.',sources:[],media:[],provider:'weather_unavailable'}));return res.status(200).json(weather);}}
  if(!process.env.SB_AI_API_KEY&&!process.env.SB_GROQ_API_KEY&&!process.env.SB_OPENROUTER_API_KEY)return fail(res,503,'not_configured');
  const attachment=b.attachment;
  let inline=null;
@@ -121,18 +121,19 @@ function routeKind(q){
 function contextRoute(q,past){
  const normalized=normalizeRoute(q),direct=routeKind(normalized),last=past.at(-1),prev=past.at(-2);
  const previous=prev?.role==='user'?normalizeRoute(prev.parts[0].text):'',reply=last?.role==='model'?last.parts[0].text:'';
- const oldKind=routeKind(previous);
- const explicit=/^(?:new topic|instead|forget that|unrelated|موضوع جديد|غير الموضوع|انس الموضوع|خلنا نغير|بدل ذلك)\b/iu.test(normalized);
- const follow=/^(?:and (?:what about |in |for )?|what about |how about |same for |also |and$|و(?:ماذا عن |بالنسبة ل|في )?|طيب و|وش عن |نفس الشي ل)/iu.test(normalized);
+ let oldKind=routeKind(previous),anchor=previous;
+ if(oldKind==='chat'&&previous&&/^(?:[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}\s.,+-]{0,65})$/u.test(previous)){for(let i=past.length-4;i>=Math.max(0,past.length-8);i-=2){const u=past[i],a=past[i+1];if(u?.role!=='user'||a?.role!=='model'||!/[?؟]\s*$/.test(a.parts[0].text))break;const k=routeKind(u.parts[0].text);if(k!=='chat'){oldKind=k;anchor=normalizeRoute(u.parts[0].text)+' '+previous;break;}}}
+ const explicit=/^(?:new topic|instead|forget that|unrelated|موضوع جديد|غير الموضوع|انس الموضوع|خلنا نغير|بدل ذلك)(?:\s|$)/iu.test(normalized);
+ const follow=/^(?:and (?:what about |in |for )?|what about |how about |same for |also |and$|و(?:ماذا عن |بالنسبة ل|في )|طيب و|وش عن |نفس الشي ل)/iu.test(normalized);
  const asks=/[?؟]\s*$/.test(reply)||/(?:please specify|which (?:game|program|device|city|language)|tell me your|حدد|اذكر|اي لعبة|اي برنامج|وش نوع|كم ميزانيتك)/iu.test(reply);
  const short=/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}\s.,+-]{0,65}$/u.test(normalized)&&normalized.split(/\s+/).length<=6;
  const stop=/^(?:thanks|thank you|hi|hello|hey|ok|okay|cancel|stop|never mind|شكرا|هلا|مرحبا|خلاص|وقف|تمام)[.!؟?]*$/iu.test(normalized);
  const continuation=!explicit&&!stop&&oldKind!=='chat'&&((direct==='chat'&&(follow||(short&&asks)))||(direct===oldKind&&follow));
  const kind=continuation?oldKind:direct;
  const suffix=normalized.replace(/^(?:and what about|what about|how about|same for|and|also|طيب و|وماذا عن|وش عن)\s+/iu,'').trim();
- let query=continuation?previous+' '+suffix:normalized;
+ let query=continuation?anchor+' '+suffix:normalized;
  if(continuation&&kind==='deals')query='Steam deals '+suffix;
- if(continuation&&kind==='search'&&/(?:news|اخبار)/iu.test(previous))query='latest news '+suffix;
+ if(continuation&&kind==='search'&&/(?:news|اخبار)/iu.test(anchor))query='latest news '+suffix;
  return {kind,query:query.slice(0,240),continuation,normalized};
 }
 function contextWeather(q,past){
@@ -146,7 +147,9 @@ function contextWeather(q,past){
    if(prior&&waiting&&!direct.forecast&&prior.forecast)return {...direct,forecast:prior.forecast,tomorrow:prior.tomorrow};
    return direct;
  }
- if(!waiting||!prior)return null;
+ if(!prior)return null;
+ if(!waiting&&/^(?:Current weather in |Forecast for |الطقس الحالي في |توقعات )/u.test(reply)){if(/^(?:tomorrow|and tomorrow|what about tomorrow|بكره|بكرة|غدا|طيب بكره)[?؟!]*$/iu.test(q.trim())&&prior.city)return {...prior,forecast:true,tomorrow:true};const follow=q.match(/^(?:and in |what about |how about |طيب و|وفي )(.+)$/iu);if(follow){const parsed=weatherIntent('weather in '+follow[1]);if(parsed?.city)return parsed;}return null;}
+ if(!waiting)return null;
  const candidate=q.normalize('NFKC').trim().replace(/^(?:in|at|في)\s+/iu,'').replace(/[؟?!]+$/,'').trim();
  if(!/^[\p{L}\p{M}]+(?:[\s,-]+[\p{L}\p{M}]+){0,4}$/u.test(candidate)||candidate.length>65)return null;
  if(/(?:\b(?:thanks|thank|hello|hi|hey|stop|cancel|never mind|no|yes|okay|ok|tell|show|give|what|who|why|how|can|could|game|news|code|help|joke|story|translate|instead|forget|time|date)\b|شكرا|شكرًا|هلا|مرحبا|خلاص|وقف|الغ|لا |نعم|طيب|ابغى|ابي |عطني|وش |كيف |ليش|اخبار|أخبار|لعبة|قصة|ترجم|الساعة|التاريخ)/iu.test(candidate))return null;
@@ -159,12 +162,12 @@ function weatherIntent(q){
  if(/(?:\b(?:why|meaning|define|difference|news|climate change|write|translate)\b|معنى|ترجم|اخبار|لماذا|اشرح)/iu.test(v))return null;
  const m=v.match(/(?:\b(?:weather|wether|weater|waether|whether|temperature|forecast)\b\s*(?:(?:like|lik|liek|is)\s+)?(?:(?:in|at|for)\s+)?|(?:الطقس|الجو|الحرارة|حراره)\s*(?:في\s+|بـ?)?)([\p{L}\p{M}\s,-]{0,80})$/iu);
  if(!m)return {city:'',forecast:false};
- let city=m[1].trim().replace(/\b(?:today|now|right now|tomorrow|please)\b|اليوم|الحين|الان|بكره|غدا/giu,' ').replace(/\s+/g,' ').trim();
+ let city=m[1].trim().replace(/\b(?:today|now|right now|tomorrow|please)\b|اليوم|الحين|الان|بكره|بكرة|غدا/giu,' ').replace(/\s+/g,' ').trim();
  const key=city.toLowerCase().replace(/[\s-]/g,'');
  const aliases={'dammam':'Dammam','damma':'Dammam','dammm':'Dammam','damam':'Dammam','dammmam':'Dammam','dammmamm':'Dammam','الدمام':'Dammam','دمام':'Dammam','لدمام':'Dammam','riyadh':'Riyadh','ryadh':'Riyadh','الرياض':'Riyadh','رياض':'Riyadh','jeddah':'Jeddah','jedah':'Jeddah','جدة':'Jeddah','جده':'Jeddah','الخبر':'Al Khobar','khobar':'Al Khobar','alkhobar':'Al Khobar','مكة':'Mecca','مكه':'Mecca','المدينة':'Medina','المدينه':'Medina'};
  city=aliases[key]||city;
  if(/^(?:like|lik|in|at|for|here|my city|عندي|هنا)$/iu.test(city))city='';
- return {city,forecast:/\b(?:tomorrow|forecast)\b|بكره|غدا/iu.test(v),tomorrow:/\btomorrow\b|بكره|غدا/iu.test(v)};
+ return {city,forecast:/\b(?:tomorrow|forecast)\b|بكره|بكرة|غدا/iu.test(v),tomorrow:/\btomorrow\b|بكره|بكرة|غدا/iu.test(v)};
 }
 async function independentWeather(intent,lang){
  const ar=lang==='ar',city=intent.city;
