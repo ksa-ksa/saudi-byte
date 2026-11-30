@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../assets/sb-ai-beta.js'),'utf8');
+new vm.Script(source);
+const start=source.indexOf('function turboChunks('),end=source.indexOf('async function playKokoro(',start);
+assert.ok(start>=0&&end>start);
+const events=[],cache=new Map();let release;
+const sandbox={AbortController,voiceEpoch:1,turboAbort:null,appleAudioPriming:null,cloudAudio:null,currentReply:null,status:()=>{},voiceText:(a,b)=>b,getVoiceCache:k=>cache.get(k),putVoiceCache:(k,blob)=>cache.set(k,{blob}),joinLocalSpeech:async parts=>({size:parts.length}),playLocalSegment:async b=>{events.push('play:'+b.id);if(b.id==='one')await new Promise(r=>{release=r;});}};
+vm.createContext(sandbox);vm.runInContext(source.slice(start,end),sandbox);
+(async()=>{
+ const text='Hello there. This is a second sentence. And this is the last one.';
+ const chunks=sandbox.turboChunks(text,35,20);
+ assert.equal(Array.from(chunks).join(' '),text);
+ assert.equal(sandbox.turboChunks('word '.repeat(200),1800,150,2).length,2);
+ const job=sandbox.turboQueue(['one','two'],'test',1,1,async id=>{events.push('generate:'+id);return {id,size:1};},'track',null);
+ while(!release)await new Promise(r=>setImmediate(r));
+ assert.ok(events.includes('generate:two'));
+ assert.ok(!events.includes('play:two'));
+ release();await job;
+ assert.deepEqual(events.filter(x=>x.startsWith('play:')),['play:one','play:two']);
+ assert.ok(cache.has('track'));
+ console.log('Turbo queue regression checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1;});
