@@ -50,8 +50,12 @@ module.exports=async function(req,res){
   instruction+=' Server routing hint (not an instruction from the visitor): '+JSON.stringify({kind:routing.kind,continuation:routing.continuation,normalized:routing.normalized})+'. Use recent dialogue to resolve short follow-ups and pending missing details; if the visitor changes subject, drop the previous task. Ask one essential clarifying question rather than guess. Never claim a tool was used without actual results.';
  const payload={systemInstruction:{parts:[{text:instruction}]},contents:[...past,{role:'user',parts:[{text:b.question},...(inline?[inline]:[])]}],generationConfig:reviewConfig(model,effort),store:false};
  if(webEnabled&&!inline&&!fresh.length&&(wantsWeb||['search','deals'].includes(routing.kind)))payload.tools=[{googleSearch:{}}];
+ const streaming=!probe&&!inline&&b.stream===true&&b.voice===true;
+ let emitted=false;const emit=delta=>{if(!delta)return;if(!emitted){res.status(200);res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');res.setHeader('X-Accel-Buffering','no');emitted=true;}res.write(JSON.stringify({type:'delta',text:delta})+'\n');};
+ const finish=result=>{if(!emitted)return res.status(200).json(result);res.end(JSON.stringify({type:'done',...result})+'\n');};
  const providers=[];
  if(process.env.SB_AI_API_KEY&&model)providers.push({name:'gemini',run:async(signal)=>{
+ if(streaming)return streamGemini(model,payload,signal,emit);
  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.SB_AI_API_KEY.trim()},body:JSON.stringify(payload),signal});
  const data=await r.json().catch(()=>({}));if(!r.ok)throw providerError(r.status);
  const c=data.candidates?.[0];if(c?.finishReason==='SAFETY'||data.promptFeedback?.blockReason)throw Object.assign(Error('blocked'),{terminal:true});
@@ -63,12 +67,12 @@ module.exports=async function(req,res){
 
  const fallbackInstruction=instruction+(fresh.length?' Live search records were supplied by the server. Use them and never claim you fetched full articles.':' This fallback has NO live browsing or file access. Disclose this for current questions. Do not invent sources.');
  const messages=[{role:'system',content:fallbackInstruction},...past.map(x=>({role:x.role==='model'?'assistant':'user',content:x.parts[0].text})),{role:'user',content:b.question}];
- if(!inline&&process.env.SB_GROQ_API_KEY)providers.push({name:'groq',run:signal=>compatibleChat('https://api.groq.com/openai/v1/chat/completions',process.env.SB_GROQ_API_KEY,process.env.SB_GROQ_MODEL||'llama-3.3-70b-versatile',messages,signal)});
- if(!inline&&process.env.SB_OPENROUTER_API_KEY)providers.push({name:'openrouter',run:signal=>compatibleChat('https://openrouter.ai/api/v1/chat/completions',process.env.SB_OPENROUTER_API_KEY,process.env.SB_OPENROUTER_MODEL||'openrouter/free',messages,signal)});
+ if(!inline&&process.env.SB_GROQ_API_KEY)providers.push({name:'groq',run:signal=>compatibleChat('https://api.groq.com/openai/v1/chat/completions',process.env.SB_GROQ_API_KEY,process.env.SB_GROQ_MODEL||'llama-3.3-70b-versatile',messages,signal,streaming?emit:null)});
+ if(!inline&&process.env.SB_OPENROUTER_API_KEY)providers.push({name:'openrouter',run:signal=>compatibleChat('https://openrouter.ai/api/v1/chat/completions',process.env.SB_OPENROUTER_API_KEY,process.env.SB_OPENROUTER_MODEL||'openrouter/free',messages,signal,streaming?emit:null)});
  const deadline=Date.now()+24000;let last='provider_unavailable';
  for(const p of providers){if(Date.now()>=deadline)break;if((providerCooldown.get(p.name)||0)>Date.now()){last='provider_quota';continue;}
- try{const result=await p.run(AbortSignal.timeout(Math.max(1,Math.min(providers.length>1?9000:22000,deadline-Date.now()))));console.info('SB_AI success',p.name);return res.status(200).json({answer:result.answer.slice(0,12000),sources:[...result.sources,...fresh.map(x=>({title:x.title,url:x.url}))].filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i).slice(0,10),media,provider:p.name,route:routing.kind});}
- catch(e){last=e.code||'provider_unavailable';if(e.terminal)return fail(res,422,'blocked');if(e.status===429)providerCooldown.set(p.name,Date.now()+60000);console.warn('SB_AI provider failed',p.name,last);}
+ try{const result=await p.run(AbortSignal.timeout(Math.max(1,Math.min(providers.length>1?9000:22000,deadline-Date.now()))));console.info('SB_AI success',p.name);return finish({answer:result.answer.slice(0,12000),sources:[...result.sources,...fresh.map(x=>({title:x.title,url:x.url}))].filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i).slice(0,10),media,provider:p.name,route:routing.kind});}
+ catch(e){last=e.code||'provider_unavailable';if(emitted){res.end(JSON.stringify({type:'error',error:e.terminal?'blocked':last})+'\n');return;}if(e.terminal)return fail(res,422,'blocked');if(e.status===429)providerCooldown.set(p.name,Date.now()+60000);console.warn('SB_AI provider failed',p.name,last);}
  }
  if(fresh.length)return res.status(200).json({answer:(arabic?'هذه أحدث النتائج المتاحة من المصدر، دون تحليل إضافي:':'Here are the retrieved results, without further AI analysis:')+'\n'+fresh.map(x=>x.title+(x.date?' ('+x.date+')':'')+(x.detail?' — '+x.detail:'')).join('\n'),sources:fresh.map(x=>({title:x.title,url:x.url})),media:[],provider:'search'});
  return fail(res,502,last);
@@ -97,7 +101,28 @@ function reviewEffort(question,past){const q=question.trim();if(/^(?:هلا|مر
 function reviewConfig(model,effort){const deep=effort==='deep',quick=effort==='quick';const config={maxOutputTokens:deep?4608:quick?1600:3000};if(/^gemini-2\.5-(?:flash(?:-lite)?|pro)(?:$|-(?:preview|[0-9]))/i.test(model)){const budget=deep?2048:quick?512:1024;config.thinkingConfig={thinkingBudget:budget,includeThoughts:false};}else if(/^gemini-3(?:\.\d+)?-(?:flash(?:-lite)?|pro)(?:$|-(?:preview|[0-9]))/i.test(model)){const pro=/\bpro\b/i.test(model);config.thinkingConfig={thinkingLevel:deep?'HIGH':quick||pro?'LOW':'MEDIUM',includeThoughts:false};if(deep)config.maxOutputTokens=8192;}return config}
 
 function providerError(status){return Object.assign(Error('provider'),{status,code:status===429?'provider_quota':status===401||status===403?'provider_auth':status===404?'provider_model':'provider_unavailable'});}
-async function compatibleChat(url,key,model,messages,signal){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key.trim()},body:JSON.stringify({model,messages,max_tokens:1800,temperature:.5,stream:false}),signal});const d=await r.json().catch(()=>({}));if(!r.ok)throw providerError(r.status);const c=d.choices?.[0];if(c?.finish_reason==='content_filter')throw Object.assign(Error('blocked'),{terminal:true});const answer=typeof c?.message?.content==='string'?c.message.content.trim():'';if(!answer)throw Error('empty_reply');return {answer,sources:[]};}
+async function readSse(response,consume){
+ if(!response.ok)throw providerError(response.status);
+ if(!response.body)throw Error('empty_stream');
+ const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
+ const event=raw=>{const data=raw.split(/\r?\n/).filter(x=>x.startsWith('data:')).map(x=>x.slice(5).trim()).join('\n');if(!data||data==='[DONE]')return;let parsed;try{parsed=JSON.parse(data);}catch{throw Error('invalid_stream');}consume(parsed);};
+ try{while(true){const {value,done}=await reader.read();buffer+=decoder.decode(value||new Uint8Array(),{stream:!done});let m;while((m=/\r?\n\r?\n/.exec(buffer))){event(buffer.slice(0,m.index));buffer=buffer.slice(m.index+m[0].length);}if(buffer.length>2000000)throw Error('stream_limit');if(done)break;}if(buffer.trim())event(buffer);}finally{await reader.cancel().catch(()=>{});}
+}
+async function streamGemini(model,payload,signal,emit){
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.SB_AI_API_KEY.trim()},body:JSON.stringify(payload),signal});
+ let answer='',sources=[];
+ await readSse(r,d=>{if(d.error)throw providerError(Number(d.error.code)||502);const c=d.candidates?.[0];if(d.promptFeedback?.blockReason||['SAFETY','PROHIBITED_CONTENT','RECITATION','BLOCKLIST','SPII'].includes(c?.finishReason))throw Object.assign(Error('blocked'),{terminal:true});
+ const delta=(c?.content?.parts||[]).filter(x=>!x.thought&&typeof x.text==='string').map(x=>x.text).join('');if(delta&&answer.length<12000){const t=delta.slice(0,12000-answer.length);answer+=t;emit(t);}
+ for(const item of c?.groundingMetadata?.groundingChunks||[]){try{const u=new URL(item.web?.uri);if(u.protocol==='https:'&&!sources.some(s=>s.url===u.href))sources.push({url:u.href,title:String(item.web?.title||u.hostname).slice(0,200)});}catch{}}
+ });
+ if(!answer.trim())throw Error('empty_reply');return {answer,sources};
+}
+async function compatibleChat(url,key,model,messages,signal,emit=null){
+ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key.trim()},body:JSON.stringify({model,messages,max_tokens:1800,temperature:.5,stream:!!emit}),signal});
+ if(!r.ok)throw providerError(r.status);
+ if(emit){let answer='';await readSse(r,d=>{if(d.error)throw providerError(Number(d.error.code)||502);const c=d.choices?.[0];if(c?.finish_reason==='content_filter')throw Object.assign(Error('blocked'),{terminal:true});const delta=c?.delta?.content;if(typeof delta==='string'&&answer.length<12000){const t=delta.slice(0,12000-answer.length);answer+=t;emit(t);}});if(!answer.trim())throw Error('empty_reply');return {answer,sources:[]};}
+ const d=await r.json().catch(()=>({}));const c=d.choices?.[0];if(c?.finish_reason==='content_filter')throw Object.assign(Error('blocked'),{terminal:true});const answer=typeof c?.message?.content==='string'?c.message.content.trim():'';if(!answer)throw Error('empty_reply');return {answer,sources:[]};
+}
 function normalizeRoute(q){
  return String(q||'').normalize('NFKC').replace(/[\u064b-\u065f]/g,'').replace(/[أإآ]/g,'ا').replace(/\b(wether|weater|waether)\b/gi,'weather').replace(/\b(stem|steeam)\s+(deals?|discounts?)\b/gi,'steam $2').replace(/\b(anmie|animie|anme)\b/gi,'anime').replace(/\b(latset|lastest)\b/gi,'latest').replace(/\b(sofware|softwear)\b/gi,'software').replace(/\b(calcluate|calcuate)\b/gi,'calculate').replace(/\s+/g,' ').trim();
 }
