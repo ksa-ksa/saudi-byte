@@ -47,6 +47,7 @@ const files={
   const embeddedStyle='html,body,main,.grid,.grid>section:first-child,.stage{width:100%!important;height:100%!important;margin:0!important;padding:0!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;display:block!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#10090c!important}main>header,.grid>section:nth-child(2),.grid>section:first-child>.pad,#mode{display:none!important}.stage img,.stage canvas{object-fit:contain!important}';
   await fs.writeFile(page,html.replace('</head>','<style id="sb-lina-embedded-style">'+style+'</style><script defer src="/assets/dhlive-preview/sb-lina-bridge.js?v=1"></script></head>'));
   await fs.writeFile(path.join(dest,'avatar.html'),preview.replace('</style>',embeddedStyle+'</style>').replace('<title>LINA · REAL FACE V5 | SAUDI BYTE</title>','<title>Lina portrait</title>'));
+  execFileSync(process.execPath,[path.join(root,'scripts/test-lina-embedded.cjs')],{stdio:'inherit',timeout:90000});
   console.log('SB_LINA_HOSTED_READY: verified package; embedded avatar in original assistant; no redirect');
 
  }else console.log('SB_LINA_HOSTED_PENDING: add approved ZIP to assets/dhlive-preview; original assistant remains default');
