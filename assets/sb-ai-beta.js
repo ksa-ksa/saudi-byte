@@ -119,8 +119,8 @@ async function playCloudReply(text,onDone,reply){
   const dialect='en-US';
   const voice='Aoede';
   const rate=1;
-  const limit=900;
-  const chunks=speechChunks(text,limit,limit);
+  const limit=650;
+  const chunks=speechChunks(text,limit,limit,900);
   stopRecognition();
   cancelSpeech();
   currentReply=reply;
@@ -129,37 +129,57 @@ async function playCloudReply(text,onDone,reply){
   abortVoicePreparation=()=>request.abort();
   speaking=true;
   const key=JSON.stringify(['whole-heart-v1',dialect,voice,text]);
-  const timeout=setTimeout(()=>request.abort(),55000);
+  const timeout=setTimeout(()=>request.abort(),Math.min(360000,Math.max(95000,chunks.length*40000)));
   try{
     let audio=getVoiceCache(key)?.blob;
     if(!audio){
-      if(chunks.length>4)throw Error('reply_length');
       status(voiceText('جاري تجهيز صوت الرد…','Preparing reply audio…'),true);
       reply?.playBtn.setAttribute('aria-busy','true');
-      const clips=await Promise.allSettled(chunks.map(async piece=>{
+      const parts=new Array(chunks.length);
+      let next=0,completed=0,failure=null;
+      async function loadPiece(piece){
         const pieceKey=JSON.stringify(['heart-piece-v1',dialect,voice,piece]);
         const cached=getVoiceCache(pieceKey);
         if(cached)return cached;
-        const response=await fetch('/api/sb-ai-voice',{
-          method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({text:piece,voice,dialect,engine:'kokoro',consent:true}),
-          signal:request.signal,
-        });
-        if(!response.ok){
-          const detail=await response.json().catch(()=>null);
-          const error=new Error(typeof detail?.error==='string'?detail.error:'unavailable');
-          error.wait=Number(detail?.retryAfter||response.headers.get('Retry-After'));
-          throw error;
+        for(let attempt=0;attempt<2;attempt++){
+          if(request.signal.aborted)throw Error('cancelled');
+          try{
+            const response=await fetch('/api/sb-ai-voice',{
+              method:'POST',headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({text:piece,voice,dialect,engine:'kokoro',consent:true}),
+              signal:AbortSignal.any([request.signal,AbortSignal.timeout(90000)]),
+            });
+            if(!response.ok){
+              const detail=await response.json().catch(()=>null);
+              const error=new Error(typeof detail?.error==='string'?detail.error:'unavailable');
+              error.wait=Number(detail?.retryAfter||response.headers.get('Retry-After'));
+              error.retryable=response.status>=500||error.message==='kokoro_busy';
+              throw error;
+            }
+            const blob=await response.blob();
+            if(!['audio/wav','audio/mpeg'].includes(blob.type)||blob.size<=44||blob.size>3900044)throw Error('Invalid speech');
+            const provider=response.headers.get('X-SB-Voice-Provider');
+            if(serial===voiceEpoch)putVoiceCache(pieceKey,blob,provider);
+            return {blob,provider};
+          }catch(error){
+            if(attempt||request.signal.aborted||!(error.retryable||error.name==='TimeoutError'||error instanceof TypeError))throw error;
+            await new Promise(resolve=>setTimeout(resolve,Math.min(5000,Math.max(600,(error.wait||1)*1000))));
+          }
         }
-        const blob=await response.blob();
-        if(!['audio/wav','audio/mpeg'].includes(blob.type)||blob.size<=44||blob.size>3900044)throw Error('Invalid speech');
-        const provider=response.headers.get('X-SB-Voice-Provider');
-        if(serial===voiceEpoch)putVoiceCache(pieceKey,blob,provider);
-        return {blob,provider};
-      }));
-      const failure=clips.find(clip=>clip.status==='rejected');
-      if(failure)throw failure.reason;
-      const parts=clips.map(clip=>clip.value);
+      }
+      async function worker(){
+        while(!failure&&next<chunks.length&&!request.signal.aborted){
+          const index=next++;
+          try{
+            parts[index]=await loadPiece(chunks[index]);
+            completed++;
+            if(serial===voiceEpoch&&chunks.length>1)status('Preparing reply audio ('+completed+'/'+chunks.length+')…',true);
+          }catch(error){if(!failure){failure=error;request.abort();}return;}
+        }
+      }
+      await Promise.all([worker(),worker()]);
+      if(failure)throw failure;
+      if(request.signal.aborted||completed!==chunks.length)throw Error('voice_timeout');
       if(new Set(parts.map(part=>part.provider)).size>1){
         for(const piece of chunks)dropVoiceCache(JSON.stringify(['heart-piece-v1',dialect,voice,piece]));
         throw Error('voice_changed');
@@ -193,7 +213,7 @@ async function playCloudReply(text,onDone,reply){
       status(limitMessages[error.message]+delay);
     }
     else if(error.message==='reply_length')status(voiceText('الرد طويل جدًا للقراءة الصوتية. اطلب ردًا أقصر.','This reply is too long for audio. Ask for a shorter reply.'));
-    else status(voiceText('تعذّر تجهيز صوت الرد كاملًا. يمكنك إعادة تشغيله.','Could not prepare the full reply audio. You can try playback again.'));
+    else status(voiceText('تعذّر تجهيز صوت الرد كاملًا. يمكنك إعادة تشغيله.','Could not prepare the full reply audio. Select Replay to retry; completed parts are saved for this session.'));
     onDone();
   }finally{
     clearTimeout(timeout);
@@ -328,7 +348,7 @@ async function playLinaFun(kind,onDone=()=>{}){stopRecognition();cancelSpeech();
 function showLinaFun(kind,generation){const answer=kind==='sing'?'Hehe! Here is a little original tune, just for fun! ♪ La-la-la, la-la-la!':'Haha! Hehe! Let’s share a little giggle!';const bubble=msg('assistant',answer);const replay=button(kind==='sing'?'♪ Replay tune':'Replay laugh',()=>{if(controller||recognition)return;void playLinaFun(kind);});bubble.querySelector('.message-actions')?.append(replay);history.push({role:'user',text:kind==='sing'?'Sing a little tune':'Laugh with me'},{role:'assistant',text:answer});history=history.slice(-24);window.sbPendingAttachment=null;saveLiteMemory();if($('voice').checked||continuous)void playLinaFun(kind,()=>{if(continuous&&$('cloud').checked&&generation===epoch&&(document.visibilityState==='visible'||$('background-voice').checked))startRecognition(true);});else status('Select '+replay.textContent+' to hear the local vocal effect.');}
 
 function localUtility(q){const ar=false,v=q.normalize('NFKC').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[؟?!\.]+$/,'').trim().toLowerCase().replace(/\s+/g,' ').replace(/ة/g,'ه').replace(/[أإآ]/g,'ا').replace(/[\u064b-\u065f]/g,'');const time=/^(?:what(?:'s| is)? (?:the )?time(?: is it)?(?: right)?(?: now)?|current time|time now|tell me (?:the )?time|كم الساعه(?: الحين| الان| الآن| حاليا)?|وش الساعه(?: الحين| الان)?|الساعه كم(?: الحين| الان)?|الوقت الان)$/i.test(v);const date=/^(?:what(?:'s| is)? (?:the )?date(?: is it)?(?: today)?|what day is it(?: today)?|today'?s date|date today|what(?:'s| is) today'?s date|current date|(?:وش|كم|ما|ما هو) (?:تاريخ اليوم|التاريخ(?: اليوم)?|اليوم)|تاريخ اليوم|اليوم كم)$/i.test(v);if(time||date){const f=new Intl.DateTimeFormat(ar?'ar-SA-u-ca-gregory':'en-GB',time?{hour:'numeric',minute:'2-digit',hour12:true}:{dateStyle:'full'});return (ar?(time?'الساعة الآن ': 'اليوم '):(time?'The time is ':'Today is '))+f.format(new Date())+(ar?' حسب توقيت جهازك.': ' in your device’s local time.');}const m=v.match(/^(?:(?:calculate|احسب|كم يساوي)\s+)?(-?\d+(?:\.\d+)?)\s*([+*/×÷−-])\s*(-?\d+(?:\.\d+)?)$/i);if(m){const a=Number(m[1]),b=Number(m[3]),o=m[2],n=o==='+'?a+b:o==='-'||o==='−'?a-b:o==='*'||o==='×'?a*b:b===0?NaN:a/b;return Number.isFinite(n)?String(Number(n.toPrecision(15))):(ar?'العملية غير معرّفة.':'The calculation is undefined.');}return null;}
-async function submit(forceImage=false){const q=$('question').value.trim();if(!q||controller)return;stopRecognition();cancelSpeech();const generation=++epoch;const voiceMode=continuous;msg('user',q);$('question').value='';dismissNameCard();const local=!forceImage&&!window.sbPendingAttachment?localUtility(q):null;if(local!==null){msg('assistant',local);history.push({role:'user',text:q},{role:'assistant',text:local});history=history.slice(-24);saveLiteMemory();status('');play(local,false,()=>{if(continuous&&$('cloud').checked&&generation===epoch)startRecognition(true);});return;}if(forceImage||imagePrompt(q)){await generateLiteImage(q,generation,voiceMode);return;}const funKind=linaFunIntent(q);if(funKind){showLinaFun(funKind,generation);return;}if(typeof window.sbPcRequest==='function'&&window.sbPcRequest(q)){continuous=false;refreshContinuous();status('');return;}const words=q.toLowerCase().split(/\s+/).filter(x=>x.length>=3);const matches=sections.filter(x=>words.some(w=>x.slice(1).join(' ').toLowerCase().includes(w))).slice(0,6);if(!$('cloud').checked){const nav=navigationMatches(q);const answer=nav.length?t().local:(lang()==='ar'?'الذكاء السحابي غير مفعّل. افتح إعدادات الخصوصية واختر تفعيل الذكاء الاصطناعي.':'Cloud AI is disabled. Open Privacy and enable AI to chat with Lina.');msg('assistant',answer,sectionLinks(nav));play(answer);return;}controller=new AbortController();$('send').disabled=true;status(t().busy,true);let answer=null;try{const response=await fetch('/api/sb-ai-beta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,englishOnly:true,nickname:visitorNickname,history:history.slice(-24),lang:lang(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,attachment:window.sbPendingAttachment||null,web:!window.sbPendingAttachment&&/(?:\b(?:search|look up|latest|current|weather|forecast|news|today|price|discount|release date|exchange rate)\b|ابحث|بحث|الطقس|الجو اليوم|أخبار|اخبار|آخر|احدث|أحدث|سعر|خصم|تخفيض|اليوم)/iu.test(q),voice:voiceMode||$('voice').checked,voiceEngine:'heart'}),signal:controller.signal});const result=await response.json();if(!response.ok)throw Error(result.error);if(generation!==epoch)return;answer=result.answer;const bubble=msg('assistant',answer,[...(result.sources||[]),...sectionLinks(navigationMatches(q))]);window.dispatchEvent(new CustomEvent('sb-lite-connection',{detail:'ok'}));showLiteMedia(bubble,result.media);history.push({role:'user',text:q},{role:'assistant',text:answer});history=history.slice(-24);window.sbPendingAttachment=null;saveLiteMemory();status('');}catch(e){if(generation===epoch){window.dispatchEvent(new CustomEvent('sb-lite-connection',{detail:'error'}));msg('assistant',errorLabels[e.message]?.[lang()==='ar'?0:1]||t().error,[]);continuous=false;refreshContinuous();status('');}}finally{if(generation===epoch){controller=null;$('send').disabled=false;}}if(generation!==epoch||!answer)return;play(answer,false,()=>{if(continuous&&$('cloud').checked&&generation===epoch&&(document.visibilityState==='visible'||$('background-voice').checked))startRecognition(true);});}
+async function submit(forceImage=false){const q=$('question').value.trim();if(!q||controller)return;stopRecognition();cancelSpeech();const generation=++epoch;const voiceMode=continuous;msg('user',q);$('question').value='';dismissNameCard();const local=!forceImage&&!window.sbPendingAttachment?localUtility(q):null;if(local!==null){msg('assistant',local);history.push({role:'user',text:q},{role:'assistant',text:local});history=history.slice(-24);saveLiteMemory();status('');play(local,false,()=>{if(continuous&&$('cloud').checked&&generation===epoch)startRecognition(true);});return;}if(forceImage||imagePrompt(q)){await generateLiteImage(q,generation,voiceMode);return;}const funKind=linaFunIntent(q);if(funKind){showLinaFun(funKind,generation);return;}if(typeof window.sbPcRequest==='function'&&window.sbPcRequest(q)){continuous=false;refreshContinuous();status('');return;}const words=q.toLowerCase().split(/\s+/).filter(x=>x.length>=3);const matches=sections.filter(x=>words.some(w=>x.slice(1).join(' ').toLowerCase().includes(w))).slice(0,6);if(!$('cloud').checked){const nav=navigationMatches(q);const answer=nav.length?t().local:(lang()==='ar'?'الذكاء السحابي غير مفعّل. افتح إعدادات الخصوصية واختر تفعيل الذكاء الاصطناعي.':'Cloud AI is disabled. Open Privacy and enable AI to chat with Lina.');msg('assistant',answer,sectionLinks(nav));play(answer);return;}controller=new AbortController();const textRequest=controller;const textDeadline=setTimeout(()=>textRequest.abort(),45000);$('send').disabled=true;status(t().busy,true);let answer=null;try{const response=await fetch('/api/sb-ai-beta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,englishOnly:true,nickname:visitorNickname,history:history.slice(-24),lang:lang(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,attachment:window.sbPendingAttachment||null,web:!window.sbPendingAttachment&&/(?:\b(?:search|look up|latest|current|weather|forecast|news|today|price|discount|release date|exchange rate)\b|ابحث|بحث|الطقس|الجو اليوم|أخبار|اخبار|آخر|احدث|أحدث|سعر|خصم|تخفيض|اليوم)/iu.test(q),voice:voiceMode||$('voice').checked,voiceEngine:'heart'}),signal:controller.signal});const result=await response.json();if(!response.ok)throw Error(result.error);if(generation!==epoch)return;answer=result.answer;const wantsLinks=/(?:\b(?:links?|urls?|sources?|citations?|references?)\b|رابط|روابط|مصادر|المصدر|المراجع)/iu.test(q);const nav=sectionLinks(navigationMatches(q));if(!wantsLinks&&!nav.length)answer=answer.replace(/\[([^\]\n]+)\]\(https?:\/\/[^)\n]+\)/gu,'$1').replace(/https?:\/\/[^\s<>]+/gu,'').replace(/[ \t]+\n/g,'\n').trim()||result.answer;const bubble=msg('assistant',answer,[...(wantsLinks?(result.sources||[]):[]),...nav]);window.dispatchEvent(new CustomEvent('sb-lite-connection',{detail:'ok'}));showLiteMedia(bubble,result.media);history.push({role:'user',text:q},{role:'assistant',text:answer});history=history.slice(-24);window.sbPendingAttachment=null;saveLiteMemory();status('');}catch(e){if(generation===epoch){window.dispatchEvent(new CustomEvent('sb-lite-connection',{detail:'error'}));msg('assistant',e.name==='AbortError'?'The request timed out. Please try again.':errorLabels[e.message]?.[lang()==='ar'?0:1]||t().error,[]);continuous=false;refreshContinuous();status('');}}finally{clearTimeout(textDeadline);if(generation===epoch){controller=null;$('send').disabled=false;}}if(generation!==epoch||!answer)return;play(answer,false,()=>{if(continuous&&$('cloud').checked&&generation===epoch&&(document.visibilityState==='visible'||$('background-voice').checked))startRecognition(true);});}
 $('form').addEventListener('submit',e=>{e.preventDefault();void submit();});$('create-image').addEventListener('click',()=>{if(controller)return;if(!$('question').value.trim()){$('question').placeholder='Describe your image: anime, landscape, character, logo…';$('question').focus();status('Describe the image, then select Create image.');return;}void submit(true);});
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!controller)void submit();}});
 $('mic').addEventListener('click',()=>{if(recognition&&!continuous){try{recognition.stop();}catch{stop();}return;}if(continuous)stop();if(controller)return;cancelSpeech();startRecognition(false);});
