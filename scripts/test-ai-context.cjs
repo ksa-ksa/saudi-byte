@@ -156,6 +156,10 @@ async function request(question=req.body.question){
  assert.ok(found.some(x=>/December 18, 2026/.test(x.detail)));
  assert.ok(found.some(x=>/not an official announcement/.test(x.detail)));
  assert.equal(sandbox.knowledgeSearchTerms(lookup.query),'Avengers: Doomsday');
+ const follow=sandbox.currentLookupIntent('tell me about doomsday film',[{role:'user',parts:[{text:'i need info about doomsday 2026 film marval'}]},{role:'model',parts:[{text:'Avengers Doomsday'}]}],Date.UTC(2026,11,1));
+ assert.equal(sandbox.knowledgeSearchTerms(follow.query),'Avengers: Doomsday');
+ sandbox.fetch=async(input)=>{const u=new URL(input);if(u.hostname==='en.wikipedia.org')return {ok:true,json:async()=>({query:{pages:[{ns:0,title:'War Babies (band)',extract:'A long unrelated reference with the word Doomsday somewhere in its contents.',fullurl:'https://en.wikipedia.org/wiki/War_Babies_(band)'}]}})};return {ok:true,text:async()=>''};};
+ const filtered=await sandbox.currentLookup(follow,'en');assert.ok(!filtered.some(x=>x.title==='War Babies (band)'));
  assert.ok(found.some(x=>x.url==='https://movies.disney.com/avengers-doomsday'));
  sandbox.fetch=async()=>{throw Error('network unavailable');};
  const unavailable=await request('i need info about a different upcoming film in 2026');
