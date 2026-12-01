@@ -88,7 +88,8 @@ let lastServerWarm=0,serverWarmPending=null;
 function warmServerHeart(){
  if(!$('cloud').checked||!$('voice').checked||document.hidden||serverWarmPending||Date.now()-lastServerWarm<90000)return;
  lastServerWarm=Date.now();
- serverWarmPending=fetch('/api/sb-ai-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engine:'kokoro',warmup:true,consent:true}),signal:AbortSignal.timeout(20000)}).catch(()=>null).finally(()=>{serverWarmPending=null;});
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ serverWarmPending=fetch('/api/sb-ai-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engine:'kokoro',warmup:true,consent:true}),signal:controller.signal}).catch(()=>null).finally(()=>{clearTimeout(timer);serverWarmPending=null;});
 }
 $('cloud').addEventListener('change',()=>{if($('cloud').checked)warmServerHeart();});
 $('question').addEventListener('focus',warmServerHeart);
