@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),body=document.body,overlay=$('lina-cinema'),open=$('lina-cinema-open'),exit=$('lina-cinema-exit'),stage=$('lina-cinema-stage'),cards=document.querySelector('.one-personas'),shell=document.querySelector('.lite-shell'),header=document.querySelector('.lite-header'),side=document.querySelector('.lite-side'),panel=document.querySelector('.bai-chat-panel'),media=matchMedia('(max-width:1024px)'),privacy=$('lite-privacy-dialog'),cloud=$('cloud'),mic=$('lina-cinema-mic'),continuous=$('continuous'),status=$('status'),display=$('lina-cinema-status'),caption=$('lina-cinema-caption'),cc=$('lina-cinema-cc'),stop=$('lina-cinema-stop'),voice=$('lina-cinema-voice'),voicePref=$('voice');
  if(!overlay||!open||!cards||!shell||!status)return;
- let opened=false,previousMode='human',captions=true,latest='',priorFocus=null;
+ let pendingMic=false,opened=false,previousMode='human',captions=true,latest='',priorFocus=null;
  function sync(){
   if(!opened)return;
   const on=continuous.getAttribute('aria-pressed')==='true',speaking=!!body.dataset.speakingPersona;
@@ -22,14 +22,15 @@
  }
  function leave(){
   if(!opened)return;
-  $('stop').click();opened=false;body.classList.remove('lina-cinema-active');
+  pendingMic=false;$('stop').click();opened=false;body.classList.remove('lina-cinema-active');
   if(media.matches)shell.insertBefore(cards,panel);else side.insertBefore(cards,side.children[1]||null);
   header.inert=false;shell.inert=false;overlay.hidden=true;open.setAttribute('aria-expanded','false');
   if(previousMode==='lite')document.querySelector('[data-one-mode="lite"]').click();
   if(priorFocus?.isConnected)priorFocus.focus();else open.focus();
  }
  open.addEventListener('click',enter);exit.addEventListener('click',leave);
- mic.addEventListener('click',()=>{if(!cloud.checked){$('lite-privacy-open').click();return;}continuous.click();sync();});
+ mic.addEventListener('click',()=>{if(!cloud.checked){pendingMic=true;$('lite-privacy-open').click();return;}continuous.click();sync();});
+ $('lite-consent-agree').addEventListener('click',()=>{if(opened&&pendingMic&&cloud.checked){pendingMic=false;continuous.click();sync();}});
  stop.addEventListener('click',()=>{$('stop').click();sync();});
  voice.addEventListener('click',()=>{voicePref.checked=!voicePref.checked;voicePref.dispatchEvent(new Event('change',{bubbles:true}));if(!voicePref.checked)$('stop').click();sync();});
  cc.addEventListener('click',()=>{captions=!captions;sync();});
@@ -38,7 +39,7 @@
  window.addEventListener('sb-companion-state',sync);cloud.addEventListener('change',sync);voicePref.addEventListener('change',sync);
  new MutationObserver(sync).observe(status,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
  new MutationObserver(sync).observe(body,{attributes:true,attributeFilter:['data-speaking-persona']});
- privacy.addEventListener('close',()=>{if(opened){sync();mic.focus();}});
+ privacy.addEventListener('close',()=>{pendingMic=false;if(opened){sync();mic.focus();}});
  document.addEventListener('keydown',e=>{if(!opened||document.querySelector('dialog[open]'))return;if(e.key==='Escape'){e.preventDefault();leave();}else if(e.key==='Tab'){const nodes=[...overlay.querySelectorAll('button:not([disabled]),input:not([disabled])')].filter(n=>n.getClientRects().length);if(!nodes.length)return;if(e.shiftKey&&document.activeElement===nodes[0]){e.preventDefault();nodes.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===nodes.at(-1)){e.preventDefault();nodes[0].focus();}}});
  window.addEventListener('pagehide',()=>{if(opened)$('stop').click();});
 })();
