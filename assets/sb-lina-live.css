@@ -1,16 +1,22 @@
 body.lite.lina-live-preview:not(.lina-cinema-active) .lite-shell {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  max-width: 1112px;
+  margin-inline: auto;
 }
-body.lite.lina-live-preview:not(.lina-cinema-active) .lite-side,
 body.lite.lina-live-preview #lina-sidebar-toggle { display: none; }
-body.lite.lina-live-preview .bai-chat-panel { width: 100%; max-width: 1080px; margin-inline: auto; }
-.lina-live-top {
-  display: flex; align-items: center; gap: 12px; padding: 12px 4px;
-  margin-bottom: 10px; border-bottom: 1px solid #75425070;
+body.lite.lina-live-preview:not(.lina-cinema-active) .lite-shell .bai-chat-panel {
+  grid-column: 1; grid-row: 2; width: 100%;
 }
-.lina-live-top img { flex: none; border-radius: 50%; border: 1px solid #a84660; }
-.lina-live-top strong, .lina-live-top small { display: block; }
-.lina-live-top small { margin-top: 3px; font-size: 12px; opacity: .85; }
+body.lite.lina-live-preview .lite-side { padding: 0 12px; }
+body.lite.lina-live-preview .lite-shell .one-personas .one-persona {
+  flex-direction: row; flex-wrap: wrap; gap: 8px 12px; padding: 6px 0;
+}
+body.lite.lina-live-preview .lite-shell .one-persona .lina-face-wrap { width: 54px; flex: none; }
+body.lite.lina-live-preview .lite-shell .one-persona strong { font-size: 18px; }
+body.lite.lina-live-preview .lite-shell .one-persona small,
+body.lite.lina-live-preview .lite-shell .one-idle-wave { display: none; }
+.lina-live-top { display: flex; margin-bottom: 6px; }
 body.lite .lina-live-top #lina-live-open {
   margin-inline-start: auto; background: #3b1c2a; color: #ffeaf1;
   border: 1px solid #784457; border-radius: 12px; min-height: 44px; padding: 8px 13px;
@@ -47,6 +53,4 @@ body.lite #lina-live-dialog button:focus-visible { outline: 2px solid #ffadc9; o
     inset: auto 0 0; width: 100%; height: min(82dvh, 680px); border: 1px solid #5c3949;
     border-radius: 22px 22px 0 0; padding: 16px 14px max(16px, env(safe-area-inset-bottom));
   }
-  .lina-live-top { gap: 8px; }
-  .lina-live-top img { width: 40px; height: 40px; }
 }
