@@ -2,6 +2,7 @@
 
 const {fetchNewsBrief}=require('../scripts/public-news.cjs');
 const sections={
+  saudi:{kind:'saudi',query:'Saudi Arabia news'},
   trending:{kind:'world',query:'world news'},
   anime:{kind:'anime',query:'anime'},
   games:{kind:'topic',query:'video game releases OR gaming industry'},

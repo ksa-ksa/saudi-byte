@@ -19,4 +19,4 @@ async function checkSection(section){
  assert.equal(res.code,200);
  assert.ok(res.body.items.length>0&&!res.body.stale);
 }
-Promise.all([...prompts.map(request),...['trending','anime','games','movies'].map(checkSection)]).catch(error=>{console.error(error.message);process.exitCode=1;});
+Promise.all([...prompts.map(request),...['saudi','trending','anime','games','movies'].map(checkSection)]).catch(error=>{console.error(error.message);process.exitCode=1;});
