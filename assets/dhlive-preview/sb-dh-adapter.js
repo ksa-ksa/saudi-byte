@@ -1,8 +1,8 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id), status=t=>$('status').textContent=t;
-let active=false,starting=false,ctx=null,source=null,abort=null,epoch=0,urls=[],history=[],busy=false;
-const buttons=()=>{for(const id of ['stock','custom','reset']){const e=$(id);if(e)e.disabled=starting||active;} $('reset').disabled=!active&&!starting;$('send').disabled=!active||busy;$('sample').disabled=!active||busy;$('stop').disabled=!busy&&!source;};
+let active=false,starting=false,ctx=null,source=null,abort=null,epoch=0,urls=[],history=[],busy=false,lastSpeech=null,lastText='',bootFailed=false;
+const buttons=()=>{for(const id of ['stock','custom','reset']){const e=$(id);if(e)e.disabled=starting||active;} $('reset').disabled=!active&&!starting;$('send').disabled=!active||busy;$('sample').disabled=!active||busy;$('stop').disabled=!busy&&!source;$('replay').disabled=!active||busy||!lastText;$('clearChat').disabled=busy;$('custom').disabled=starting||active||bootFailed;$('reset').disabled=!active&&!starting&&!bootFailed;};
 const add=(role,text)=>{const el=document.createElement('div');el.className='msg'+(role==='user'?' user':'');el.textContent=text;$('chat').append(el);$('chat').scrollTop=$('chat').scrollHeight;};
 function zipAssets(bytes){
  const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),out=new Map(),allowed=new Set(['assets/01.mp4','assets/combined_data.json.gz','assets/thumbnail.jpg']);let off=0,entries=0;
@@ -18,9 +18,17 @@ function zipAssets(bytes){
  return out;
 }
 function validate(data){const m=JSON.parse(pako.inflate(data,{to:'string'}));if(m.version!==1||m.size!==184||!Number.isInteger(m.frame_num)||m.frame_num<1||m.frame_num>3000||m.json_data?.length!==m.frame_num||!Array.isArray(m.face3D_obj)||!Array.isArray(m.ref_data)||!m.ref_data.length||!m.ref_data.every(Number.isFinite)||!m.json_data.every(f=>Array.isArray(f.rect)&&f.rect.length===4&&f.rect.every(Number.isFinite)&&Array.isArray(f.points)&&f.points.length===434&&f.points.every(Number.isFinite)))throw Error('Unsupported or incomplete DH_live data');return m;}
+async function request(url,body,parent,ms,read){
+ const ctl=new AbortController(),cancel=()=>ctl.abort(parent.reason);
+ if(parent.aborted)cancel();else parent.addEventListener('abort',cancel,{once:true});
+ let timedOut=false;const timer=setTimeout(()=>{timedOut=true;ctl.abort();},ms);
+ try{const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal});return await read(response);}
+ catch(e){if(timedOut)throw Error('Request timed out. Use Replay or try again.');throw e;}
+ finally{clearTimeout(timer);parent.removeEventListener('abort',cancel);}
+}
 function blob(bytes,type){const u=URL.createObjectURL(new Blob([bytes],{type}));urls.push(u);return u;}
 async function boot(){
- if(starting||active)return;const file=$('packageFile').files[0];if(!file){status('Choose your LINA_REAL_FACE_V2_ASSETS.zip first.');return;}if(file.size>20_000_000){status('ZIP exceeds the 20 MB preview limit.');return;}
+ if(starting||active||bootFailed)return;const file=$('packageFile').files[0];if(!file){status('Choose your LINA_REAL_FACE_V2_ASSETS.zip first.');return;}if(file.size>20_000_000){status('ZIP exceeds the 20 MB preview limit.');return;}
  starting=true;buttons();status('Validating your local Lina package…');
  try{
   if(!window.pako||typeof qtLoad!=='function'||typeof createQtAppInstance!=='function'||typeof newVideoTask!=='function'||!gl)throw Error('WebGL2 or DH_live engine unavailable');
@@ -35,27 +43,43 @@ async function boot(){
   if(!videoProcessor.video||!videoProcessor.video.videoWidth||dataSets.length!==model.frame_num*2)throw Error('Video and landmark data mismatch');
   $('portrait').hidden=true;$('canvas_video').hidden=false;active=true;
   window.LinaExpressions?.attach(canvas_video,model);
-  $('mode').textContent='LINA · REAL FACE V4';
+  $('mode').textContent='LINA · REAL FACE V5';
   status('Engine initialized. Try the expression menu and test HEART speech.');
- }catch(e){status('Engine error: '+String(e.message||e).slice(0,240)+'. Reload the page before retrying.');$('mode').textContent='ENGINE NOT READY';}
+ }catch(e){bootFailed=true;status('Engine error: '+String(e.message||e).slice(0,240)+'. Reload the page before retrying.');$('mode').textContent='ENGINE NOT READY';}
  finally{starting=false;buttons();}
 }
 function wav16(buffer){const samples=buffer.getChannelData(0),out=new ArrayBuffer(44+samples.length*2),d=new DataView(out),str=(i,s)=>{for(let j=0;j<s.length;j++)d.setUint8(i+j,s.charCodeAt(j));};str(0,'RIFF');d.setUint32(4,out.byteLength-8,true);str(8,'WAVE');str(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,16000,true);d.setUint32(28,32000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);str(36,'data');d.setUint32(40,samples.length*2,true);for(let i=0;i<samples.length;i++){const x=Math.max(-1,Math.min(1,samples[i]));d.setInt16(44+i*2,x<0?x*32768:x*32767,true);}return new Uint8Array(out);}
 function feed(wav){const ptr=Module._malloc(wav.byteLength);if(!ptr)throw Error('Audio memory unavailable');try{Module.HEAPU8.set(wav,ptr);Module._setAudioBuffer(ptr,wav.byteLength);}finally{Module._free(ptr);}}
-function stop(quiet=false){window.LinaExpressions?.stop();epoch++;abort?.abort();abort=null;if(source){source.onended=null;try{source.stop();source.disconnect();}catch{}source=null;}if(active&&ctx){try{feed(wav16(ctx.createBuffer(1,1600,16000)));}catch{}}busy=false;buttons();if(!quiet)status('Stopped.');}
+function stop(quiet=false){window.LinaExpressions?.stop();epoch++;abort?.abort();abort=null;if(source){source.onended=null;try{source.stop();source.disconnect();}catch{}source=null;}if(active&&ctx){try{feed(wav16(ctx.createBuffer(1,1600,16000)));}catch{}}busy=false;buttons();if(!quiet)status('Stopped. You can replay the last response.');}
 async function speak(text,gen,signal){
  const words=text.replace(/https?:\/\/\S+/g,'').replace(/[*#_]/g,'').trim();if(!words||words.length>900)throw Error('Please request a short English answer (up to 900 characters).');
+ lastText=words;let prepared=lastSpeech?.text===words?lastSpeech:null;
+ if(!prepared){
  window.LinaExpressions?.setThinking();status('Generating HEART audio…');
- const r=await fetch('/api/sb-ai-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:words,voice:'Kore',dialect:'en-US',engine:'kokoro',consent:true}),signal});
+ const raw=await request('/api/sb-ai-voice',{text:words,voice:'Kore',dialect:'en-US',engine:'kokoro',consent:true},signal,65000,async r=>{
  if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'HEART unavailable');
  if(r.headers.get('X-SB-Voice-Provider')!=='kokoro')throw Error('Unexpected voice provider');
- const raw=await r.arrayBuffer();if(gen!==epoch)return;
- const decoded=await ctx.decodeAudioData(raw),offline=new OfflineAudioContext(1,Math.max(1,Math.ceil(decoded.duration*16000)),16000),resample=offline.createBufferSource();resample.buffer=decoded;resample.connect(offline.destination);resample.start();const pcm=await offline.startRendering();if(gen!==epoch)return;
+ return r.arrayBuffer();});
+ if(gen!==epoch)return;
+ const decoded=await ctx.decodeAudioData(raw);
+ if(!Number.isFinite(decoded.duration)||decoded.duration<=0||decoded.duration>120)throw Error('Invalid audio duration');
+ const offline=new OfflineAudioContext(1,Math.max(1,Math.ceil(decoded.duration*16000)),16000),resample=offline.createBufferSource();resample.buffer=decoded;resample.connect(offline.destination);resample.start();const pcm=await offline.startRendering();if(gen!==epoch)return;
+ prepared={text:words,decoded,wav:wav16(pcm)};lastSpeech=prepared;
+ }else status('Replaying cached HEART audio…');
+ const {decoded,wav}=prepared;
  await ctx.resume();if(gen!==epoch)return;
- const node=ctx.createBufferSource();node.buffer=decoded;node.connect(ctx.destination);source=node;node.onended=()=>{if(source===node){node.disconnect();window.LinaExpressions?.stop();source=null;busy=false;buttons();status('Ready.');}};
- try{feed(wav16(pcm));}catch(e){node.disconnect();source=null;throw e;}try{window.LinaExpressions?.speak(words,node,ctx);}catch{window.LinaExpressions?.stop();}node.start();status('Speaking with HEART · facial animation');
+ const node=ctx.createBufferSource();node.buffer=decoded;node.connect(ctx.destination);source=node;node.onended=()=>{if(source===node){node.disconnect();window.LinaExpressions?.stop();source=null;busy=false;buttons();status('Ready. Replay is available without regenerating audio.');}};
+ try{feed(wav);}catch(e){node.disconnect();source=null;throw e;}try{window.LinaExpressions?.speak(words,node,ctx);}catch{window.LinaExpressions?.stop();}node.start();status('Speaking with HEART · facial animation');
 }
-async function run(sample=false){if(!active||busy)return;if(!$('consent').checked){status('Accept AI and speech consent first.');return;}const q=$('question').value.trim();if(!sample&&!q)return;stop(true);const gen=epoch;abort=new AbortController();busy=true;buttons();try{await ctx.resume();let answer;if(sample){answer="Hi there! I'm Lina, and I'm happy to meet you. Wow, technology is amazing! Be careful with suspicious links. Maybe we should explore a new game together?";}else{add('user',q);$('question').value='';status('Thinking…');window.LinaExpressions?.setThinking();const r=await fetch('/api/sb-ai-beta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q+'\nReply in English in at most three short sentences.',englishOnly:true,history:history.slice(-12),lang:'en',web:false,voice:true,voiceEngine:'heart'}),signal:abort.signal});const d=await r.json();if(!r.ok)throw Error(d.error||'AI unavailable');if(typeof d.answer!=='string')throw Error('Invalid reply');answer=d.answer;if(gen!==epoch)return;history.push({role:'user',text:q},{role:'assistant',text:answer});history=history.slice(-12);}if(gen!==epoch)return;add('assistant',answer);await speak(answer,gen,abort.signal);}catch(e){if(gen===epoch){window.LinaExpressions?.stop();busy=false;buttons();status('Preview error: '+String(e.message||e).slice(0,200));}}}
+async function run(sample=false){if(!active||busy)return;if(!$('consent').checked){status('Accept AI and speech consent first.');return;}const q=$('question').value.trim();if(!sample&&!q)return;stop(true);const gen=epoch;abort=new AbortController();busy=true;buttons();try{await ctx.resume();let answer;if(sample){answer="Hi there! I'm Lina, and I'm happy to meet you. Wow, technology is amazing! Be careful with suspicious links. Maybe we should explore a new game together?";}else{add('user',q);$('question').value='';status('Thinking…');window.LinaExpressions?.setThinking();const d=await request('/api/sb-ai-beta',{question:q+'\nReply in English in at most three short sentences. Do not include links unless explicitly requested.',englishOnly:true,history:history.slice(-12),lang:'en',web:false,voice:true,voiceEngine:'heart'},abort.signal,40000,async r=>{const d=await r.json();if(!r.ok)throw Error(d.error||'AI unavailable');return d;});if(typeof d.answer!=='string')throw Error('Invalid reply');answer=d.answer;if(gen!==epoch)return;history.push({role:'user',text:q},{role:'assistant',text:answer});history=history.slice(-12);}if(gen!==epoch)return;add('assistant',answer);await speak(answer,gen,abort.signal);}catch(e){if(gen===epoch){window.LinaExpressions?.stop();busy=false;buttons();status('Preview error: '+String(e.message||e).slice(0,200));}}}
+async function replay(){
+ if(!active||busy||!lastText)return;if(!$('consent').checked){status('Accept AI and speech consent first.');return;}
+ const text=lastText;stop(true);const gen=epoch;abort=new AbortController();busy=true;buttons();
+ try{await ctx.resume();await speak(text,gen,abort.signal);}catch(e){if(gen===epoch){window.LinaExpressions?.stop();busy=false;buttons();status('Replay error: '+String(e.message||e).slice(0,200));}}
+}
+$('replay').addEventListener('click',()=>void replay());
+$('clearChat').addEventListener('click',()=>{if(busy)return;history=[];lastSpeech=null;lastText='';$('chat').replaceChildren();add('assistant',"Hi! I'm Lina. How can I help you?");buttons();status('Conversation cleared.');});
 $('custom').addEventListener('click',()=>void boot());$('reset').addEventListener('click',()=>location.reload());$('form').addEventListener('submit',e=>{e.preventDefault();void run();});$('sample').addEventListener('click',()=>void run(true));$('stop').addEventListener('click',()=>stop());
-window.addEventListener('pagehide',()=>{window.LinaExpressions?.dispose();stop(true);if(active){isPaused=true;videoProcessor.pause();}urls.forEach(URL.revokeObjectURL);ctx?.close().catch(()=>{});});buttons();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&busy)stop();});
+window.addEventListener('pagehide',()=>{lastSpeech=null;lastText='';window.LinaExpressions?.dispose();stop(true);if(active){isPaused=true;videoProcessor.pause();}urls.forEach(URL.revokeObjectURL);ctx?.close().catch(()=>{});});buttons();
 })();
