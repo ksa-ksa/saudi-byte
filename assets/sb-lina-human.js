@@ -12,7 +12,7 @@
   try{
    ctx.drawImage(photo,0,0,N,N);source=ctx.getImageData(0,0,N,N);frame=ctx.createImageData(N,N);
    fields=new Float32Array(N*N*10);
-   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let i=(y*N+x)*10,m=field(x,y,129,164,34,18),e1=field(x,y,94,122,19,10),e2=field(x,y,145,112,20,10),b1=field(x,y,94,111,20,11),b2=field(x,y,145,101,20,11),e=e1.g>e2.g?e1:e2;let jaw=Math.tanh(m.v/3.7)*m.g;fields[i]=jaw*m.si;fields[i+1]=-jaw*m.co;let corner=clamp(Math.abs(m.u)/22,0,1)*m.g;fields[i+2]=-Math.sign(m.u)*corner*1.2;fields[i+3]=corner*3.2;fields[i+4]=e.v*e.g*e.si;fields[i+5]=-e.v*e.g*e.co;fields[i+6]=e.g;fields[i+7]=b1.g+b2.g;fields[i+8]=m.g;fields[i+9]=e.g;}
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let i=(y*N+x)*10,m=field(x,y,129,164,34,18),e1=field(x,y,94,122,19,10),e2=field(x,y,145,112,20,10),b1=field(x,y,94,111,20,11),b2=field(x,y,145,101,20,11),e=e1.g>e2.g?e1:e2;let jaw=Math.tanh(m.v/3.7)*m.g;fields[i]=jaw*m.si;fields[i+1]=-jaw*m.co;let corner=clamp(Math.abs(m.u)/22,0,1)*m.g;fields[i+2]=-Math.sign(m.u)*corner*1.2;fields[i+3]=corner*3.2;fields[i+4]=-e.v*e.g*e.si;fields[i+5]=e.v*e.g*e.co;fields[i+6]=e.g;fields[i+7]=b1.g+b2.g;fields[i+8]=m.g;fields[i+9]=e.g;}
    canvas.hidden=false;host.classList.add('lina-motion-ready');sync();
   }catch(e){canvas.hidden=true;host.classList.remove('lina-motion-ready');toggle.disabled=true;label.textContent='Static portrait';}
  }
@@ -27,7 +27,7 @@
  function powerOff(){return toggle.checked||reduce.matches||body.dataset.oneMode==='lite'||document.hidden||!visible;}
  function idle(){return !body.dataset.speakingPersona&&!status.classList.contains('status-active')&&performance.now()-lastActivity>22000;}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;voice=0;host.style.removeProperty('--lina-tilt');host.style.removeProperty('--lina-shift');host.classList.remove('lina-motion-running');if(source)ctx.putImageData(source,0,0);active=false;}
- function sync(){const s=current();if(s!==lastState){lastState=s;lastActivity=performance.now();}expression=s;label.textContent=powerOff()?'Motion paused':names[s]||'Ready';host.dataset.expression=s;if(powerOff()||idle()||!source){if(active)stop();return;}if(!raf){active=true;host.classList.add('lina-motion-running');raf=requestAnimationFrame(draw);}}
+ function sync(){body.classList.toggle('lina-motion-disabled',powerOff());const s=current();if(s!==lastState){lastState=s;lastActivity=performance.now();}expression=s;label.textContent=powerOff()?'Motion paused':names[s]||'Ready';host.dataset.expression=s;if(powerOff()||idle()||!source){if(active)stop();return;}if(!raf){active=true;host.classList.add('lina-motion-running');raf=requestAnimationFrame(draw);}}
  function draw(t){raf=0;if(powerOff()||idle()){stop();return;}if(t-lastFrame<41){raf=requestAnimationFrame(draw);return;}lastFrame=t;
   const speaking=!!body.dataset.speakingPersona,raw=speaking?clamp(Number(body.style.getPropertyValue('--speech-level'))||0,0,1):0;
   voice+=(raw-voice)*(raw>voice?.55:.3);const laugh=expression==='laugh',sad=expression==='sad',happy=expression==='happy'||laugh,thinking=expression==='thinking',surprise=expression==='surprise';
