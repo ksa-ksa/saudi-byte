@@ -157,6 +157,8 @@ async function request(question=req.body.question){
  assert.ok(found.some(x=>/December 18, 2026/.test(x.detail)));
  assert.ok(found.some(x=>/not an official announcement/.test(x.detail)));
  assert.equal(sandbox.knowledgeSearchTerms(lookup.query),'Avengers: Doomsday');
+ const dated=sandbox.currentLookupIntent('tell me about doomsday film 2026',[],Date.UTC(2026,11,1));
+ assert.equal(sandbox.knowledgeSearchTerms(dated.query),'Avengers: Doomsday');
  assert.equal(sandbox.explicitFilmChoices(sandbox.currentLookupIntent('tell me about doomsday film',[],Date.UTC(2026,11,1))).length,2);
  assert.equal(sandbox.filmCatalogTitle(sandbox.currentLookupIntent('tell me about inception film',[],Date.UTC(2026,11,1))),'inception');
  assert.equal(sandbox.browserSearchSources({executed_tools:[{search_results:{results:[{url:'https://example.com/article',title:'Example'}]}}]}).length,1);
@@ -171,6 +173,9 @@ async function request(question=req.body.question){
  assert.equal(unavailable.body.provider,'live_unavailable');
  const offlineOfficial=await sandbox.officialFilmReference('Avengers Doomsday');
  assert.ok((await sandbox.officialFilmReference('doomsday 2026 film marval')).length);assert.equal(offlineOfficial[0].referenceCheckedAt,'2026-12-01');
+ assert.match(offlineOfficial[0].detail,/Doctor Doom/);
+ assert.match(offlineOfficial[0].detail,/Michael Waldron/);
+ const corrected=await request('tell me about doomsday film 2026');assert.equal(corrected.code,200);assert.equal(corrected.body.provider,'dated_reference');assert.match(corrected.body.answer,/December 18, 2026/);assert.match(corrected.body.answer,/Doctor Doom/);
  let calls=0;
  sandbox.fetch=async(input)=>{calls++;const u=new URL(input);if(u.hostname==='en.wikipedia.org')return {ok:true,json:async()=>({query:{pages:[{ns:0,title:'France president',extract:'A public reference about the president of France and its institutions.',fullurl:'https://en.wikipedia.org/wiki/President_of_France'}]}})};return {ok:true,text:async()=>''};};
  const query=sandbox.knowledgeIntent('Who is the current president of France?',[],Date.UTC(2026,11,1));
