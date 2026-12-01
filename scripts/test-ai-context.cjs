@@ -160,7 +160,8 @@ async function request(question=req.body.question){
  sandbox.fetch=async()=>{throw Error('network unavailable');};
  const unavailable=await request('i need info about a different upcoming film in 2026');
  assert.equal(unavailable.body.provider,'live_unavailable');
- const offlineOfficial=await sandbox.officialFilmReference('Avengers Doomsday');assert.equal(offlineOfficial[0].referenceCheckedAt,'2026-12-01');
+ const offlineOfficial=await sandbox.officialFilmReference('Avengers Doomsday');
+ assert.ok((await sandbox.officialFilmReference('doomsday 2026 film marval')).length);assert.equal(offlineOfficial[0].referenceCheckedAt,'2026-12-01');
  let calls=0;
  sandbox.fetch=async(input)=>{calls++;const u=new URL(input);if(u.hostname==='en.wikipedia.org')return {ok:true,json:async()=>({query:{pages:[{ns:0,title:'France president',extract:'A public reference about the president of France and its institutions.',fullurl:'https://en.wikipedia.org/wiki/President_of_France'}]}})};return {ok:true,text:async()=>''};};
  const query=sandbox.knowledgeIntent('Who is the current president of France?',[],Date.UTC(2026,11,1));

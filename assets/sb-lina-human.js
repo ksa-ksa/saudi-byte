@@ -12,7 +12,7 @@
   try{
    ctx.drawImage(photo,0,0,N,N);source=ctx.getImageData(0,0,N,N);frame=ctx.createImageData(N,N);
    fields=new Float32Array(N*N*10);
-   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let i=(y*N+x)*10,m=field(x,y,141,136,25,12,-.53),e1=field(x,y,91,102,12,7,-.53),e2=field(x,y,141,73,12,7,-.53),b1=field(x,y,86,92,13,7,-.53),b2=field(x,y,134,63,13,7,-.53),e=e1.g>e2.g?e1:e2;let seam=136-.60*(x-141)-.003*(x-141)**2,vertical=y-seam,jaw=Math.tanh(vertical/3.5)*m.g;fields[i]=jaw*m.si*.2;fields[i+1]=-jaw*m.co*(vertical>0?.8:.3);let corner=clamp(Math.abs(m.u)/22,0,1)*m.g;fields[i+2]=-Math.sign(m.u)*corner*1.2;fields[i+3]=corner*3.2;fields[i+4]=-e.v*e.g*e.si;fields[i+5]=e.v*e.g*e.co;fields[i+6]=e.g;fields[i+7]=b1.g+b2.g;fields[i+8]=m.g;fields[i+9]=e.g;}
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let i=(y*N+x)*10,m=field(x,y,128,174,27,12,0),e1=field(x,y,94,100,15,8,0),e2=field(x,y,161,100,15,8,0),b1=field(x,y,93,85,16,8,0),b2=field(x,y,161,85,16,8,0),e=e1.g>e2.g?e1:e2;let seam=173-.004*(x-128)**2,vertical=y-seam,jaw=Math.tanh(vertical/3.5)*m.g;fields[i]=jaw*m.si*.2;fields[i+1]=-jaw*m.co*(vertical>0?.8:.3);let corner=clamp(Math.abs(m.u)/22,0,1)*m.g;fields[i+2]=-Math.sign(m.u)*corner*1.2;fields[i+3]=corner*3.2;fields[i+4]=-e.v*e.g*e.si;fields[i+5]=e.v*e.g*e.co;fields[i+6]=e.g;fields[i+7]=b1.g+b2.g;fields[i+8]=m.g;fields[i+9]=e.g;}
    canvas.hidden=false;host.classList.add('lina-motion-ready');sync();
   }catch(e){canvas.hidden=true;host.classList.remove('lina-motion-ready');toggle.disabled=true;label.textContent='Static portrait';}
  }
@@ -31,7 +31,7 @@
  function draw(t){raf=0;if(powerOff()||idle()){stop();return;}if(t-lastFrame<33){raf=requestAnimationFrame(draw);return;}lastFrame=t;
   const speaking=!!body.dataset.speakingPersona,raw=speaking?clamp(Number(body.style.getPropertyValue('--speech-level'))||0,0,1):0;
   voice=speaking?voice+(raw-voice)*(raw>voice?.85:.62):0;host.style.setProperty('--lina-mouth-open',voice.toFixed(3));const laugh=expression==='laugh',sad=expression==='sad',happy=expression==='happy'||laugh,thinking=expression==='thinking',surprise=expression==='surprise';
-  smile+=((happy?1:sad?-.65:0)-smile)*.13;pose+=((sad?-.7:thinking?.6:0)-pose)*.08;
+  smile+=((happy?1:sad?-.45:.14)-smile)*.13;pose+=((sad?-.7:thinking?.6:0)-pose)*.08;
   if(t>=blinkAt&&!blinkStart){blinkStart=t;blinkAt=t+3000+Math.random()*4200;}
   let blink=blinkStart?Math.sin(Math.PI*clamp((t-blinkStart)/180,0,1)):0;if(blinkStart&&t-blinkStart>=180)blinkStart=0;
   const shape=clamp(Number(body.style.getPropertyValue('--speech-shape'))||.25,0,1),jaw=voice*2.1+(laugh&&speaking?voice*.3:0),gazeX=Math.sin(t/1900)*.8+(thinking?1.2:0),gazeY=Math.sin(t/2500)*.45+(sad?.6:0),brow=surprise?-1.8:sad?1.3:0;

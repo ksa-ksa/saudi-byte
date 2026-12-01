@@ -352,7 +352,7 @@ async function wikiRestLookup(q,relevant){
 }
 async function officialFilmReference(q){
  // Fixed official-domain reference; never fetch arbitrary user-supplied URLs.
- if(!/\bdoomsday\b/i.test(q)||!/\b(?:marvel|avengers)\b/i.test(q))return [];
+ if(!/\bdoomsday\b/i.test(q)||!/\b(?:marvel|marval|avengers)\b/i.test(q))return [];
  const url='https://movies.disney.com/avengers-doomsday';
  try{
   const r=await fetchSearchSource(url),html=(await r.text()).slice(0,2000000);
@@ -365,7 +365,7 @@ async function officialFilmReference(q){
 
 async function currentLookup(intent,lang){
  const q=intent.query,ar=lang==='ar';
- const short=knowledgeSearchTerms(q);
+ const short=knowledgeSearchTerms(q.replace(/\bmarval\b/gi,'marvel'));
  const terms=(q.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(x=>x.length>=3&&!/^(?:20\d\d|film|films|movie|movies|marvel|cinema|series|anime|latest|current|upcoming|newest|release|date|released|rating|rated|recommend|mainstream|the|and|five|for|from|this|year|game|games|software|apps|فيلم|افلام|عن|احدث|جديد|موعد)$/.test(x));
  const relevant=s=>terms.length?terms.some(x=>String(s).toLowerCase().includes(x)):true;
  const wiki=new URL('https://en.wikipedia.org/w/api.php');
@@ -375,7 +375,7 @@ async function currentLookup(intent,lang){
  news.search=new URLSearchParams({q:q+' when:90d',hl:ar?'ar':'en-US',gl:ar?'SA':'US',ceid:ar?'SA:ar':'US:en'});
  const newsTask=fetchSearchSource(news).then(r=>r.text()).then(xml=>readNewsFeed(xml,['news.google.com'],relevant,intent.strict===false?30:90)).catch(e=>{console.warn('SB_KNOWLEDGE news unavailable',e.name);return [];});
  const restTask=wikiTask.then(rows=>rows.length?[]:wikiRestLookup(short,relevant));
- const officialTask=officialFilmReference(q);
+ const officialTask=officialFilmReference(short);
  const research=/\b(?:research|study|studies|science|journal|scientific|discovery)\b|دراسة|ابحاث|علوم|اكتشاف/iu.test(q);
  const scienceTask=research?(()=>{const u=new URL('https://api.crossref.org/works');u.search=new URLSearchParams({query:q,rows:'4',select:'title,DOI,published,container-title'});return fetchSearchSource(u).then(r=>r.json()).then(d=>(d.message?.items||[]).flatMap(x=>{const title=x.title?.[0],doi=x.DOI;if(typeof title!=='string'||typeof doi!=='string'||!/^10\.\d{4,9}\/[^\s?#]+$/.test(doi)||!relevant(title))return [];return [{title:title.slice(0,180),url:'https://doi.org/'+doi.split('/').map(encodeURIComponent).join('/'),detail:'Crossref bibliographic metadata (not full study findings): '+String(x['container-title']?.[0]||'').slice(0,120)+'; published '+(x.published?.['date-parts']?.[0]||[]).join('-')}];})).catch(()=>[]);})():Promise.resolve([]);
  const [wikiRows,newsRows,scienceRows,restRows,officialRows]=await Promise.all([wikiTask,newsTask,scienceTask,restTask,officialTask]);
