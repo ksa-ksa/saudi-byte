@@ -23,11 +23,15 @@ cloudWav.writeUInt32LE(24000,24);cloudWav.writeUInt32LE(48000,28);cloudWav.write
 cloudWav.writeUInt16LE(16,34);cloudWav.write('data',36);cloudWav.writeUInt32LE(cloudWav.length-44,40);
 for(let i=44;i<cloudWav.length;i+=2)cloudWav.writeInt16LE(Math.round(7500*Math.sin(i/35)),i);
 const cloudRequests=[];
-let holdCloud,lastCloud;
+let holdCloud,lastCloud,failPieceOnce=false,failedPiece=null;
+const completedCloud=[];
 await ui.route('**/api/sb-ai-voice',async route=>{
   cloudRequests.push(route.request().postDataJSON());
-  if(holdCloud){const wait=holdCloud;holdCloud=null;await wait;}
+  const piece=route.request().postDataJSON().text;
+  if(holdCloud)await holdCloud;
+  if(failPieceOnce){failPieceOnce=false;failedPiece=piece;await route.fulfill({status:502,contentType:'application/json',body:JSON.stringify({error:'provider_unavailable'})});return;}
   await route.fulfill({contentType:'audio/wav',headers:{'X-SB-Voice-Provider':'test'},body:cloudWav});
+  completedCloud.push(piece);
   lastCloud=Date.now();
 });
 ui.on('pageerror',e=>console.log('VOICE_UI_ERROR',e.message));
@@ -81,24 +85,32 @@ await poll(()=>ui.evaluate(()=>document.querySelector('#chat')?.textContent.incl
 const displayed=await ui.evaluate(()=>performance.now());await poll(()=>ui.evaluate(()=>window.__voicePlay.length>0),150000);report.uiAutoPlayMs=Math.max(0,Math.round(await ui.evaluate(()=>window.__voicePlay[0])-displayed));report.uiAutoPlayed=true;if(!await ui.evaluate(()=>!!document.querySelector('.message.assistant .reply-player button')&&!!document.querySelector('.message.assistant .reply-bars i')))throw Error('Missing reply audio player');report.replyPlayerTested=true;if(capturedNickname!=='Sky')throw Error('Nickname not forwarded');report.nicknameTested=true;report.uiIsolated=await ui.evaluate(()=>crossOriginIsolated);
 await ui.locator('#stop').click();if(!await ui.evaluate(()=>document.getElementById('voice-choice').value==='kokoro:af_heart'&&document.getElementById('voice-choice').options.length===1&&document.getElementById('lina-name').textContent==='Lina'&&document.querySelectorAll('.one-persona').length===1))throw Error('Lina-only profile or heading mismatch');report.englishOnly=await ui.evaluate(()=>document.documentElement.lang==='en'&&document.getElementById('language').value==='en'&&!document.getElementById('heart-gpu')&&!document.getElementById('nabra-trial'));if(!report.englishOnly)throw Error('English-only UI expected');
 // A long reply can be synthesized in parallel but must play on one audio element.
-uiReply='Keep the cooling vents clear and monitor temperature during games. '.repeat(22).trim();
-
+uiReply=Array.from({length:24},(_,i)=>'Tip '+(i+1)+': Keep the cooling vents clear and monitor temperature during games.').join(' ');
 await ui.evaluate(()=>{window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;});
 cloudRequests.length=0;
+completedCloud.length=0;
+failedPiece=null;
+failPieceOnce=true;
 let releaseCloud;
 holdCloud=new Promise(resolve=>{releaseCloud=resolve;});
 await ui.locator('#question').fill('Give me a useful tip');
 await ui.locator('#send').click();
 try{
- await poll(()=>Promise.resolve(cloudRequests.length===2),10000);
- if(cloudRequests.map(x=>x.text).join(' ')!==uiReply||cloudRequests.some(x=>x.voice!=='Aoede'||x.engine!=='kokoro'))throw Error('Cloud speech did not request the complete reply with one persona');
+ await poll(()=>Promise.resolve(cloudRequests.length>=2),10000);
+ if(cloudRequests.length!==2)throw Error('Voice queue exceeded the two-request concurrency limit');
  if(await ui.evaluate(()=>window.__voicePlay.length))throw Error('Playback began before all audio was prepared');
-}finally{releaseCloud();}
-await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='lina'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025),15000);
-await poll(()=>ui.evaluate(()=>window.__voiceEnds===1&&!document.getElementById('status').classList.contains('status-active')),15000);
+}finally{holdCloud=null;releaseCloud();}
+await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='lina'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025),20000);
+await poll(()=>ui.evaluate(()=>window.__voiceEnds===1&&!document.getElementById('status').classList.contains('status-active')),20000);
 const playback=await ui.evaluate(()=>window.__voiceDurations);
-if(!lastCloud||playback.length!==1||Math.abs(playback[0]-2)>.05)throw Error('Cloud reply did not play as one complete track');
+const ordered=completedCloud.slice().sort((a,b)=>uiReply.indexOf(a)-uiReply.indexOf(b));
+if(ordered.length<3||ordered.join(' ')!==uiReply||new Set(ordered).size!==ordered.length)throw Error('Missing, repeated or incomplete reply chunks');
+if(cloudRequests.some(x=>x.voice!=='Aoede'||x.engine!=='kokoro'||x.text.length>650))throw Error('Voice persona or chunk size changed');
+if(!failedPiece||cloudRequests.filter(x=>x.text===failedPiece).length!==2||cloudRequests.length!==ordered.length+1)throw Error('Expected exactly one retry of the failed chunk');
+if(!lastCloud||playback.length!==1||Math.abs(playback[0]-ordered.length)>.05)throw Error('Cloud reply did not play as one complete track');
 report.wholeCloudReplyTested=true;
+report.voiceChunkRetryTested=true;
+report.voiceChunks=ordered.length;
 report.wholeCloudReplySeconds=playback[0];
 
 await ui.locator('#stop').click();
