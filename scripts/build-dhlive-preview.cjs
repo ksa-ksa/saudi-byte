@@ -1,0 +1,35 @@
+'use strict';
+const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..'),dest=path.join(root,'public/assets/dhlive-preview');
+const rev='4467e97cd97194c2c54762043cf121c6d313db12';
+const files={
+ 'js/pako.min.js':'05a54a215321c86bb86d33a2a83de4bacefffa6b',
+ 'js/DHLiveMini.js':'8c824a3d0187aec4b4480b3c97fc1d0d1d01d8ce',
+ 'js/MiniLive2.js':'28cddecbf9eb14f709e73da88ae3e566288ef68b',
+ 'js/MiniMateLoader.js':'4a34e4a176ac58a364279cad8bedaf80928daf34',
+ 'DHLiveMini.wasm':'745fb2f4a85f5c398e1d0d40eea35103349c86b6',
+ 'assets/01.mp4':'2a458ad01ffbf255e11022369c54075ecf748634',
+ 'assets/combined_data.json.gz':'26efd6037aca59eb01d8c03d8bbca5662f37b5f7',
+ 'common/bs_texture_halfFace.png':'f28a247372d66d4ffc6e7e48aadd7c469d4665f7'
+};
+(async()=>{
+ for(const [file,sha] of Object.entries(files)){
+  const target=path.join(dest,file);await fs.mkdir(path.dirname(target),{recursive:true});
+  execFileSync('curl',['-fLsS','--retry','2','--connect-timeout','15','--max-time','120','--max-filesize','40000000','https://raw.githubusercontent.com/kleinlee/DH_live/'+rev+'/web_demo/static/'+file,'-o',target],{stdio:'inherit'});
+  const bytes=await fs.readFile(target);const digest=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+  if(digest!==sha)throw Error('DH upstream hash mismatch: '+file);
+  if(file==='DHLiveMini.wasm'&&!WebAssembly.validate(bytes))throw Error('Invalid WASM');
+  console.log('SB_DH_ASSET',file,bytes.length);
+ }
+ const loader=path.join(dest,'js/MiniMateLoader.js');
+ let source=await fs.readFile(loader,'utf8');
+ const anchor=/document\.addEventListener\('DOMContentLoaded', function \(\) \{\s*init\(\);\s*\}\);/;
+ if(!anchor.test(source))throw Error('Unexpected loader entry');
+ await fs.writeFile(loader,source.replace(anchor,'// Saudi Byte: initialize only after explicit user interaction.'));
+ const renderer=path.join(dest,'js/MiniLive2.js');
+ source=await fs.readFile(renderer,'utf8');
+ // Do not remove the provider watermark or modify the authorization checks.
+ await fs.writeFile(renderer,source);
+ await fs.writeFile(path.join(dest,'UPSTREAM.txt'),'DH_live by kleinlee. Source: https://github.com/kleinlee/DH_live/tree/'+rev+'\nREADME states MIT; upstream avatar authorization may apply for commercial use. Evaluation only, preserve branding.\n');
+ console.log('SB_DH_ENGINE_READY',rev);
+})().catch(e=>{console.error(e);process.exitCode=1;});
