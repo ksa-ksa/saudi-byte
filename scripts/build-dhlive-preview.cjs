@@ -8,8 +8,6 @@ const files={
  'js/MiniLive2.js':'28cddecbf9eb14f709e73da88ae3e566288ef68b',
  'js/MiniMateLoader.js':'4a34e4a176ac58a364279cad8bedaf80928daf34',
  'DHLiveMini.wasm':'745fb2f4a85f5c398e1d0d40eea35103349c86b6',
- 'assets/01.mp4':'2a458ad01ffbf255e11022369c54075ecf748634',
- 'assets/combined_data.json.gz':'26efd6037aca59eb01d8c03d8bbca5662f37b5f7',
  'common/bs_texture_halfFace.png':'f28a247372d66d4ffc6e7e48aadd7c469d4665f7'
 };
 (async()=>{
@@ -21,6 +19,12 @@ const files={
   if(file==='DHLiveMini.wasm'&&!WebAssembly.validate(bytes))throw Error('Invalid WASM');
   console.log('SB_DH_ASSET',file,bytes.length);
  }
+ const engine=path.join(dest,'js/DHLiveMini.js');
+ let glue=await fs.readFile(engine,'utf8');
+ const anchorLine=glue.split('\n').filter(line=>line.includes('return new Function("body"'));
+ if(anchorLine.length!==1)throw Error('Unexpected DH_live function wrapper');
+ glue=glue.replace(anchorLine[0],'            var fn = function() { return body.apply(this, arguments); }; Object.defineProperty(fn, "name", {value:name, configurable:true}); return fn;');
+ await fs.writeFile(engine,glue);
  const loader=path.join(dest,'js/MiniMateLoader.js');
  let source=await fs.readFile(loader,'utf8');
  const anchor=/document\.addEventListener\('DOMContentLoaded', function \(\) \{\s*init\(\);\s*\}\);/;
@@ -29,6 +33,7 @@ const files={
  const renderer=path.join(dest,'js/MiniLive2.js');
  source=await fs.readFile(renderer,'utf8');
  // Do not remove the provider watermark or modify the authorization checks.
+ source=source.replace('alert("DH_live前端版本不对，请检查")','throw Error("DH_live model version rejected")');
  await fs.writeFile(renderer,source);
  await fs.writeFile(path.join(dest,'UPSTREAM.txt'),'DH_live by kleinlee. Source: https://github.com/kleinlee/DH_live/tree/'+rev+'\nREADME states MIT; upstream avatar authorization may apply for commercial use. Evaluation only, preserve branding.\n');
  console.log('SB_DH_ENGINE_READY',rev);
