@@ -106,6 +106,8 @@ async function request(question=req.body.question){
  assert.match(sentInstruction,/confident, direct, mature and nonjudgmental about sexual health/);
  assert.match(sentInstruction,/STI prevention and testing/);
  assert.match(sentInstruction,/age-appropriate information/);
+ assert.ok(sentInstruction.includes("Discuss sexual health, consent, relationships, and adult media in a factual, respectful, non-graphic way. Discuss only adults."));
+ assert.match(sentInstruction,/Do not provide explicit descriptions or links to pornography/);
  assert.match(sentInstruction,/Do not generate erotic roleplay/);
  assert.match(sentInstruction,/Never solicit intimate identifying information/);
  const resources=sandbox.sexualEducationResources('Show photos of condoms','en');
