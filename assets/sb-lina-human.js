@@ -5,6 +5,7 @@
  const N=256,ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true}),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  if(!ctx){toggle.disabled=true;return;}
  const mobile=matchMedia('(max-width:1024px)');const lowPower=(navigator.hardwareConcurrency||8)<=4;
+ let gifReady=false;const idleGif=new Image();
  let source,frame,fields,raf=0,visible=true,lastActivity=performance.now(),lastFrame=0,blinkAt=performance.now()+3400,blinkStart=0,voice=0,mouthShape=0,smile=0,pose=0,expression='neutral',reply='',request='',lastState='',active=false;
  const names={neutral:'Ready',happy:'Smiling',laugh:'Laughing',sad:'Compassionate',thinking:'Thinking',surprise:'Surprised',listening:'Listening'};
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),sq=x=>x*x;
@@ -27,8 +28,8 @@
  }
  function powerOff(){return toggle.checked||reduce.matches||body.dataset.oneMode==='lite'||document.hidden||!visible;}
  function idle(){return !body.dataset.speakingPersona&&!status.classList.contains('status-active')&&performance.now()-lastActivity>22000;}
- function stop(){if(raf)cancelAnimationFrame(raf);raf=0;voice=0;host.style.removeProperty('--lina-tilt');host.style.removeProperty('--lina-shift');host.classList.remove('lina-motion-running');mouthShape=0;if(source)ctx.putImageData(source,0,0);active=false;}
- function sync(){body.classList.toggle('lina-motion-disabled',powerOff());const s=current();if(s!==lastState){lastState=s;lastActivity=performance.now();}expression=s;label.textContent=powerOff()?'Motion paused':names[s]||'Ready';host.dataset.expression=s;if(powerOff()||!source){if(active)stop();return;}if(!raf){active=true;host.classList.add('lina-motion-running');raf=requestAnimationFrame(draw);}}
+ function stop(){host.classList.remove('lina-gif-idle');if(raf)cancelAnimationFrame(raf);raf=0;voice=0;host.style.removeProperty('--lina-tilt');host.style.removeProperty('--lina-shift');host.classList.remove('lina-motion-running');mouthShape=0;if(source)ctx.putImageData(source,0,0);active=false;}
+ function sync(){body.classList.toggle('lina-motion-disabled',powerOff());const s=current();if(s!==lastState){lastState=s;lastActivity=performance.now();}expression=s;label.textContent=powerOff()?'Motion paused':names[s]||'Ready';host.dataset.expression=s;if(powerOff()||!source){if(active)stop();return;}const useGif=gifReady&&!body.dataset.speakingPersona&&['neutral','listening','happy'].includes(s)&&!status.classList.contains('status-active');if(useGif){if(raf)cancelAnimationFrame(raf);raf=0;active=true;voice=0;mouthShape=0;host.classList.add('lina-motion-running','lina-gif-idle');return;}if(host.classList.contains('lina-gif-idle')){host.classList.remove('lina-gif-idle');ctx.putImageData(source,0,0);}if(!raf){active=true;host.classList.add('lina-motion-running');raf=requestAnimationFrame(draw);}}
  function draw(t){raf=0;if(powerOff()){stop();return;}const quiet=idle()&&!blinkStart&&t<blinkAt;const cadence=quiet?(mobile.matches||lowPower?200:125):(mobile.matches||lowPower?55:33);if(t-lastFrame<cadence){raf=requestAnimationFrame(draw);return;}lastFrame=t;
   const speaking=!!body.dataset.speakingPersona,raw=speaking?clamp(Number(body.style.getPropertyValue('--speech-level'))||0,0,1):0;
   voice+=(raw-voice)*(raw>voice?.55:.3);const shape=speaking?clamp(Number(body.style.getPropertyValue('--speech-shape'))||0,0,1):0;mouthShape+=(shape-mouthShape)*.3;const laugh=expression==='laugh',sad=expression==='sad',happy=expression==='happy'||laugh,thinking=expression==='thinking',surprise=expression==='surprise';
@@ -55,5 +56,6 @@
  document.addEventListener('visibilitychange',wake);window.addEventListener('pagehide',stop);window.addEventListener('pageshow',wake);reduce.addEventListener?.('change',wake);
  if('IntersectionObserver'in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake();},{threshold:.05}).observe(host);
  host.addEventListener('pointerdown',wake);
+ idleGif.onload=()=>{gifReady=true;sync();};idleGif.onerror=()=>{gifReady=false;sync();};idleGif.src='/assets/lina-idle-v1.gif';
  if(photo.complete&&photo.naturalWidth)setup();else photo.addEventListener('load',setup,{once:true});
 })();
