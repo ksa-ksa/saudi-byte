@@ -72,9 +72,7 @@ function loop(now){
  energy=smooth(energy,rms,1-Math.exp(-dt*10));
  if(now>=gazeAt){targetLook=(Math.random()-.5)*(thinking?1.6:speaking?.65:1.05);gazeAt=now+1900+Math.random()*3000;}
  look=smooth(look,targetLook,1-Math.exp(-dt*3.6));
- if(!blinkAt)blinkAt=now+1200;const age=now-blinkAt;let blink=0;
- if(age>=0&&age<220)blink=age<85?Math.sin(age/85*Math.PI/2):Math.cos((age-85)/135*Math.PI/2);
- if(age>=220)blinkAt=now+2300+Math.random()*3000;
+ const blink=0; // Disable artificial blinking; preserve all other expressions.
  const selected=$('emotion').value,kind=selected==='auto'?mood():selected,[b,c,e,a,n]=profiles[kind]||profiles.neutral;
  if(rms<.07){if(!quietSince)quietSince=now;if(now-quietSince>180)wasVoiced=false;}else if(rms>.20){if(!wasVoiced&&speaking&&now-lastNod>3000&&!reduce){nodAt=now;lastNod=now;}wasVoiced=true;quietSince=0;}
  if(now>=poseAt){targetPose=[(Math.random()-.5)*.6,(Math.random()-.5)*.45,(Math.random()-.5)*.27];poseAt=now+3000+Math.random()*3500;}for(let i=0;i<3;i++)pose[i]=smooth(pose[i],targetPose[i],1-Math.exp(-dt*1.1));
