@@ -35,7 +35,7 @@ async function boot(){
   if(!videoProcessor.video||!videoProcessor.video.videoWidth||dataSets.length!==model.frame_num*2)throw Error('Video and landmark data mismatch');
   $('portrait').hidden=true;$('canvas_video').hidden=false;active=true;
   window.LinaExpressions?.attach(canvas_video,model);
-  $('mode').textContent='LINA · REAL FACE V2';
+  $('mode').textContent='LINA · REAL FACE V3';
   status('Engine initialized. Try the expression menu and test HEART speech.');
  }catch(e){status('Engine error: '+String(e.message||e).slice(0,240)+'. Reload the page before retrying.');$('mode').textContent='ENGINE NOT READY';}
  finally{starting=false;buttons();}
@@ -45,7 +45,7 @@ function feed(wav){const ptr=Module._malloc(wav.byteLength);if(!ptr)throw Error(
 function stop(quiet=false){window.LinaExpressions?.stop();epoch++;abort?.abort();abort=null;if(source){source.onended=null;try{source.stop();}catch{}source=null;}if(active&&ctx){try{feed(wav16(ctx.createBuffer(1,1600,16000)));}catch{}}busy=false;buttons();if(!quiet)status('Stopped.');}
 async function speak(text,gen,signal){
  const words=text.replace(/https?:\/\/\S+/g,'').replace(/[*#_]/g,'').trim();if(!words||words.length>900)throw Error('Please request a short English answer (up to 900 characters).');
- status('Generating HEART audio…');
+ window.LinaExpressions?.setThinking();status('Generating HEART audio…');
  const r=await fetch('/api/sb-ai-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:words,voice:'Kore',dialect:'en-US',engine:'kokoro',consent:true}),signal});
  if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'HEART unavailable');
  if(r.headers.get('X-SB-Voice-Provider')!=='kokoro')throw Error('Unexpected voice provider');
@@ -55,7 +55,7 @@ async function speak(text,gen,signal){
  const node=ctx.createBufferSource();node.buffer=decoded;node.connect(ctx.destination);source=node;node.onended=()=>{if(source===node){window.LinaExpressions?.stop();source=null;busy=false;buttons();status('Ready.');}};
  feed(wav16(pcm));try{window.LinaExpressions?.speak(words,node,ctx);}catch{}node.start();status('Speaking with HEART · facial animation');
 }
-async function run(sample=false){if(!active||busy)return;if(!$('consent').checked){status('Accept AI and speech consent first.');return;}const q=$('question').value.trim();if(!sample&&!q)return;stop(true);const gen=epoch;abort=new AbortController();busy=true;buttons();try{await ctx.resume();let answer;if(sample){answer="Hi there! I'm Lina, your AI assistant at Saudi Byte. I'm so happy to meet you.";}else{add('user',q);$('question').value='';status('Thinking…');const r=await fetch('/api/sb-ai-beta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q+'\nReply in English in at most three short sentences.',englishOnly:true,history:history.slice(-12),lang:'en',web:false,voice:true,voiceEngine:'heart'}),signal:abort.signal});const d=await r.json();if(!r.ok)throw Error(d.error||'AI unavailable');if(typeof d.answer!=='string')throw Error('Invalid reply');answer=d.answer;if(gen!==epoch)return;history.push({role:'user',text:q},{role:'assistant',text:answer});history=history.slice(-12);}if(gen!==epoch)return;add('assistant',answer);await speak(answer,gen,abort.signal);}catch(e){if(gen===epoch){busy=false;buttons();status('Preview error: '+String(e.message||e).slice(0,200));}}}
+async function run(sample=false){if(!active||busy)return;if(!$('consent').checked){status('Accept AI and speech consent first.');return;}const q=$('question').value.trim();if(!sample&&!q)return;stop(true);const gen=epoch;abort=new AbortController();busy=true;buttons();try{await ctx.resume();let answer;if(sample){answer="Hi there! I'm Lina, your AI assistant at Saudi Byte. I'm so happy to meet you.";}else{add('user',q);$('question').value='';status('Thinking…');window.LinaExpressions?.setThinking();const r=await fetch('/api/sb-ai-beta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q+'\nReply in English in at most three short sentences.',englishOnly:true,history:history.slice(-12),lang:'en',web:false,voice:true,voiceEngine:'heart'}),signal:abort.signal});const d=await r.json();if(!r.ok)throw Error(d.error||'AI unavailable');if(typeof d.answer!=='string')throw Error('Invalid reply');answer=d.answer;if(gen!==epoch)return;history.push({role:'user',text:q},{role:'assistant',text:answer});history=history.slice(-12);}if(gen!==epoch)return;add('assistant',answer);await speak(answer,gen,abort.signal);}catch(e){if(gen===epoch){window.LinaExpressions?.stop();busy=false;buttons();status('Preview error: '+String(e.message||e).slice(0,200));}}}
 $('custom').addEventListener('click',()=>void boot());$('reset').addEventListener('click',()=>location.reload());$('form').addEventListener('submit',e=>{e.preventDefault();void run();});$('sample').addEventListener('click',()=>void run(true));$('stop').addEventListener('click',()=>stop());
 window.addEventListener('pagehide',()=>{window.LinaExpressions?.dispose();stop(true);if(active){isPaused=true;videoProcessor.pause();}urls.forEach(URL.revokeObjectURL);ctx?.close().catch(()=>{});});buttons();
 })();
