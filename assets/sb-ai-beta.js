@@ -45,7 +45,7 @@ for (const option of document.querySelectorAll('[data-lina-language]')) {
 }
 linaDesktop.addEventListener('change', syncDesktopLanguage);
 const t=()=>({...translations[lang()],...extra[lang()]});
-const R=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
+const canRecord=()=>!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
 let activePortrait=null;
 function status(s,active=false){if(/^Preparing (?:voice|your voice|complete voice)/i.test(s)&&cloudAudio&&!cloudAudio.paused&&!cloudAudio.ended)s='Speaking…';const el=$('status');const playing = active && /speaking|يتحدث|تتحدث/i.test(s);
 if (playing && lang() === 'ar') {
@@ -206,7 +206,123 @@ async function playCloudReply(text,onDone,reply){
 }
 
 function retryRecognition(){if(!continuous||!$('cloud').checked||(! $('background-voice').checked&&document.hidden)){stop();return;}if(micRetries>=3){stop(lang()==='ar'?'توقف الاستماع مؤقتًا. اضغط الميكروفون لاستئنافه.':'Listening paused. Press the microphone to resume.');return;}micRetries++;status(lang()==='ar'?'إعادة محاولة الاستماع…':'Reconnecting microphone…',true);clearTimeout(micRetryTimer);const gen=epoch;micRetryTimer=setTimeout(()=>{micRetryTimer=null;if(gen===epoch&&continuous&&$('cloud').checked)startRecognition(true);},Math.min(5000,1000*micRetries));}
-function startRecognition(auto=false){if(!R()){stop(t().unsupported);return;}if(recognition||controller||speaking)return;const r=new (R())();recognition=r;let transcript='',failed=false;r.lang=currentLocale();r.interimResults=false;r.continuous=false;r.maxAlternatives=1;r.onstart=()=>{if(recognition===r)status(t().listening,true);};r.onresult=e=>{if(recognition!==r)return;transcript=Array.from(e.results).filter(v=>v.isFinal).map(v=>v[0].transcript).join(' ').trim().slice(0,1500);};r.onerror=e=>{if(recognition!==r)return;failed=true;if(auto&&continuous&&e.error==='no-speech'){return;}stop(t().micerror);};r.onend=()=>{if(recognition!==r)return;recognition=null;if(failed||!transcript){if(auto&&continuous)retryRecognition();else status('');return;}micRetries=0;$('question').value=transcript;if(auto&&continuous&&$('cloud').checked)void submit();else{status('');$('question').focus();}};try{r.start();}catch{stop(t().micerror);}}
+async function startRecognition(auto=false){
+  if(!$('cloud').checked){status(t().consent);return;}
+  if(!canRecord()){stop(t().unsupported);return;}
+  if(recognition||controller||speaking)return;
+
+  const abort=new AbortController();
+  let stream,recorder,context,silenceTimer,recordingTimer;
+  let cancelled=false,heardSpeech=false;
+  const chunks=[];
+  const capture={
+    stop(){if(recorder?.state==='recording')recorder.stop();},
+    abort(){
+      cancelled=true;
+      abort.abort();
+      capture.stop();
+      cleanUp();
+    },
+  };
+  recognition=capture;
+  function cleanUp(){
+    clearInterval(silenceTimer);
+    clearTimeout(recordingTimer);
+    stream?.getTracks().forEach(track=>track.stop());
+    if(context&&context.state!=='closed')void context.close().catch(()=>{});
+    if(!recognition||recognition===capture)$('mic').setAttribute('aria-pressed','false');
+  }
+  function noSpeech(){
+    recognition=null;
+    if(auto&&continuous)retryRecognition();
+    else status(voiceText('ما سمعت كلام واضح. جرّب مرة ثانية.','No clear speech detected. Try again.'));
+  }
+
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    if(cancelled||recognition!==capture){stream.getTracks().forEach(track=>track.stop());return;}
+    const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(mime=>MediaRecorder.isTypeSupported(mime));
+    recorder=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),audioBitsPerSecond:48000});
+    recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
+    recorder.onerror=()=>{
+      if(recognition===capture)stop(voiceText('تعذّر تسجيل الصوت. جرّب الميكروفون مرة ثانية.','Could not record audio. Try the microphone again.'));
+    };
+    recorder.onstop=async()=>{
+      cleanUp();
+      if(recognition!==capture||cancelled)return;
+      if(!chunks.length||(auto&&silenceTimer&&!heardSpeech)){noSpeech();return;}
+      status(voiceText('جاري تحويل كلامك إلى نص…','Transcribing…'),true);
+      const timeout=setTimeout(()=>abort.abort(),15000);
+      try{
+        const blob=new Blob(chunks,{type:recorder.mimeType});
+        if(blob.size>1024*1024)throw Error('recording_size');
+        const audio=await new Promise((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+          reader.onerror=reject;
+          reader.readAsDataURL(blob);
+        });
+        if(recognition!==capture)return;
+        const response=await fetch('/api/sb-ai-transcribe',{
+          method:'POST',headers:{'Content-Type':'application/json'},signal:abort.signal,
+          body:JSON.stringify({audio,mime:blob.type.split(';')[0],consent:true}),
+        });
+        if(recognition!==capture)return;
+        if(!response.ok)throw Error(response.status===429?'rate_limit':'transcription_unavailable');
+        const result=await response.json();
+        if(recognition!==capture)return;
+        const text=typeof result.text==='string'?result.text.trim().slice(0,1500):'';
+        if(!text){noSpeech();return;}
+        recognition=null;
+        micRetries=0;
+        $('question').value=text;
+        if(auto&&continuous&&$('cloud').checked)void submit();
+        else{status('');$('question').focus();}
+      }catch(error){
+        if(recognition!==capture)return;
+        stop(error.message==='rate_limit'
+          ?voiceText('وصلت خدمة التعرّف على الكلام للحد المؤقت. جرّب بعد قليل.','Speech transcription is rate-limited. Try again shortly.')
+          :voiceText('تم التسجيل، لكن تعذّر تحويل الصوت إلى نص. جرّب مرة ثانية.','Audio recorded, but transcription failed. Try again.'));
+      }finally{clearTimeout(timeout);}
+    };
+    recorder.start();
+    $('mic').setAttribute('aria-pressed','true');
+    status(auto?t().listening:voiceText('جاري التسجيل. اضغط الميكروفون مرة ثانية عند الانتهاء.','Recording. Tap the microphone again when you finish.'),true);
+    recordingTimer=setTimeout(capture.stop,20000);
+    if(auto){
+      const AudioContext=window.AudioContext||window.webkitAudioContext;
+      if(AudioContext){
+        try{
+          context=new AudioContext();
+          const analyser=context.createAnalyser();
+          context.createMediaStreamSource(stream).connect(analyser);
+          const samples=new Float32Array(analyser.fftSize);
+          const start=performance.now();
+          let lastSpeech=start;
+          silenceTimer=setInterval(()=>{
+            if(context.state!=='running')return;
+            analyser.getFloatTimeDomainData(samples);
+            const level=Math.sqrt(samples.reduce((total,value)=>total+value*value,0)/samples.length);
+            const now=performance.now();
+            if(level>.017){heardSpeech=true;lastSpeech=now;}
+            if(heardSpeech?now-lastSpeech>1250:now-start>7000)capture.stop();
+          },100);
+          void context.resume().catch(()=>{});
+        }catch{}
+      }
+    }
+  }catch(error){
+    cleanUp();
+    if(recognition!==capture)return;
+    const messages={
+      NotAllowedError:voiceText('المتصفح منع إذن الميكروفون. اسمح به من إعدادات الموقع ثم جرّب مرة ثانية.','Microphone permission was denied. Allow it in site settings and try again.'),
+      NotFoundError:voiceText('ما لقيت ميكروفون متصل. تأكد من الجهاز ثم جرّب مرة ثانية.','No microphone was found. Connect one and try again.'),
+      NotReadableError:voiceText('تعذّر فتح الميكروفون. تأكد أنه متاح في إعدادات جهازك.','Could not open the microphone. Check that it is available in your device settings.'),
+    };
+    stop(messages[error.name]||t().micerror);
+  }
+}
+
 
 function linaFunIntent(q){const s=q.trim().replace(/[.!?]+$/,'').replace(/^(?:hey lina[,:]?\s*|lina[,:]?\s*|please\s*)/i,'');if(/^(?:(?:can|could|would|will)\s+you\s+)?(?:sing(?:\s+(?:for|to|with)\s+me|\s+me|\s+(?:a|an|some|a little)\s+(?:song|tune|jingle))?(?:\s+(?:please|and laugh))?|sing me (?:a|an) (?:song|tune|jingle))$/i.test(s)||/^(?:غني|غنّي|غني لي|غنّي لي|غني لي اغنية|غني لي أغنية|غني و اضحكي|غني واضحكي)$/.test(s))return 'sing';if(/^(?:(?:can|could|would|will)\s+you\s+)?(?:laugh|giggle|chuckle)(?:\s+(?:for me|with me|please))?$/i.test(s)||/^(?:اضحكي|اضحك|ضحكي|اضحكي معي)$/.test(s))return 'laugh';return null;}
 function melodyWav(pcm){let peak=0;for(const x of pcm)peak=Math.max(peak,Math.abs(x));if(peak<200)throw Error('silent vocal');const threshold=peak*.10;let lo=0,hi=pcm.length-1;while(lo<hi&&Math.abs(pcm[lo])<threshold)lo++;while(hi>lo&&Math.abs(pcm[hi])<threshold)hi--;lo=Math.max(0,lo-160);hi=Math.min(pcm.length,hi+160);const src=pcm.subarray(lo,hi);if(src.length<400)throw Error('short vocal');const notes=[0,2,4,7,4,2,0],dur=[.30,.30,.35,.46,.30,.30,.48],sampleRate=24000;const total=Math.round(dur.reduce((a,b)=>a+b+.065,0)*sampleRate);const out=new Int16Array(total);let at=0;for(let j=0;j<notes.length;j++){const ratio=2**(notes[j]/12),n=Math.min(Math.floor(src.length/ratio),Math.round(dur[j]*sampleRate));const fade=Math.max(1,Math.min(240,Math.floor(n/5)));for(let i=0;i<n;i++){const pos=i*ratio,idx=Math.floor(pos),frac=pos-idx;const val=(src[idx]||0)*(1-frac)+(src[idx+1]||0)*frac;const gain=Math.min(1,i/fade,(n-i)/fade)*.85;out[at+i]=Math.max(-32768,Math.min(32767,Math.round(val*gain)));}at+=Math.round((dur[j]+.065)*sampleRate);}const wav=new ArrayBuffer(44+out.length*2),v=new DataView(wav);const tag=(at,s)=>{for(let i=0;i<s.length;i++)v.setUint8(at+i,s.charCodeAt(i));};tag(0,'RIFF');v.setUint32(4,wav.byteLength-8,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,out.length*2,true);for(let i=0;i<out.length;i++)v.setInt16(44+i*2,out[i],true);return new Blob([wav],{type:'audio/wav'});}
@@ -218,7 +334,7 @@ async function submit(forceImage=false){const q=$('question').value.trim();if(!q
 $('form').addEventListener('submit',e=>{e.preventDefault();void submit();});$('create-image').addEventListener('click',()=>{if(controller)return;if(!$('question').value.trim()){$('question').placeholder='Describe your image: anime, landscape, character, logo…';$('question').focus();status('Describe the image, then select Create image.');return;}void submit(true);});
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!controller)void submit();}});
 $('mic').addEventListener('click',()=>{if(recognition&&!continuous){try{recognition.stop();}catch{stop();}return;}if(continuous)stop();if(controller)return;cancelSpeech();startRecognition(false);});
-$('continuous').addEventListener('click',()=>{if(continuous){stop();return;}if(!$('cloud').checked){status(t().consent);return;}if(!R()){status(t().voiceOff);return;}if(controller)return;stopRecognition();cancelSpeech();continuous=true;micRetries=0;$('voice').checked=true;refreshContinuous();startRecognition(true);});
+$('continuous').addEventListener('click',()=>{if(continuous){stop();return;}if(!$('cloud').checked){status(t().consent);return;}if(!canRecord()){status(t().voiceOff);return;}if(controller)return;stopRecognition();cancelSpeech();continuous=true;micRetries=0;$('voice').checked=true;refreshContinuous();startRecognition(true);});
 $('sample').addEventListener('click',()=>{if(controller||continuous||recognition)return;const george=$('lina-profile').value==='george';
 play(voiceText(george?'يا هلا، أنا جورج. وش ودّك أساعدك فيه اليوم؟':'يا هلا، أنا لينا. وش ودّك أساعدك فيه اليوم؟',george?'Hi! I’m George. How can I help you today?':'Hi! I’m Lina. How can I help you today?'),true);});
 $('stop').addEventListener('click',()=>stop());$('clear').addEventListener('click',()=>{stop();history=[];window.sbPendingAttachment=null;eraseLiteMemory();clearVoiceCache();clearGeneratedImages();$('chat').replaceChildren();$('question').value='';status('');visitorNickname='';nameCard=null;showLinaWelcome();});
