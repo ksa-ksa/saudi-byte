@@ -47,6 +47,16 @@ await poll(()=>ui.evaluate(()=>!document.getElementById('lina-cinema').hidden&&d
 await ui.locator('#lina-cinema-mic').click();
 await poll(()=>ui.evaluate(()=>document.getElementById('lite-privacy-dialog').open&&!document.getElementById('cloud').checked),5000);
 await ui.locator('#lite-privacy-close').click();
+await ui.evaluate(()=>{window.__micRequests=0;window.__originalGetUserMedia=navigator.mediaDevices.getUserMedia;Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{window.__micRequests++;throw new DOMException('Test permission denial','NotAllowedError');}});});
+await ui.locator('#lina-cinema-mic').click();
+await ui.locator('#lite-consent-agree').click();
+await poll(()=>ui.evaluate(()=>window.__micRequests===1&&document.getElementById('lina-cinema-status').textContent.includes('Microphone access is blocked')),5000);
+await ui.locator('#lina-cinema-mic').click();
+await poll(()=>ui.evaluate(()=>window.__micRequests===2),5000);
+await ui.locator('#lina-cinema-privacy').click();
+await ui.locator('#lite-consent-revoke').click();
+await ui.evaluate(()=>{Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:window.__originalGetUserMedia});});
+report.cinemaMicPermissionTested=true;
 await ui.evaluate(()=>window.dispatchEvent(new CustomEvent('sb-companion-reply',{detail:{text:'Cinema test caption'}})));
 await poll(()=>ui.evaluate(()=>!document.getElementById('lina-cinema-caption').hidden&&document.getElementById('lina-cinema-caption').textContent==='Cinema test caption'),3000);
 await ui.locator('#lina-cinema-cc').click();
