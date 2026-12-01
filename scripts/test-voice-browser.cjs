@@ -15,7 +15,7 @@ return {heart,emma,enColdMs,enWarmMs,firstPhraseMs,prewarmMs,backend,threads,iso
 
 // Exercise the real assistant UI with a stubbed text response, never call a billable API.
 console.log('SB_ENGINE_BENCHMARK',JSON.stringify(report));const ui=await browser.newPage();await ui.addInitScript(()=>{localStorage.setItem('sb-lina-desktop-language','en');localStorage.setItem('sb-lite-voice-prefs-v1',JSON.stringify({language:'en',dialect:'ar-SA',selected:{ar:'nabra',en:'kokoro:af_heart'},rates:{ar:.85,en:1},autoByLang:{ar:false,en:true},voice:true}));window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;const A=window.Audio;window.Audio=function(...args){const a=new A(...args);a.addEventListener('playing',()=>{window.__voicePlay.push(performance.now());window.__voiceDurations.push(a.duration);});a.addEventListener('ended',()=>window.__voiceEnds++);return a;};window.Audio.prototype=A.prototype;});
-let capturedNickname=null,uiReply='Hello! How can I help?';await ui.route('**/api/sb-ai-beta',route=>{capturedNickname=route.request().postDataJSON().nickname;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({answer:uiReply,sources:[],media:[]})});});
+let capturedNickname=null,capturedRequest=null,uiReply='Hello! How can I help?';await ui.route('**/api/sb-ai-beta',route=>{capturedRequest=route.request().postDataJSON();capturedNickname=capturedRequest.nickname;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({answer:uiReply,sources:[],media:[]})});});
 const cloudWav=Buffer.alloc(44+24000*2);
 cloudWav.write('RIFF');cloudWav.writeUInt32LE(cloudWav.length-8,4);cloudWav.write('WAVEfmt ',8);
 cloudWav.writeUInt32LE(16,16);cloudWav.writeUInt16LE(1,20);cloudWav.writeUInt16LE(1,22);
@@ -38,12 +38,12 @@ ui.on('pageerror',e=>console.log('VOICE_UI_ERROR',e.message));
 await ui.goto('http://127.0.0.1:'+server.address().port+'/ai-assistant.html');
 console.log('LINA_IMAGE_DIAGNOSTICS',JSON.stringify(await ui.evaluate(()=>[...document.querySelectorAll('.one-persona img')].map(i=>({complete:i.complete,width:i.naturalWidth,height:i.naturalHeight,type:i.currentSrc.slice(0,30)})))));await poll(()=>ui.evaluate(()=>{const imgs=[...document.querySelectorAll('.one-persona img')];return imgs.length===1&&imgs.every(i=>i.complete&&i.naturalWidth===256&&i.naturalHeight===256);}),15000);report.referencePortraitsTested=true;
 const originalViewport=ui.viewportSize();
-for(const size of [{width:1440,height:900},{width:390,height:844}]){
+for(const size of [{width:1440,height:900},{width:820,height:1180},{width:390,height:844}]){
  await ui.setViewportSize(size);
  await poll(()=>ui.evaluate(()=>{const q=document.getElementById('question'),f=document.getElementById('form'),send=document.getElementById('send');const a=q.getBoundingClientRect(),b=f.getBoundingClientRect(),c=send.getBoundingClientRect();return a.width>=Math.max(120,b.width-120)&&a.height>=44&&c.left>=a.right-1&&a.left>=b.left-1&&c.right<=b.right+1;}),5000);
 }
 if(originalViewport)await ui.setViewportSize(originalViewport);
-report.composerResponsiveTested=true;
+report.composerResponsiveTested=true;report.tabletViewportTested=true;
 
 await poll(()=>ui.evaluate(()=>document.querySelector('.one-persona')?.classList.contains('lina-motion-ready')&&!document.getElementById('lina-face').hidden),15000);
 await ui.locator('#lina-power-save').check();
@@ -100,7 +100,7 @@ try{
  if(cloudRequests.length!==2)throw Error('Voice queue exceeded the two-request concurrency limit');
  if(await ui.evaluate(()=>window.__voicePlay.length))throw Error('Playback began before all audio was prepared');
 }finally{holdCloud=null;releaseCloud();}
-await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='lina'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025),20000);
+await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='lina'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025&&Number(document.body.style.getPropertyValue('--speech-shape'))>0),20000);report.acousticMotionTested=true;
 await poll(()=>ui.evaluate(()=>window.__voiceEnds===1&&!document.getElementById('status').classList.contains('status-active')),20000);
 const playback=await ui.evaluate(()=>window.__voiceDurations);
 const ordered=completedCloud.slice().sort((a,b)=>uiReply.indexOf(a)-uiReply.indexOf(b));
@@ -112,6 +112,14 @@ report.wholeCloudReplyTested=true;
 report.voiceChunkRetryTested=true;
 report.voiceChunks=ordered.length;
 report.wholeCloudReplySeconds=playback[0];
+await ui.locator('#stop').click();
+await ui.evaluate(()=>{const web=document.getElementById('web');web.checked=false;web.dispatchEvent(new Event('change',{bubbles:true}));const voice=document.getElementById('voice');voice.checked=false;voice.dispatchEvent(new Event('change',{bubbles:true}));});
+uiReply='The example answer is available at https://example.com/report.';
+await ui.locator('#question').fill('What is the latest news?');await ui.locator('#send').click();
+await poll(()=>ui.evaluate(()=>!document.getElementById('send').disabled&&document.querySelector('#chat .message.assistant:last-of-type')?.textContent.includes('The example answer')),10000);
+if(capturedRequest.allowLive!==false||capturedRequest.web!==false||await ui.evaluate(()=>document.querySelector('#chat .message.assistant:last-of-type')?.textContent.includes('https://example.com')))throw Error('Live search preference or unsolicited URL filter failed');
+report.liveSearchPreferenceTested=true;
+await ui.evaluate(()=>{const web=document.getElementById('web');web.checked=true;web.dispatchEvent(new Event('change',{bubbles:true}));const voice=document.getElementById('voice');voice.checked=true;voice.dispatchEvent(new Event('change',{bubbles:true}));});
 
 await ui.locator('#stop').click();
 const funIntent=await ui.evaluate(()=>[linaFunIntent('Sing for me'),linaFunIntent('Can you laugh with me?'),linaFunIntent('غني'),linaFunIntent('Explain singing techniques'),linaFunIntent('Draw a singing anime woman')]);if(JSON.stringify(funIntent)!==JSON.stringify(['sing','laugh','sing',null,null]))throw Error('Fun intent mismatch '+JSON.stringify(funIntent));
