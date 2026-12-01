@@ -26,7 +26,7 @@
       ]
     },
     {
-      "source": "/((?!assets/dhlive-preview/index\\.html$).*)",
+      "source": "/((?!assets/dhlive-preview/index\\.html$|assets/dhlive-preview/avatar\\.html$).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
