@@ -187,3 +187,14 @@ assert.equal(formatting.movieColumns(['Film (Year)','Rating','Synopsis']).summar
 assert.equal(formatting.plainSpeech(example),'Example (2020). A story.');
 assert.equal(formatting.tableAt(['| A | B |','not a divider','| x | y |'],0),null);
 console.log('Lina table formatting and speech cleanup regressions passed');
+
+const linkStart=formatterSource.indexOf('function wantsReplyLinks('),linkEnd=formatterSource.indexOf('let recentReplySources=',linkStart);
+vm.runInContext(formatterSource.slice(linkStart,linkEnd),formatting);
+assert.equal(formatting.wantsReplyLinks('Tell me about Doomsday'),false);
+assert.equal(formatting.wantsReplyLinks('Give me the sources'),true);
+assert.equal(formatting.wantsReplyLinks('عطني الرابط'),true);
+assert.equal(formatting.wantsReplyLinks('No links please'),false);
+assert.equal(formatting.isSourceFollowup('sources?'),true);
+assert.equal(formatting.stripReplyLinks('Read [Disney](https://movies.disney.com/example).'), 'Read Disney.');
+assert.equal(formatting.stripReplyLinks('See https://example.com/page'), 'See');
+console.log('Lina optional links and URL cleanup regressions passed');
