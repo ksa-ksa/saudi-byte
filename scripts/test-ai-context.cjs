@@ -114,6 +114,23 @@ async function request(question=req.body.question){
  assert.match(resources[0].thumb,/14837_lores\.jpg$/);
  assert.equal(sandbox.sexualEducationResources('Gaming laptop photos','en'),null);
  assert.ok(healthRes.body.media.every(x=>x.kind==='education'));
+ assert.equal(sandbox.groqChatModel('llama-3.3-70b-versatile'),'openai/gpt-oss-120b');
+ assert.equal(sandbox.groqChatModel(''),'openai/gpt-oss-120b');
+ assert.equal(sandbox.groqChatModel('openai/gpt-oss-20b'),'openai/gpt-oss-20b');
+ delete sandbox.process.env.SB_AI_API_KEY;
+ sandbox.process.env.SB_GROQ_API_KEY='test-only';
+ sandbox.process.env.SB_GROQ_MODEL='llama-3.3-70b-versatile';
+ sandbox.fetch=async(input,options)=>{
+  assert.equal(new URL(input).hostname,'api.groq.com');
+  const p=JSON.parse(options.body);
+  assert.equal(p.model,'openai/gpt-oss-120b');
+  assert.equal(p.reasoning_effort,'low');
+  return {ok:true,json:async()=>({choices:[{message:{content:'Hello from Lina.'}}]})};
+ };
+ const groqRes={setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;}};
+ await sandbox.module.exports({...req,headers:{...req.headers,'x-forwarded-for':'test-groq-migration'},body:{question:'Hello Lina',lang:'en',history:[]}},groqRes);
+ assert.equal(groqRes.code,200);
+ assert.equal(groqRes.body.provider,'groq');
  console.log('Lina sexual-health education prompt regression passed');
  console.log('Routing and live news feed regressions passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
