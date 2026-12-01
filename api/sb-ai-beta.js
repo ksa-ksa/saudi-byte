@@ -25,9 +25,9 @@ module.exports=async function(req,res){
  if(!probe&&expression){const a=Number(expression[1]),d=Number(expression[3]),op=expression[2],n=op==='+'?a+d:op==='-'||op==='−'?a-d:op==='*'||op==='×'?a*d:d===0?NaN:a/d;return res.status(200).json({answer:Number.isFinite(n)?String(Number(n.toPrecision(15))):(b.lang==='ar'?'العملية غير معرّفة أو خارج النطاق.':'The calculation is undefined or outside the supported range.'),sources:[],media:[]});}
  if(!probe&&!b.attachment){const intent=contextWeather(simple,past);if(intent){const weather=await independentWeather(intent,b.lang).catch(()=>({answer:b.lang==='ar'?'تعذر جلب الطقس المباشر الآن. حاول مرة أخرى بعد قليل.':'The live weather service is temporarily unavailable. Please try again shortly.',sources:[],media:[],provider:'weather_unavailable'}));return res.status(200).json(weather);}}
  const saudiBrief=!probe&&!b.attachment&&isSaudiNewsBrief(routing.query);
- const headlines=saudiBrief?await independentSearch(routing.query,b.lang).catch(()=>[]):[];
+ const headlines=saudiBrief?await independentSearch(b.englishOnly===true?'latest news Saudi Arabia':routing.query,b.lang).catch(()=>[]):[];
  if(headlines.length){
-  const arabicNews=b.lang==='ar'||/\p{Script=Arabic}/u.test(b.question);
+  const arabicNews=b.englishOnly!==true&&(b.lang==='ar'||/\p{Script=Arabic}/u.test(b.question));
   const intro=arabicNews?'هذه أحدث العناوين المتاحة عن السعودية:':'Here are the latest available headlines about Saudi Arabia:';
   const sources=headlines.slice(0,b.voice===true?3:5);
   const answer=intro+'\n'+sources.map(item=>'- '+item.title+' ('+item.date+')').join('\n');

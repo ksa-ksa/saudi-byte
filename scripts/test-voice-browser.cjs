@@ -40,7 +40,7 @@ await poll(()=>ui.evaluate(()=>document.querySelector('#chat')?.textContent.incl
 const displayed=await ui.evaluate(()=>performance.now());await poll(()=>ui.evaluate(()=>window.__voicePlay.length>0),150000);report.uiAutoPlayMs=Math.max(0,Math.round(await ui.evaluate(()=>window.__voicePlay[0])-displayed));report.uiAutoPlayed=true;if(!await ui.evaluate(()=>!!document.querySelector('.message.assistant .reply-player button')&&!!document.querySelector('.message.assistant .reply-bars i')))throw Error('Missing reply audio player');report.replyPlayerTested=true;if(capturedNickname!=='Sky')throw Error('Nickname not forwarded');report.nicknameTested=true;report.uiIsolated=await ui.evaluate(()=>crossOriginIsolated);
 await ui.locator('#stop').click();await ui.locator('#lina-profile').selectOption('george');if(!await ui.evaluate(()=>document.getElementById('voice-choice').value==='kokoro:bm_george'&&document.getElementById('lina-name').textContent==='Lina & George'))throw Error('George profile or shared heading mismatch');await ui.locator('#lina-profile').selectOption('lina');report.englishOnly=await ui.evaluate(()=>document.documentElement.lang==='en'&&document.getElementById('language').value==='en'&&!document.getElementById('heart-gpu')&&!document.getElementById('nabra-trial'));if(!report.englishOnly)throw Error('English-only UI expected');
 // A long reply can be synthesized in parallel but must play on one audio element.
-uiReply='Keep the cooling vents clear and monitor temperature during games. '.repeat(30).trim();
+uiReply='Keep the cooling vents clear and monitor temperature during games. '.repeat(22).trim();
 await ui.locator('#lina-profile').selectOption('george');
 await ui.evaluate(()=>{window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;});
 cloudRequests.length=0;
@@ -50,7 +50,7 @@ await ui.locator('#question').fill('Give me a useful tip');
 await ui.locator('#send').click();
 try{
  await poll(()=>Promise.resolve(cloudRequests.length===2),10000);
- if(cloudRequests.map(x=>x.text).join(' ')!==uiReply||cloudRequests.some(x=>x.voice!=='Charon'))throw Error('Cloud speech did not request the complete reply with one persona');
+ if(cloudRequests.map(x=>x.text).join(' ')!==uiReply||cloudRequests.some(x=>x.voice!=='Charon'||x.engine!=='kokoro'))throw Error('Cloud speech did not request the complete reply with one persona');
  if(await ui.evaluate(()=>window.__voicePlay.length))throw Error('Playback began before all audio was prepared');
 }finally{releaseCloud();}
 await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='george'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025),15000);

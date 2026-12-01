@@ -38,6 +38,7 @@ module.exports = async (req, res) => {
     form.append('file', new Blob([bytes], {type: mime}), 'speech.' + formats[mime]);
     form.append('model', 'whisper-large-v3-turbo');
     form.append('response_format', 'json');
+    form.append('language', 'en');
     const response = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
       method: 'POST',
       headers: {Authorization: 'Bearer ' + key},

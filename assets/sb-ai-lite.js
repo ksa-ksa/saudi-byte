@@ -24,7 +24,6 @@ for(const el of chat.children)mark(el);new MutationObserver(records=>{for(const 
       el.textContent = ar ? el.dataset.desktopAr : el.dataset.desktopEn;
     }
     document.getElementById('desktop-attachment').setAttribute('aria-label', ar ? 'إرفاق ملف نصي' : 'Attach a text file');
-    document.getElementById('desktop-language').setAttribute('aria-label', ar ? 'لغة الواجهة' : 'Interface language');
     document.getElementById('send').setAttribute('aria-label', ar ? 'إرسال' : 'Send');
     document.querySelector('.reference-home').setAttribute('aria-label', ar ? 'الصفحة الرئيسية' : 'Home');
   };

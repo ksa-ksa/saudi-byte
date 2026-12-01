@@ -33,6 +33,20 @@ module.exports=async(req,res)=>{
  }
  for(const [k,v] of limits)if(v.end<now)limits.delete(k);const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0];const v=limits.get(ip)||{n:0,end:now+60000};if(total>=60||limits.size>1000)return quota(res,'site_voice_limit',Math.max(1,Math.ceil((reset-now)/1000)));
  if(v.n>=8)return quota(res,'voice_limit',Math.max(1,Math.ceil((v.end-now)/1000)));v.n++;total++;limits.set(ip,v);
+ if(b.engine==='kokoro'){
+  if(isArabic||b.text.length>900)return fail(res,400,'invalid_request');
+  try{
+   const {synthesizeKokoro}=await import('../scripts/kokoro-server.mjs');
+   const audio=await synthesizeKokoro(b.text,b.voice==='Charon'?'bm_george':'af_heart');
+   res.setHeader('X-SB-Voice-Provider','kokoro');
+   res.setHeader('Content-Type','audio/wav');
+   return res.status(200).send(audio);
+  }catch(error){
+   if(error.code==='kokoro_busy')return quota(res,'voice_limit',5);
+   console.warn('SB_TTS Kokoro unavailable',error.name,error.code||'');
+   return fail(res,502,'provider_unavailable');
+  }
+ }
  if(isArabic)return arabicVoice(b,probe,probe&&req.query.sample==='1',res);
  const independent=await independentVoice(b).catch(()=>null);if(independent){console.info('SB_TTS success',independent.provider);if(probe)return res.status(200).json({ok:true,provider:independent.provider,bytes:independent.audio.length});res.setHeader('X-SB-Voice-Provider',independent.provider);res.setHeader('Content-Type',independent.mime);return res.status(200).send(independent.audio);}
  const unavailable=()=>quota(res,'provider_quota',Math.max(1,Math.ceil((quotaUntil-Date.now())/1000)));if(!process.env.SB_AI_API_KEY)return fail(res,503,'not_configured');if(Date.now()<quotaUntil)return unavailable();
