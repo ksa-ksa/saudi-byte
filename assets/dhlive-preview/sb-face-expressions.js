@@ -14,7 +14,23 @@ function choose(text){
  if(/\b(important|must|serious|required|ensure)\b/.test(t))return 'serious';
  return 'neutral';
 }
-function cues(text,duration){const parts=String(text).match(/[^.!?]+[.!?]*|[.!?]+/g)||[String(text)],total=parts.reduce((n,p)=>n+Math.max(1,p.trim().length),0);let at=0;return parts.map(p=>{const result={at,mood:choose(p)};at+=Math.max(1,p.trim().length)/total*duration;return result;});}
+function cues(text,duration,pauses=[]){
+ duration=Number.isFinite(duration)&&duration>0?duration:1;
+ const parts=(String(text).match(/[^.!?]+[.!?]*|[.!?]+/g)||[String(text)]).filter(p=>p.trim());
+ if(!parts.length)return [{at:0,mood:'neutral'}];
+ const weights=parts.map(p=>Math.max(1,p.trim().length)),total=weights.reduce((a,b)=>a+b,0);let sum=0,lastAt=0;
+ return parts.map((p,i)=>{const estimate=sum/total*duration;sum+=weights[i];let at=estimate;
+ if(i){const candidates=pauses.filter(t=>Number.isFinite(t)&&t>lastAt+.12&&t<duration-.08&&Math.abs(t-estimate)<.65);if(candidates.length)at=candidates.reduce((a,b)=>Math.abs(b-estimate)<Math.abs(a-estimate)?b:a);at=Math.max(lastAt,Math.min(duration,at));}
+ lastAt=at;return {at,mood:choose(p)};});
+}
+function audioPauses(buffer){
+ if(!buffer||!buffer.sampleRate||!buffer.length)return [];
+ const a=buffer.getChannelData(0),step=Math.max(1,Math.round(buffer.sampleRate*.02)),out=[];let start=-1;
+ for(let i=0;i<a.length;i+=step){let sum=0,end=Math.min(i+step,a.length);for(let j=i;j<end;j++)sum+=a[j]*a[j];
+ const rms=Math.sqrt(sum/(end-i)),t=i/buffer.sampleRate;
+ if(rms<.012){if(start<0)start=t;}else if(start>=0){if(t-start>=.12&&start>.04)out.push((start+t)/2);start=-1;}
+ }return out;
+}
 const vs='attribute vec2 a;varying vec2 uv;void main(){uv=vec2((a.x+1.)*.5,(1.-a.y)*.5);gl_Position=vec4(a,0.,1.);}';
 const fs=[
 'precision highp float;varying vec2 uv;uniform sampler2D image;',
@@ -33,7 +49,7 @@ const fs=[
 'd.y+=cheek*.021*(fall(p,vec2(.352,.502),vec2(.075,.057))+fall(p,vec2(.676,.502),vec2(.075,.057)));',
 'gl_FragColor=texture2D(image,clamp(p+d*amount,0.,1.));}'
 ].join('\n');
-let input,output,gl,texture,program,uniforms={},raf=0,analyser=null,sink=null,samples=null,clock=null,speechAt=0,segments=[],speaking=false,thinking=false,energy=0,last=0,blinkAt=0,gazeAt=0,targetLook=0,look=0,nodAt=-1,lastNod=0,enabled=true,reduce=false,slowFrames=0,frameInterval=40;
+let input,output,gl,texture,program,uniforms={},raf=0,analyser=null,sink=null,samples=null,clock=null,speechAt=0,segments=[],speaking=false,thinking=false,energy=0,last=0,blinkAt=0,gazeAt=0,targetLook=0,look=0,nodAt=-1,lastNod=0,enabled=true,reduce=false,slowFrames=0,frameInterval=40,poseAt=0,pose=[0,0,0],targetPose=[0,0,0],quietSince=0,wasVoiced=false,lastLabel='',labelAt=0;
 const keys=['blink','brow','cheek','gaze','wide','roll','yaw','pitch','breathe','asym'],v=Object.fromEntries(keys.map(k=>[k,0]));
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function setup(){
@@ -60,16 +76,17 @@ function loop(now){
  if(age>=0&&age<220)blink=age<85?Math.sin(age/85*Math.PI/2):Math.cos((age-85)/135*Math.PI/2);
  if(age>=220)blinkAt=now+2300+Math.random()*3000;
  const selected=$('emotion').value,kind=selected==='auto'?mood():selected,[b,c,e,a,n]=profiles[kind]||profiles.neutral;
- if(speaking&&energy>.28&&now-lastNod>2400){nodAt=now;lastNod=now;}
+ if(rms<.07){if(!quietSince)quietSince=now;if(now-quietSince>180)wasVoiced=false;}else if(rms>.20){if(!wasVoiced&&speaking&&now-lastNod>3000&&!reduce){nodAt=now;lastNod=now;}wasVoiced=true;quietSince=0;}
+ if(now>=poseAt){targetPose=[(Math.random()-.5)*.6,(Math.random()-.5)*.45,(Math.random()-.5)*.27];poseAt=now+3000+Math.random()*3500;}for(let i=0;i<3;i++)pose[i]=smooth(pose[i],targetPose[i],1-Math.exp(-dt*1.1));
  const phase=(now-nodAt)/700,nod=nodAt>=0&&phase>=0&&phase<1?Math.sin(phase*Math.PI)*(.35+energy*.45+n*.2):0;
  const head=$('headEnabled').checked&&!reduce,breath=$('breathingEnabled').checked&&!reduce,t=now/1000,live=speaking||thinking?1:.68;
- const d={blink,brow:clamp(b*live+energy*.19,-.4,.95),cheek:clamp(c*live+energy*.11,-.3,.92),gaze:reduce?0:look,wide:clamp(e*live+energy*.1,-.45,.7),roll:head?Math.sin(t*.48)*.26+look*.28+a*.35:0,yaw:head?Math.sin(t*.37)*.19+look*.45:0,pitch:head?Math.sin(t*.56)*.13+nod*.8:0,breathe:breath?Math.sin(t*1.42)*.65:0,asym:a*live};
+ const d={blink,brow:clamp(b*live+energy*.19,-.4,.95),cheek:clamp(c*live+energy*.11,-.3,.92),gaze:reduce?0:look,wide:clamp(e*live+energy*.1,-.45,.7),roll:head?clamp(pose[0]+look*.18+a*.25,-.65,.65):0,yaw:head?clamp(pose[1]+look*.36,-.55,.55):0,pitch:head?clamp(pose[2]+nod*.65,-.35,.85):0,breathe:breath?Math.sin(t*1.42)*.65:0,asym:a*live};
  for(const k of keys)v[k]=k==='blink'?d[k]:smooth(v[k],d[k],1-Math.exp(-dt*(k==='gaze'?5:7)));
  gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,input);
  for(const k of keys)gl.uniform1f(uniforms[k],v[k]);gl.uniform1f(uniforms.amount,Number($('expressionStrength').value)/100);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  output.hidden=false;input.hidden=true;
  const label=kind[0].toUpperCase()+kind.slice(1),state=thinking?'Thinking':speaking?'Speaking':'Idle';
- $('expressionStatus').textContent=state+' · '+label+' · '+Math.round(1000/frameInterval)+' FPS target';
+ const nextLabel=state+' · '+label+' · '+Math.round(1000/frameInterval)+' FPS target';if(nextLabel!==lastLabel&&now-labelAt>180){$('expressionStatus').textContent=nextLabel;lastLabel=nextLabel;labelAt=now;}
  if(performance.now()-renderStart>25){if(++slowFrames>=8){frameInterval=65;slowFrames=0;}}else slowFrames=Math.max(0,slowFrames-1);
  }catch(e){fallback('Expression rendering failed; original lip sync remains active.');}
 }
@@ -81,9 +98,9 @@ function attach(canvas,model){
  $('expressionsEnabled').addEventListener('change',()=>{enabled=$('expressionsEnabled').checked;if(!enabled){output.hidden=true;input.hidden=false;$('expressionStatus').textContent='DH_live lip sync only';}else last=0;});
  raf=requestAnimationFrame(loop);return true;}catch(e){fallback('GPU unavailable; original DH_live lip sync only.');return false;}
 }
-function stop(){speaking=false;thinking=false;segments=[];if(analyser)try{analyser.disconnect();}catch{}if(sink)try{sink.disconnect();}catch{}analyser=null;sink=null;samples=null;clock=null;}
-function speak(text,node,ctx){stop();speaking=true;clock=ctx;speechAt=ctx.currentTime;segments=cues(text,node.buffer?.duration||1);analyser=ctx.createAnalyser();analyser.fftSize=256;samples=new Float32Array(256);sink=ctx.createGain();sink.gain.value=0;node.connect(analyser);analyser.connect(sink);sink.connect(ctx.destination);}
+function stop(){speaking=false;thinking=false;segments=[];quietSince=0;wasVoiced=false;if(analyser)try{analyser.disconnect();}catch{}if(sink)try{sink.disconnect();}catch{}analyser=null;sink=null;samples=null;clock=null;}
+function speak(text,node,ctx){stop();speaking=true;clock=ctx;speechAt=ctx.currentTime;segments=cues(text,node.buffer?.duration||1,audioPauses(node.buffer));analyser=ctx.createAnalyser();analyser.fftSize=256;samples=new Float32Array(256);sink=ctx.createGain();sink.gain.value=0;node.connect(analyser);analyser.connect(sink);sink.connect(ctx.destination);}
 function setThinking(){stop();thinking=true;}
 function dispose(){stop();cancelAnimationFrame(raf);raf=0;}
-return{attach,speak,stop,setThinking,dispose,choose,cues};
+return{attach,speak,stop,setThinking,dispose,choose,cues,audioPauses};
 })();
