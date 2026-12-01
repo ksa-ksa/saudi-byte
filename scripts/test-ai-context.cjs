@@ -32,9 +32,9 @@ const feedItem=(title,url,date)=>`<item><title>${title}</title><link>${url}</lin
 const recent=new Date(Date.now()-12*3600000).toUTCString();
 const stale=new Date(Date.now()-10*86400000).toUTCString();
 const req={method:'POST',headers:{origin:'https://test.invalid',host:'test.invalid'},body:{question:'اخبار عن السعودية',lang:'en',history:[]}};
-async function request(){
+async function request(question=req.body.question){
  const res={setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;}};
- await sandbox.module.exports(req,res);
+ await sandbox.module.exports({...req,body:{...req.body,question}},res);
  return res;
 }
 (async()=>{
@@ -65,5 +65,31 @@ async function request(){
  const fallback=await request();
  assert.equal(fallback.code,200);
  assert.equal(fallback.body.sources[0].detail,'Arab News');
- console.log('Routing and Saudi news feed regressions passed');
+ assert.equal(run('Give me update about anime').kind,'search');
+ assert.notEqual(run('Update my GPU drivers').kind,'search');
+ assert.equal(sandbox.newsBriefTopic('What is happening in the world today?').kind,'world');
+ sandbox.fetch=async input=>{
+  const url=new URL(input);
+  assert.equal(url.searchParams.get('q'),'anime when:7d');
+  return {ok:true,text:async()=>feedItem('Anime production announces new release','https://news.google.com/rss/articles/anime',recent)};
+ };
+ const anime=await request('Give me update about anime');
+ assert.equal(anime.body.provider,'public_news');
+ assert.match(anime.body.answer,/latest anime headlines/);
+ assert.equal(anime.body.sources.length,1);
+ sandbox.fetch=async input=>{
+  const url=new URL(input);
+  if(url.hostname==='news.google.com'){
+   assert.equal(url.searchParams.get('q'),'world news when:7d');
+   throw Error('feed unavailable');
+  }
+  assert.equal(url.hostname,'feeds.bbci.co.uk');
+  return {ok:true,text:async()=>feedItem('International headline','https://www.bbc.com/news/world/example',recent)};
+ };
+ const world=await request('Give me the latest world news');
+ assert.equal(world.body.provider,'public_news');
+ assert.equal(world.body.sources[0].detail,'BBC News');
+ sandbox.fetch=async()=>{throw Error('feeds unavailable');};
+ assert.equal((await request('Give me update about anime')).body.provider,'news_unavailable');
+ console.log('Routing and live news feed regressions passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
