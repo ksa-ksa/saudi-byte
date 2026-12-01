@@ -163,6 +163,9 @@ async function request(question=req.body.question){
  assert.equal(sandbox.filmCatalogTitle(sandbox.currentLookupIntent('tell me about inception film',[],Date.UTC(2026,11,1))),'inception');
  assert.equal(sandbox.browserSearchSources({executed_tools:[{search_results:{results:[{url:'https://example.com/article',title:'Example'}]}}]}).length,1);
  assert.equal(sandbox.browserSearchSources({content:'https://invented.example'}).length,0);
+ const evidenceMessage={executed_tools:[{search_results:{results:[{url:'https://example.com/article',title:'Example',snippet:'The official announcement contains a release date of December 18, 2026.'},{url:'https://example.com/empty',title:'No text'}]}}]};
+ const evidence=sandbox.browserEvidence(evidenceMessage,sandbox.browserSearchSources(evidenceMessage));
+ assert.equal(evidence.length,1);assert.match(evidence[0].detail,/December 18/);
  const follow=sandbox.currentLookupIntent('tell me about doomsday film',[{role:'user',parts:[{text:'i need info about doomsday 2026 film marval'}]},{role:'model',parts:[{text:'Avengers Doomsday'}]}],Date.UTC(2026,11,1));
  assert.equal(sandbox.knowledgeSearchTerms(follow.query),'Avengers: Doomsday');
  sandbox.fetch=async(input)=>{const u=new URL(input);if(u.hostname==='en.wikipedia.org')return {ok:true,json:async()=>({query:{pages:[{ns:0,title:'War Babies (band)',extract:'A long unrelated reference with the word Doomsday somewhere in its contents.',fullurl:'https://en.wikipedia.org/wiki/War_Babies_(band)'}]}})};return {ok:true,text:async()=>''};};
@@ -174,7 +177,7 @@ async function request(question=req.body.question){
  const offlineOfficial=await sandbox.officialFilmReference('Avengers Doomsday');
  assert.ok((await sandbox.officialFilmReference('doomsday 2026 film marval')).length);assert.equal(offlineOfficial[0].referenceCheckedAt,'2026-12-01');
  assert.match(offlineOfficial[0].detail,/Doctor Doom/);
- assert.match(offlineOfficial[0].detail,/Michael Waldron/);
+ assert.match(offlineOfficial[0].detail,/Stephen McFeely/);
  const corrected=await request('tell me about doomsday film 2026');assert.equal(corrected.code,200);assert.equal(corrected.body.provider,'dated_reference');assert.match(corrected.body.answer,/December 18, 2026/);assert.match(corrected.body.answer,/Doctor Doom/);
  let calls=0;
  sandbox.fetch=async(input)=>{calls++;const u=new URL(input);if(u.hostname==='en.wikipedia.org')return {ok:true,json:async()=>({query:{pages:[{ns:0,title:'France president',extract:'A public reference about the president of France and its institutions.',fullurl:'https://en.wikipedia.org/wiki/President_of_France'}]}})};return {ok:true,text:async()=>''};};
