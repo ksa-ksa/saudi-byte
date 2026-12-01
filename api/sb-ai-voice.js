@@ -31,7 +31,8 @@ module.exports=async(req,res)=>{
   if(now-(probeAt.get(key)||0)<300000)return fail(res,429,'probe_limit');
   probeAt.set(key,now);
  }
- for(const [k,v] of limits)if(v.end<now)limits.delete(k);const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0];const v=limits.get(ip)||{n:0,end:now+60000};if(v.n>=4||total>=60||limits.size>1000)return quota(res,'voice_limit',Math.max(1,Math.ceil(((total>=60?reset:v.end)-now)/1000)));v.n++;total++;limits.set(ip,v);
+ for(const [k,v] of limits)if(v.end<now)limits.delete(k);const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0];const v=limits.get(ip)||{n:0,end:now+60000};if(total>=60||limits.size>1000)return quota(res,'site_voice_limit',Math.max(1,Math.ceil((reset-now)/1000)));
+ if(v.n>=8)return quota(res,'voice_limit',Math.max(1,Math.ceil((v.end-now)/1000)));v.n++;total++;limits.set(ip,v);
  if(isArabic)return arabicVoice(b,probe,probe&&req.query.sample==='1',res);
  const independent=await independentVoice(b).catch(()=>null);if(independent){console.info('SB_TTS success',independent.provider);if(probe)return res.status(200).json({ok:true,provider:independent.provider,bytes:independent.audio.length});res.setHeader('X-SB-Voice-Provider',independent.provider);res.setHeader('Content-Type',independent.mime);return res.status(200).send(independent.audio);}
  const unavailable=()=>quota(res,'provider_quota',Math.max(1,Math.ceil((quotaUntil-Date.now())/1000)));if(!process.env.SB_AI_API_KEY)return fail(res,503,'not_configured');if(Date.now()<quotaUntil)return unavailable();
@@ -54,8 +55,12 @@ async function arabicVoice(input,probe,sample,res){
   provider='groq';
   try{audio=await groqArabic(input);}
   catch(fallbackError){
-   if(error.message==='provider_quota'||fallbackError.message==='provider_quota'){
-    const until=Math.max(quotaUntil,independentCooldown.get('groq-ar')||0);
+   const errors=[error.message,fallbackError.message];
+   if(errors.includes('provider_quota')&&errors.every(code=>code==='provider_quota'||code==='not_configured')){
+    const until=Math.min(...[
+     error.message==='provider_quota'?quotaUntil:Infinity,
+     fallbackError.message==='provider_quota'?independentCooldown.get('groq-ar'):Infinity,
+    ]);
     return quota(res,'provider_quota',Math.max(1,Math.ceil((until-Date.now())/1000)));
    }
    return fail(res,error.message==='not_configured'&&fallbackError.message==='not_configured'?503:502,'provider_unavailable');

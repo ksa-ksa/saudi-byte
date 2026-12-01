@@ -164,7 +164,10 @@ async function playCloudReply(text,onDone,reply){
       if(chunks.length>4)throw Error('reply_length');
       status(voiceText('جاري تجهيز صوت الرد…','Preparing reply audio…'),true);
       reply?.playBtn.setAttribute('aria-busy','true');
-      const clips=await Promise.all(chunks.map(async piece=>{
+      const clips=await Promise.allSettled(chunks.map(async piece=>{
+        const pieceKey=JSON.stringify(['cloud-piece-v1',dialect,voice,piece]);
+        const cached=getVoiceCache(pieceKey);
+        if(cached)return cached;
         const response=await fetch('/api/sb-ai-voice',{
           method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({text:piece,voice,dialect,consent:true}),
@@ -172,14 +175,24 @@ async function playCloudReply(text,onDone,reply){
         });
         if(!response.ok){
           const detail=await response.json().catch(()=>null);
-          throw Error(['provider_quota','voice_limit'].includes(detail?.error)?'provider_quota':'unavailable');
+          const error=new Error(typeof detail?.error==='string'?detail.error:'unavailable');
+          error.wait=Number(detail?.retryAfter||response.headers.get('Retry-After'));
+          throw error;
         }
         const blob=await response.blob();
         if(!['audio/wav','audio/mpeg'].includes(blob.type)||blob.size<=44||blob.size>3900044)throw Error('Invalid speech');
-        return {blob,provider:response.headers.get('X-SB-Voice-Provider')};
+        const provider=response.headers.get('X-SB-Voice-Provider');
+        if(serial===voiceEpoch)putVoiceCache(pieceKey,blob,provider);
+        return {blob,provider};
       }));
-      if(new Set(clips.map(clip=>clip.provider)).size>1)throw Error('voice_changed');
-      audio=await joinLocalSpeech(clips.map(clip=>clip.blob),true);
+      const failure=clips.find(clip=>clip.status==='rejected');
+      if(failure)throw failure.reason;
+      const parts=clips.map(clip=>clip.value);
+      if(new Set(parts.map(part=>part.provider)).size>1){
+        for(const piece of chunks)dropVoiceCache(JSON.stringify(['cloud-piece-v1',dialect,voice,piece]));
+        throw Error('voice_changed');
+      }
+      audio=await joinLocalSpeech(parts.map(part=>part.blob),true);
       if(serial!==voiceEpoch)return;
       putVoiceCache(key,audio,'cloud');
     }
@@ -195,7 +208,18 @@ async function playCloudReply(text,onDone,reply){
   }catch(error){
     if(serial!==voiceEpoch)return;
     cancelSpeech();
-    if(error.message==='provider_quota')status(voiceText('وصلت خدمة الصوت للحد المؤقت. جرّب لاحقًا. الرد النصي جاهز.','The voice service is temporarily rate-limited. The text reply is ready.'));
+    const limitMessages={
+      voice_limit:voiceText('بلغت حد طلبات القراءة في الموقع.','You reached the site’s per-minute voice limit.'),
+      site_voice_limit:voiceText('حصة القراءة المتاحة للموقع ممتلئة مؤقتًا.','The site’s shared voice quota is temporarily full.'),
+      provider_quota:voiceText('بلغ مزوّد الصوت حد الاستخدام.','The voice provider reached its usage limit.'),
+    };
+    if(Object.hasOwn(limitMessages,error.message)){
+      const seconds=Math.ceil(error.wait);
+      const delay=seconds>0&&seconds<=3600
+        ?voiceText(' أعد تشغيل نفس الرد بعد '+seconds+' ثانية.',' Replay this reply in '+seconds+' seconds.')
+        :voiceText(' أعد تشغيل نفس الرد بعد قليل.',' Try replaying this reply shortly.');
+      status(limitMessages[error.message]+delay);
+    }
     else if(error.message==='reply_length')status(voiceText('الرد طويل جدًا للقراءة الصوتية. اطلب ردًا أقصر.','This reply is too long for audio. Ask for a shorter reply.'));
     else status(voiceText('تعذّر تجهيز صوت الرد كاملًا. يمكنك إعادة تشغيله.','Could not prepare the full reply audio. You can try playback again.'));
     onDone();
