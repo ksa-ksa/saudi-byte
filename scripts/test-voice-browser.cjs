@@ -33,6 +33,14 @@ await ui.route('**/api/sb-ai-voice',async route=>{
 ui.on('pageerror',e=>console.log('VOICE_UI_ERROR',e.message));
 await ui.goto('http://127.0.0.1:'+server.address().port+'/ai-assistant.html');
 await poll(()=>ui.evaluate(()=>{const imgs=[...document.querySelectorAll('.one-persona img')];return imgs.length===1&&imgs.every(i=>i.complete&&i.naturalWidth===384&&i.naturalHeight===400);}),15000);report.referencePortraitsTested=true;
+const originalViewport=ui.viewportSize();
+for(const size of [{width:1440,height:900},{width:390,height:844}]){
+ await ui.setViewportSize(size);
+ await poll(()=>ui.evaluate(()=>{const q=document.getElementById('question'),f=document.getElementById('form'),send=document.getElementById('send');const a=q.getBoundingClientRect(),b=f.getBoundingClientRect(),c=send.getBoundingClientRect();return a.width>=Math.max(120,b.width-120)&&a.height>=44&&c.left>=a.right-1&&a.left>=b.left-1&&c.right<=b.right+1;}),5000);
+}
+if(originalViewport)await ui.setViewportSize(originalViewport);
+report.composerResponsiveTested=true;
+
 async function poll(fn,ms){const until=Date.now()+ms;while(Date.now()<until){if(await fn())return;await new Promise(r=>setTimeout(r,100));}throw Error('UI condition timed out');}
 await poll(()=>ui.evaluate(()=>document.documentElement.lang==='en'&&document.getElementById('voice').checked),20000);
 await ui.evaluate(()=>document.getElementById('lite-privacy-menu').click());await ui.locator('#lite-consent-agree').click();await ui.evaluate(()=>document.getElementById('desktop-nickname').click());await ui.locator('#lina-nickname').fill('Sky');await ui.locator('#lina-nickname-form button[type=submit]').click();await poll(()=>ui.evaluate(()=>document.querySelector('#chat')?.textContent.includes('Nice to meet you, Sky!')),10000);await ui.locator('#question').fill('Hello');await ui.locator('#send').click();
