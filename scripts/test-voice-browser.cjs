@@ -33,6 +33,14 @@ await ui.route('**/api/sb-ai-voice',async route=>{
 ui.on('pageerror',e=>console.log('VOICE_UI_ERROR',e.message));
 await ui.goto('http://127.0.0.1:'+server.address().port+'/ai-assistant.html');
 console.log('LINA_IMAGE_DIAGNOSTICS',JSON.stringify(await ui.evaluate(()=>[...document.querySelectorAll('.one-persona img')].map(i=>({complete:i.complete,width:i.naturalWidth,height:i.naturalHeight,type:i.currentSrc.slice(0,30)})))));await poll(()=>ui.evaluate(()=>{const imgs=[...document.querySelectorAll('.one-persona img')];return imgs.length===1&&imgs.every(i=>i.complete&&i.naturalWidth===256&&i.naturalHeight===256);}),15000);report.referencePortraitsTested=true;
+const originalViewport=ui.viewportSize();
+for(const size of [{width:1440,height:900},{width:390,height:844}]){
+ await ui.setViewportSize(size);
+ await poll(()=>ui.evaluate(()=>{const q=document.getElementById('question'),f=document.getElementById('form'),send=document.getElementById('send');const a=q.getBoundingClientRect(),b=f.getBoundingClientRect(),c=send.getBoundingClientRect();return a.width>=Math.max(120,b.width-120)&&a.height>=44&&c.left>=a.right-1&&a.left>=b.left-1&&c.right<=b.right+1;}),5000);
+}
+if(originalViewport)await ui.setViewportSize(originalViewport);
+report.composerResponsiveTested=true;
+
 await poll(()=>ui.evaluate(()=>document.querySelector('.one-persona')?.classList.contains('lina-motion-ready')&&!document.getElementById('lina-face').hidden),15000);
 await ui.locator('#lina-power-save').check();
 await poll(()=>ui.evaluate(()=>document.body.classList.contains('lina-motion-disabled')&&!document.querySelector('.one-persona').classList.contains('lina-motion-running')),3000);
