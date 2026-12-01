@@ -1,36 +1,61 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import * as ort from 'onnxruntime-web/wasm';
+
 import {phonemize} from './kokoro-phonemize.mjs';
 import {concat,toWavBlob} from './kokoro-audio.mjs';
 
 const base='https://saudi-byte.vercel.app/assets/kokoro-v1/';
-const modelHash='fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478';
+const checksums={
+  'model.onnx':'fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478',
+  'vocab.json':'77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34',
+  'af_heart.bin':'d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b',
+  'bm_george.bin':'c4b235a4c1f2cd3b939fed08b899ce9385638b763f7b73a59616c4fc9bd6c9bc',
+};
 const voices=new Set(['af_heart','bm_george']);
 const voiceStyles=new Map();
 let engine,tail=Promise.resolve(),queued=0;
-ort.env.wasm.numThreads=1;
+
 
 async function asset(file){
   try{
-    const response=await fetch(base+file,{signal:AbortSignal.timeout(20000)});
-    if(!response.ok)throw Error(String(response.status));
-    return await response.arrayBuffer();
+    const bytes=await readFile('public/assets/kokoro-v1/'+file).catch(async error=>{
+      if(error.code!=='ENOENT')throw error;
+      const response=await fetch(base+file,{signal:AbortSignal.timeout(20000)});
+      if(!response.ok)throw Error(String(response.status));
+      return new Uint8Array(await response.arrayBuffer());
+    });
+    if(checksums[file]&&createHash('sha256').update(bytes).digest('hex')!==checksums[file])throw Error('Invalid Kokoro asset checksum');
+    return bytes;
   }catch(error){
     throw Object.assign(Error('Kokoro asset unavailable',{cause:error}),{code:'kokoro_asset'});
   }
 }
+async function createSession(model){
+  try{
+    const ort=await import('onnxruntime-node');
+    const session=await ort.InferenceSession.create(model,{
+      executionProviders:['cpu'],intraOpNumThreads:2,interOpNumThreads:1,
+      graphOptimizationLevel:'all',logSeverityLevel:3,
+    });
+    console.info('SB_KOKORO_SERVER native');
+    return {ort,session};
+  }catch(error){
+    console.warn('SB_KOKORO_SERVER native unavailable',error.code||error.name);
+    const ort=await import('onnxruntime-web/wasm');
+    ort.env.wasm.numThreads=1;
+    const wasmPath='node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm';
+    ort.env.wasm.wasmBinary=await readFile(wasmPath).catch(()=>asset('ort/ort-wasm-simd-threaded.wasm'));
+    const session=await ort.InferenceSession.create(model,{executionProviders:['wasm'],logSeverityLevel:3});
+    console.info('SB_KOKORO_SERVER wasm');
+    return {ort,session};
+  }
+}
 function getEngine(){
   if(!engine)engine=Promise.all([asset('model.onnx'),asset('vocab.json')]).then(async ([model,configuration])=>{
-    if(createHash('sha256').update(new Uint8Array(model)).digest('hex')!==modelHash)throw Error('Invalid Kokoro model checksum');
     const vocab=JSON.parse(new TextDecoder().decode(configuration)).model?.vocab;
     if(!Number.isInteger(vocab?.[' ']))throw Error('Invalid Kokoro vocabulary');
     try{
-      const wasmPath='node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm';
-      ort.env.wasm.wasmBinary=await readFile(wasmPath)
-        .catch(async()=>new Uint8Array(await asset('ort/ort-wasm-simd-threaded.wasm')));
-      const session=await ort.InferenceSession.create(model,{executionProviders:['wasm'],logSeverityLevel:3});
-      return {session,vocab};
+      return {...await createSession(model),vocab};
     }catch(error){
       throw Object.assign(Error('Kokoro runtime unavailable',{cause:error}),{code:'kokoro_runtime'});
     }
@@ -39,7 +64,7 @@ function getEngine(){
 }
 function getStyle(voice){
   if(!voiceStyles.has(voice))voiceStyles.set(voice,asset(voice+'.bin').then(bytes=>{
-    const data=new Float32Array(bytes);
+    const data=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4);
     if(data.length!==510*256)throw Error('Invalid Kokoro voice');
     return data;
   }).catch(error=>{voiceStyles.delete(voice);throw error;}));
@@ -51,7 +76,7 @@ export function synthesizeKokoro(text,voice){
   if(queued>=4)return Promise.reject(Object.assign(Error('Voice queue is full'),{code:'kokoro_busy'}));
   queued++;
   const run=tail.then(async()=>{
-    const [{session,vocab},style,phones]=await Promise.all([getEngine(),getStyle(voice),phonemize(text,voice[0])]);
+    const [{ort,session,vocab},style,phones]=await Promise.all([getEngine(),getStyle(voice),phonemize(text,voice[0])]);
     const ids=Array.from(phones).filter(phone=>Number.isInteger(vocab[phone])).map(phone=>vocab[phone]);
     const clips=[];
     let length=0;

@@ -219,7 +219,8 @@
   ],
   "functions": {
     "api/sb-ai-voice.js": {
-      "includeFiles": "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm",
+      "includeFiles": "{public/assets/kokoro-v1/{model.onnx,vocab.json,af_heart.bin,bm_george.bin},node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm,node_modules/onnxruntime-node/bin/napi-v6/linux/**}",
+      "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**",
       "maxDuration": 60
     }
   },
