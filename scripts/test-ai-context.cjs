@@ -28,6 +28,11 @@ assert.equal(sandbox.isSaudiNewsBrief('أخبار عن السعودية'),true);
 assert.equal(sandbox.isSaudiNewsBrief('What are the latest headlines from Saudi Arabia?'),true);
 assert.equal(sandbox.isSaudiNewsBrief('أخبار سوق الأسهم في السعودية'),false);
 
+const lookup=sandbox.currentLookupIntent('i need info about doomsday 2026 film marval',[],Date.UTC(2026,11,1));
+assert.equal(lookup.film,true);
+assert.match(lookup.query,/doomsday.*marvel/i);
+assert.equal(sandbox.currentLookupIntent('no 2026',[{role:'user',parts:[{text:'Recommend mainstream films'}]},{role:'model',parts:[{text:'Which year?'}]}],Date.UTC(2026,11,1)).year,2026);
+assert.equal(sandbox.currentLookupIntent('hello',[],Date.UTC(2026,11,1)),null);
 const feedItem=(title,url,date)=>`<item><title>${title}</title><link>${url}</link><pubDate>${date}</pubDate></item>`;
 const recent=new Date(Date.now()-12*3600000).toUTCString();
 const stale=new Date(Date.now()-10*86400000).toUTCString();
@@ -135,6 +140,19 @@ async function request(question=req.body.question){
  await sandbox.module.exports({...req,headers:{...req.headers,'x-forwarded-for':'test-groq-migration'},body:{question:'Hello Lina',lang:'en',history:[]}},groqRes);
  assert.equal(groqRes.code,200);
  assert.equal(groqRes.body.provider,'groq');
+ sandbox.fetch=async(input)=>{
+  const u=new URL(input);
+  if(u.hostname==='en.wikipedia.org')return {ok:true,json:async()=>({query:{pages:[{ns:0,title:'Avengers: Doomsday',extract:'Avengers: Doomsday is an upcoming Marvel Studios film scheduled for December 18, 2026.',fullurl:'https://en.wikipedia.org/wiki/Avengers:_Doomsday'}]}})};
+  return {ok:true,text:async()=>''};
+ };
+ const found=await sandbox.currentLookup(lookup,'en');
+ assert.equal(found[0].title,'Avengers: Doomsday');
+ assert.match(found[0].detail,/December 18, 2026/);
+ assert.match(found[0].detail,/not an official announcement/);
+ sandbox.fetch=async()=>{throw Error('network unavailable');};
+ const unavailable=await request('i need info about doomsday 2026 film marval');
+ assert.equal(unavailable.body.provider,'live_unavailable');
+ console.log('Lina live lookup and no-source fallback regressions passed');
  console.log('Lina sexual-health education prompt regression passed');
  console.log('Routing and live news feed regressions passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
