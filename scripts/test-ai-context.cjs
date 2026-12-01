@@ -138,3 +138,13 @@ async function request(question=req.body.question){
  console.log('Lina sexual-health education prompt regression passed');
  console.log('Routing and live news feed regressions passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+const formatterSource=fs.readFileSync(require('node:path').join(__dirname,'../assets/sb-ai-beta.js'),'utf8');
+const formatStart=formatterSource.indexOf('function tableCells('),formatEnd=formatterSource.indexOf('function displayArabic(',formatStart);
+const formatting={};vm.createContext(formatting);vm.runInContext(formatterSource.slice(formatStart,formatEnd),formatting);
+const example='| Film (Year) | Rating and territory | Synopsis |\n| --- | --- | --- |\n| Example (2020) | UK 18 | A story. |';
+assert.equal(formatting.tableAt(example.split('\n'),0).rows.length,1);
+assert.equal(formatting.movieColumns(['Film (Year)','Rating','Synopsis']).summary,2);
+assert.equal(formatting.plainSpeech(example),'Example (2020). A story.');
+assert.equal(formatting.tableAt(['| A | B |','not a divider','| x | y |'],0),null);
+console.log('Lina table formatting and speech cleanup regressions passed');
