@@ -235,6 +235,7 @@ async function startRecognition(auto=false){
   }
 
   try{
+    status('Requesting microphone permission… Choose Allow if prompted.',true);
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
     if(cancelled||recognition!==capture){stream.getTracks().forEach(track=>track.stop());return;}
     const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(mime=>MediaRecorder.isTypeSupported(mime));
@@ -311,7 +312,8 @@ async function startRecognition(auto=false){
     cleanUp();
     if(recognition!==capture)return;
     const messages={
-      NotAllowedError:voiceText('المتصفح منع إذن الميكروفون. اسمح به من إعدادات الموقع ثم جرّب مرة ثانية.','Microphone permission was denied. Allow it in site settings and try again.'),
+      NotAllowedError:'Microphone access is blocked. Tap Start voice chat to retry. If no permission prompt appears, open Lina in Safari and tap Allow.',
+      SecurityError:'Microphone access is blocked by this browser. Open Lina in Safari and try again.',
       NotFoundError:voiceText('ما لقيت ميكروفون متصل. تأكد من الجهاز ثم جرّب مرة ثانية.','No microphone was found. Connect one and try again.'),
       NotReadableError:voiceText('تعذّر فتح الميكروفون. تأكد أنه متاح في إعدادات جهازك.','Could not open the microphone. Check that it is available in your device settings.'),
     };

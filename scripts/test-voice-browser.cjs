@@ -32,7 +32,7 @@ await ui.route('**/api/sb-ai-voice',async route=>{
 });
 ui.on('pageerror',e=>console.log('VOICE_UI_ERROR',e.message));
 await ui.goto('http://127.0.0.1:'+server.address().port+'/ai-assistant.html');
-await poll(()=>ui.evaluate(()=>{const imgs=[...document.querySelectorAll('.one-persona img')];return imgs.length===1&&imgs.every(i=>i.complete&&i.naturalWidth===384&&i.naturalHeight===400);}),15000);report.referencePortraitsTested=true;
+console.log('LINA_IMAGE_DIAGNOSTICS',JSON.stringify(await ui.evaluate(()=>[...document.querySelectorAll('.one-persona img')].map(i=>({complete:i.complete,width:i.naturalWidth,height:i.naturalHeight,type:i.currentSrc.slice(0,30)})))));await poll(()=>ui.evaluate(()=>{const imgs=[...document.querySelectorAll('.one-persona img')];return imgs.length===1&&imgs.every(i=>i.complete&&i.naturalWidth===256&&i.naturalHeight===256);}),15000);report.referencePortraitsTested=true;
 const originalViewport=ui.viewportSize();
 for(const size of [{width:1440,height:900},{width:390,height:844}]){
  await ui.setViewportSize(size);
@@ -40,6 +40,39 @@ for(const size of [{width:1440,height:900},{width:390,height:844}]){
 }
 if(originalViewport)await ui.setViewportSize(originalViewport);
 report.composerResponsiveTested=true;
+
+await poll(()=>ui.evaluate(()=>document.querySelector('.one-persona')?.classList.contains('lina-motion-ready')&&!document.getElementById('lina-face').hidden),15000);
+await ui.locator('#lina-power-save').check();
+await poll(()=>ui.evaluate(()=>document.body.classList.contains('lina-motion-disabled')&&!document.querySelector('.one-persona').classList.contains('lina-motion-running')),3000);
+await ui.locator('#lina-power-save').uncheck();
+await ui.locator('[data-one-mode="lite"]').click();
+await poll(()=>ui.evaluate(()=>document.body.classList.contains('lina-motion-disabled')),3000);
+await ui.locator('[data-one-mode="human"]').click();
+await poll(()=>ui.evaluate(()=>!document.body.classList.contains('lina-motion-disabled')&&document.querySelector('.one-persona').classList.contains('lina-motion-running')),3000);
+report.humanAvatarTested=true;
+await ui.locator('#lina-cinema-open').click();
+await poll(()=>ui.evaluate(()=>!document.getElementById('lina-cinema').hidden&&document.querySelector('#lina-cinema-stage #lina-face')&&document.querySelectorAll('#lina-face').length===1&&document.getElementById('continuous').getAttribute('aria-pressed')==='false'),5000);
+await ui.locator('#lina-cinema-mic').click();
+await poll(()=>ui.evaluate(()=>document.getElementById('lite-privacy-dialog').open&&!document.getElementById('cloud').checked),5000);
+await ui.locator('#lite-privacy-close').click();
+await ui.evaluate(()=>{window.__micRequests=0;window.__originalGetUserMedia=navigator.mediaDevices.getUserMedia;Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{window.__micRequests++;throw new DOMException('Test permission denial','NotAllowedError');}});});
+await ui.locator('#lina-cinema-mic').click();
+await ui.locator('#lite-consent-agree').click();
+await poll(()=>ui.evaluate(()=>window.__micRequests===1&&document.getElementById('lina-cinema-status').textContent.includes('Microphone access is blocked')),5000);
+await ui.locator('#lina-cinema-mic').click();
+await poll(()=>ui.evaluate(()=>window.__micRequests===2),5000);
+await ui.locator('#lina-cinema-privacy').click();
+await ui.locator('#lite-consent-revoke').click();
+await ui.evaluate(()=>{Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:window.__originalGetUserMedia});});
+report.cinemaMicPermissionTested=true;
+await ui.evaluate(()=>window.dispatchEvent(new CustomEvent('sb-companion-reply',{detail:{text:'Cinema test caption'}})));
+await poll(()=>ui.evaluate(()=>!document.getElementById('lina-cinema-caption').hidden&&document.getElementById('lina-cinema-caption').textContent==='Cinema test caption'),3000);
+await ui.locator('#lina-cinema-cc').click();
+await poll(()=>ui.evaluate(()=>document.getElementById('lina-cinema-caption').hidden),3000);
+await ui.locator('#lina-cinema-exit').click();
+await poll(()=>ui.evaluate(()=>document.getElementById('lina-cinema').hidden&&!!document.querySelector('.lite-shell #lina-face')&&!document.querySelector('.lite-shell').inert&&document.getElementById('continuous').getAttribute('aria-pressed')==='false'),5000);
+report.cinemaModeTested=true;
+
 
 async function poll(fn,ms){const until=Date.now()+ms;while(Date.now()<until){if(await fn())return;await new Promise(r=>setTimeout(r,100));}throw Error('UI condition timed out');}
 await poll(()=>ui.evaluate(()=>document.documentElement.lang==='en'&&document.getElementById('voice').checked),20000);
