@@ -220,6 +220,19 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/assets/lina-live-preview.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "functions": {
@@ -227,11 +240,14 @@
       "includeFiles": "{public/assets/kokoro-v1/{model.onnx,vocab.json,af_heart.bin},node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm,node_modules/onnxruntime-node/bin/napi-v6/linux/**}",
       "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**",
       "maxDuration": 60
+    },
+    "api/sb-lina-live.js": {
+      "maxDuration": 60
     }
   },
-  "buildCommand": "npm run build",
+  "buildCommand": "node --check api/sb-lina-live.js && node --check assets/sb-lina-live-preview.js && npm run build",
   "outputDirectory": "public",
-  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|*:preview-turkish-series|*:audit-hardening-20261130|*:cleanup-arabic-voice-20261130|*:lina-george-reference-ui|*:preview-lina-intelligence|*:preview-lina-avatar-20261201) exit 1;; *) exit 0;; esac",
+  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|*:preview-turkish-series|*:audit-hardening-20261130|*:cleanup-arabic-voice-20261130|*:lina-george-reference-ui|*:preview-lina-intelligence|*:preview-lina-avatar-20261201|*:preview-lina-liveavatar-20261201) exit 1;; *) exit 0;; esac",
   "rewrites": [
     {
       "source": "/admin",
