@@ -70,6 +70,11 @@ function getStyle(voice){
   return voiceStyles.get(voice);
 }
 
+let warming;
+export function warmKokoroServer(){
+ if(!warming)warming=Promise.all([getEngine(),getStyle('af_heart'),phonemize('Hello.','a')]).then(()=>true).catch(error=>{warming=null;throw error;});
+ return warming;
+}
 export function synthesizeKokoro(text,voice){
   if(!voices.has(voice))return Promise.reject(Error('Unknown Kokoro voice'));
   if(queued>=4)return Promise.reject(Object.assign(Error('Voice queue is full'),{code:'kokoro_busy'}));

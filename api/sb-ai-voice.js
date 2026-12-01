@@ -1,6 +1,7 @@
 'use strict';
 const limits=new Map();let total=0,reset=0,probeAt=new Map(),quotaUntil=0;const independentCooldown=new Map();
 const model='gemini-3.8-flash-lite-tts';
+const warmClients=new Map();let warmWindow=0,warmCount=0;
 const allowed=new Set(['Kore','Aoede']);
 const arabicVoices = {
  Aoede: 'Natural Saudi Arabic pronunciation. Warm, friendly, and composed with clear articulation, a relaxed conversational pace, and gentle pauses at punctuation.',
@@ -20,6 +21,15 @@ module.exports=async(req,res)=>{
  const b=probe
   ? (probeArabic?{text:arabicSample,voice:probeVoice,dialect:'ar-SA',consent:true}:{text:'Hello, welcome to Saudi Byte.',voice:'Kore',dialect:'en-US',consent:true})
   : req.body;
+ if(!probe&&b?.engine==='kokoro'&&b.warmup===true&&b.consent===true){
+  const now=Date.now(),ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0];
+  for(const [key,until] of warmClients)if(until<=now)warmClients.delete(key);
+  if(now>warmWindow){warmWindow=now+60000;warmCount=0;}
+  if(warmClients.has(ip)||warmCount>=12||warmClients.size>=1000)return res.status(204).end();
+  warmClients.set(ip,now+90000);warmCount++;
+  try{const started=Date.now();const {warmKokoroServer}=await import('../scripts/kokoro-server.mjs');await warmKokoroServer();console.info('SB_KOKORO_WARM_MS',Date.now()-started);return res.status(204).end();}
+  catch{return fail(res,502,'provider_unavailable');}
+ }
  const isArabic=b?.dialect==='ar-SA';
  if(!b||b.consent!==true||typeof b.text!=='string'||!b.text.trim()||b.text.length>(isArabic?1800:1400))return fail(res,400,'invalid_request');
  if(isArabic){
@@ -36,7 +46,7 @@ module.exports=async(req,res)=>{
   if(isArabic||b.text.length>900)return fail(res,400,'invalid_request');
   try{
    const {synthesizeKokoro}=await import('../scripts/kokoro-server.mjs');
-   const audio=await synthesizeKokoro(b.text,'af_heart');
+   const started=Date.now();const audio=await synthesizeKokoro(b.text,'af_heart');console.info('SB_KOKORO_SYNTH_MS',Date.now()-started,'chars',b.text.length);
    res.setHeader('X-SB-Voice-Provider','kokoro');
    res.setHeader('Content-Type','audio/wav');
    return res.status(200).send(audio);

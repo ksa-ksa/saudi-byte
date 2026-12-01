@@ -25,7 +25,8 @@ for(let i=44;i<cloudWav.length;i+=2)cloudWav.writeInt16LE(Math.round(7500*Math.s
 const cloudRequests=[];
 let holdCloud,lastCloud;
 await ui.route('**/api/sb-ai-voice',async route=>{
-  cloudRequests.push(route.request().postDataJSON());
+  const payload=route.request().postDataJSON();if(payload.warmup===true)return route.fulfill({status:204,body:''});
+  cloudRequests.push(payload);
   if(holdCloud){const wait=holdCloud;holdCloud=null;await wait;}
   await route.fulfill({contentType:'audio/wav',headers:{'X-SB-Voice-Provider':'test'},body:cloudWav});
   lastCloud=Date.now();
@@ -94,10 +95,11 @@ try{
  if(cloudRequests.map(x=>x.text).join(' ')!==uiReply||cloudRequests.some(x=>x.voice!=='Aoede'||x.engine!=='kokoro'))throw Error('Cloud speech did not request the complete reply with one persona');
  if(await ui.evaluate(()=>window.__voicePlay.length))throw Error('Playback began before all audio was prepared');
 }finally{releaseCloud();}
-await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='lina'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025),15000);
+await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='lina'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025&&Number(document.querySelector('.one-persona').style.getPropertyValue('--lina-mouth-open'))>.02),15000);report.audioDrivenMouthTested=true;
 await poll(()=>ui.evaluate(()=>window.__voiceEnds===1&&!document.getElementById('status').classList.contains('status-active')),15000);
 const playback=await ui.evaluate(()=>window.__voiceDurations);
 if(!lastCloud||playback.length!==1||Math.abs(playback[0]-2)>.05)throw Error('Cloud reply did not play as one complete track');
+await ui.evaluate(()=>{if(document.body.style.getPropertyValue('--speech-level'))throw Error('Audio envelope not cleared after playback');});
 report.wholeCloudReplyTested=true;
 report.wholeCloudReplySeconds=playback[0];
 
