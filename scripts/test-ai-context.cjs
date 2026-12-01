@@ -116,6 +116,8 @@ async function request(question=req.body.question){
  assert.ok(healthRes.body.media.every(x=>x.kind==='education'));
  assert.equal(sandbox.groqChatModel('llama-3.3-70b-versatile'),'openai/gpt-oss-120b');
  assert.equal(sandbox.groqChatModel(''),'openai/gpt-oss-120b');
+ assert.equal(sandbox.adaptiveChatModel('','balanced'),'openai/gpt-oss-20b');
+ assert.equal(sandbox.adaptiveChatModel('','deep'),'openai/gpt-oss-120b');
  assert.equal(sandbox.groqChatModel('openai/gpt-oss-20b'),'openai/gpt-oss-20b');
  delete sandbox.process.env.SB_AI_API_KEY;
  sandbox.process.env.SB_GROQ_API_KEY='test-only';
@@ -123,7 +125,7 @@ async function request(question=req.body.question){
  sandbox.fetch=async(input,options)=>{
   assert.equal(new URL(input).hostname,'api.groq.com');
   const p=JSON.parse(options.body);
-  assert.equal(p.model,'openai/gpt-oss-120b');
+  assert.equal(p.model,'openai/gpt-oss-20b');
   assert.equal(p.reasoning_effort,'low');
   return {ok:true,json:async()=>({choices:[{message:{content:'Hello from Lina.'}}]})};
  };

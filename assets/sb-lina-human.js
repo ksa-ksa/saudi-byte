@@ -12,7 +12,7 @@
   try{
    ctx.drawImage(photo,0,0,N,N);source=ctx.getImageData(0,0,N,N);frame=ctx.createImageData(N,N);
    fields=new Float32Array(N*N*10);
-   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let i=(y*N+x)*10,m=field(x,y,126,119,20,10,0),e1=field(x,y,105,83,12,7,0),e2=field(x,y,144,82,12,7,0),b1=field(x,y,105,73,13,7,0),b2=field(x,y,144,72,13,7,0),e=e1.g>e2.g?e1:e2;let seam=118-.008*(x-126)**2,vertical=y-seam,jaw=Math.tanh(vertical/3.5)*m.g;fields[i]=jaw*m.si*.2;fields[i+1]=-jaw*m.co*(vertical>0?.8:.3);let corner=clamp(Math.abs(m.u)/22,0,1)*m.g;fields[i+2]=-Math.sign(m.u)*corner*1.2;fields[i+3]=corner*3.2;fields[i+4]=-e.v*e.g*e.si;fields[i+5]=e.v*e.g*e.co;fields[i+6]=e.g;fields[i+7]=b1.g+b2.g;fields[i+8]=m.g;fields[i+9]=e.g;}
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let i=(y*N+x)*10,m=field(x,y,141,136,25,12,-.53),e1=field(x,y,91,102,12,7,-.53),e2=field(x,y,141,73,12,7,-.53),b1=field(x,y,86,92,13,7,-.53),b2=field(x,y,134,63,13,7,-.53),e=e1.g>e2.g?e1:e2;let seam=136-.60*(x-141)-.003*(x-141)**2,vertical=y-seam,jaw=Math.tanh(vertical/3.5)*m.g;fields[i]=jaw*m.si*.2;fields[i+1]=-jaw*m.co*(vertical>0?.8:.3);let corner=clamp(Math.abs(m.u)/22,0,1)*m.g;fields[i+2]=-Math.sign(m.u)*corner*1.2;fields[i+3]=corner*3.2;fields[i+4]=-e.v*e.g*e.si;fields[i+5]=e.v*e.g*e.co;fields[i+6]=e.g;fields[i+7]=b1.g+b2.g;fields[i+8]=m.g;fields[i+9]=e.g;}
    canvas.hidden=false;host.classList.add('lina-motion-ready');sync();
   }catch(e){canvas.hidden=true;host.classList.remove('lina-motion-ready');toggle.disabled=true;label.textContent='Static portrait';}
  }
@@ -34,7 +34,7 @@
   smile+=((happy?1:sad?-.65:0)-smile)*.13;pose+=((sad?-.7:thinking?.6:0)-pose)*.08;
   if(t>=blinkAt&&!blinkStart){blinkStart=t;blinkAt=t+3000+Math.random()*4200;}
   let blink=blinkStart?Math.sin(Math.PI*clamp((t-blinkStart)/180,0,1)):0;if(blinkStart&&t-blinkStart>=180)blinkStart=0;
-  const shape=clamp(Number(body.style.getPropertyValue('--speech-shape'))||.25,0,1),jaw=voice*2.6+(laugh&&speaking?voice*.4:0),gazeX=Math.sin(t/1900)*.8+(thinking?1.2:0),gazeY=Math.sin(t/2500)*.45+(sad?.6:0),brow=surprise?-1.8:sad?1.3:0;
+  const shape=clamp(Number(body.style.getPropertyValue('--speech-shape'))||.25,0,1),jaw=voice*2.1+(laugh&&speaking?voice*.3:0),gazeX=Math.sin(t/1900)*.8+(thinking?1.2:0),gazeY=Math.sin(t/2500)*.45+(sad?.6:0),brow=surprise?-1.8:sad?1.3:0;
   const src=source.data,dst=frame.data;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let p=y*N+x,i=p*10,d=p*4;let sx=clamp(x+fields[i]*jaw+fields[i+2]*smile+fields[i+4]*blink*1.9+fields[i+6]*gazeX,0,N-1.001),sy=clamp(y+fields[i+1]*jaw+fields[i+3]*smile+fields[i+5]*blink*1.9+fields[i+7]*brow+fields[i+9]*gazeY,0,N-1.001);let x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,k=(y0*N+x0)*4;for(let c=0;c<3;c++){const a=src[k+c]*(1-fx)+src[k+4+c]*fx,b=src[k+N*4+c]*(1-fx)+src[k+N*4+4+c]*fx;dst[d+c]=a*(1-fy)+b*fy;}dst[d+3]=255;}
   ctx.putImageData(frame,0,0);
