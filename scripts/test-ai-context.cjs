@@ -91,5 +91,23 @@ async function request(question=req.body.question){
  assert.equal(world.body.sources[0].detail,'BBC News');
  sandbox.fetch=async()=>{throw Error('feeds unavailable');};
  assert.equal((await request('Give me update about anime')).body.provider,'news_unavailable');
+ sandbox.process.env.SB_AI_API_KEY='test-only';
+ sandbox.process.env.SB_AI_MODEL='test-model';
+ let sentInstruction='';
+ sandbox.fetch=async(input,options)=>{
+  assert.equal(new URL(input).hostname,'generativelanguage.googleapis.com');
+  sentInstruction=JSON.parse(options.body).systemInstruction.parts[0].text;
+  return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:'Educational response'}]}}]})};
+ };
+ const healthReq={...req,headers:{...req.headers,'x-forwarded-for':'test-sexual-health'},body:{question:'What is sexual health and how can people prevent sexually transmitted infections?',lang:'en',history:[],voice:true}};
+ const healthRes={setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;}};
+ await sandbox.module.exports(healthReq,healthRes);
+ assert.equal(healthRes.code,200);
+ assert.match(sentInstruction,/confident, direct, mature and nonjudgmental about sexual health/);
+ assert.match(sentInstruction,/STI prevention and testing/);
+ assert.match(sentInstruction,/age-appropriate information/);
+ assert.match(sentInstruction,/Do not generate erotic roleplay/);
+ assert.match(sentInstruction,/Never solicit intimate identifying information/);
+ console.log('Lina sexual-health education prompt regression passed');
  console.log('Routing and live news feed regressions passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
