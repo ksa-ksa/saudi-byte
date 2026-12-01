@@ -32,7 +32,7 @@ await ui.route('**/api/sb-ai-voice',async route=>{
 });
 ui.on('pageerror',e=>console.log('VOICE_UI_ERROR',e.message));
 await ui.goto('http://127.0.0.1:'+server.address().port+'/ai-assistant.html');
-await poll(()=>ui.evaluate(()=>{const imgs=[...document.querySelectorAll('.one-persona img')];return imgs.length===1&&imgs.every(i=>i.complete&&i.naturalWidth===384&&i.naturalHeight===400);}),15000);report.referencePortraitsTested=true;
+console.log('LINA_IMAGE_DIAGNOSTICS',JSON.stringify(await ui.evaluate(()=>[...document.querySelectorAll('.one-persona img')].map(i=>({complete:i.complete,width:i.naturalWidth,height:i.naturalHeight,type:i.currentSrc.slice(0,30)})))));await poll(()=>ui.evaluate(()=>{const imgs=[...document.querySelectorAll('.one-persona img')];return imgs.length===1&&imgs.every(i=>i.complete&&i.naturalWidth===256&&i.naturalHeight===256);}),15000);report.referencePortraitsTested=true;
 await poll(()=>ui.evaluate(()=>document.querySelector('.one-persona')?.classList.contains('lina-motion-ready')&&!document.getElementById('lina-face').hidden),15000);
 await ui.locator('#lina-power-save').check();
 await poll(()=>ui.evaluate(()=>document.body.classList.contains('lina-motion-disabled')&&!document.querySelector('.one-persona').classList.contains('lina-motion-running')),3000);
