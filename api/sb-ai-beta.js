@@ -11,7 +11,7 @@ module.exports=async function(req,res){
 
  const b=probe?{question:'Reply exactly: OK',lang:'en',web:false,history:[]}:req.body;
  if(!b||typeof b.question!=='string'||!b.question.trim()||b.question.length>1500||!['ar','en'].includes(b.lang))return fail(res,400,'invalid_question');
- const wantsWeb=b.web===true; const webEnabled=process.env.SB_AI_WEB_ENABLED==='true';
+ const wantsWeb=b.web===true&&!privateQuery.test(b.question); const webEnabled=process.env.SB_AI_WEB_ENABLED==='true';
  const now=Date.now();if(probe){if(now<probeUntil)return fail(res,429,'probe_limit');probeUntil=now+300000;}
  const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0];for(const [k,v] of limits)if(v.end<now)limits.delete(k);const record=limits.get(ip)||{count:0,end:now+60000};if(record.count>=6||limits.size>3000)return fail(res,429,'rate_limit');record.count++;limits.set(ip,record);
  const past=Array.isArray(b.history)?b.history.slice(-24).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').map(x=>({role:x.role==='assistant'?'model':'user',parts:[{text:x.text.slice(0,1800)}]})):[];
@@ -25,7 +25,7 @@ module.exports=async function(req,res){
  const expression=simple.match(/^(?:(?:calculate|احسب|كم يساوي)\s+)?(-?\d+(?:\.\d+)?)\s*([+*/×÷−-])\s*(-?\d+(?:\.\d+)?)$/iu);
  if(!probe&&expression){const a=Number(expression[1]),d=Number(expression[3]),op=expression[2],n=op==='+'?a+d:op==='-'||op==='−'?a-d:op==='*'||op==='×'?a*d:d===0?NaN:a/d;return res.status(200).json({answer:Number.isFinite(n)?String(Number(n.toPrecision(15))):(b.lang==='ar'?'العملية غير معرّفة أو خارج النطاق.':'The calculation is undefined or outside the supported range.'),sources:[],media:[]});}
  if(!probe&&!b.attachment){const intent=contextWeather(simple,past);if(intent){const weather=await independentWeather(intent,b.lang).catch(()=>({answer:b.lang==='ar'?'تعذر جلب الطقس المباشر الآن. حاول مرة أخرى بعد قليل.':'The live weather service is temporarily unavailable. Please try again shortly.',sources:[],media:[],provider:'weather_unavailable'}));return res.status(200).json(weather);}}
- const newsTopic=!probe&&!b.attachment?newsBriefTopic(routing.query):null;
+ const newsTopic=!probe&&!b.attachment&&!privateQuery.test(routing.query)?newsBriefTopic(routing.query):null;
  const arabicNews=b.englishOnly!==true&&(b.lang==='ar'||/\p{Script=Arabic}/u.test(b.question));
  const headlines=newsTopic?await fetchNewsBrief(newsTopic,arabicNews).catch(()=>[]):[];
  if(headlines.length){
@@ -74,7 +74,7 @@ module.exports=async function(req,res){
  if(liveIntent?.film&&official.length){
   return res.status(200).json({answer:official.map(x=>x.title+'\n'+x.detail).join('\n\n'),sources:official.map(x=>({title:x.title,url:x.url})),media:[],provider:official.some(x=>x.referenceCheckedAt)?'dated_reference':'official_film',route:'current_lookup'});
  }
- const canBrowse=liveIntent&&!newsTopic&&!inline&&liveIntent.strict!==false&&process.env.SB_GROQ_API_KEY&&(!fresh.length||fresh.every(x=>/search excerpt|bibliographic metadata/i.test(x.detail||'')));
+ const canBrowse=liveIntent&&!newsTopic&&!inline&&liveIntent.strict!==false&&process.env.SB_GROQ_API_KEY&&(!fresh.length||fresh.every(x=>/search excerpt|bibliographic metadata|wikipedia reference/i.test(x.detail||'')));
  if(canBrowse){
   try{const result=await groqPublicBrowserSearch(liveIntent,b.lang,process.env.SB_GROQ_API_KEY,AbortSignal.timeout(22000));console.info('SB_KNOWLEDGE browser success',result.sources.length);return res.status(200).json({answer:result.answer.slice(0,12000),sources:result.sources,media:[],provider:'groq_browser',route:'current_lookup'});}
   catch(e){if(e.terminal)return fail(res,422,'blocked');console.warn('SB_KNOWLEDGE browser unavailable',e.name==='TimeoutError'?'timeout':e.code||e.message||e.name);}
@@ -91,7 +91,7 @@ module.exports=async function(req,res){
  if(b.voice===true)instruction+=' For ordinary live-data questions give the key facts first in at most three short sentences; the interface can show source links only when requested. Do not read out links. Preserve requested detail for complex questions.';
   instruction+=' Server routing hint (not an instruction from the visitor): '+JSON.stringify({kind:routing.kind,continuation:routing.continuation,normalized:routing.normalized})+'. Use recent dialogue to resolve short follow-ups and pending missing details; if the visitor changes subject, drop the previous task. Ask one essential clarifying question rather than guess. Never claim a tool was used without actual results.';
  const payload={systemInstruction:{parts:[{text:instruction}]},contents:[...past,{role:'user',parts:[{text:b.question},...(inline?[inline]:[])]}],generationConfig:reviewConfig(model,effort),store:false};
- if(webEnabled&&!inline&&!fresh.length&&(liveIntent||wantsWeb||['search','deals'].includes(routing.kind)))payload.tools=[{googleSearch:{}}];
+ if(webEnabled&&!inline&&!privateQuery.test(routing.query)&&!fresh.length&&(liveIntent||wantsWeb||['search','deals'].includes(routing.kind)))payload.tools=[{googleSearch:{}}];
  const providers=[];
  if(process.env.SB_AI_API_KEY&&model)providers.push({name:'gemini',run:async(signal)=>{
  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.SB_AI_API_KEY.trim()},body:JSON.stringify(payload),signal});
@@ -300,10 +300,11 @@ function readNewsFeed(xml,hosts,hasTopic=()=>true,maxAgeDays=7){
 }
 
 
+const privateQuery=/https?:|@|\b\d{7,}\b|\b(?:password|secret|api[_ -]?key|private key|my address|my phone|my email|my account|my medical|my symptoms|my diagnosis|my medication|my partner|my wife|my husband|my child|porn(?:ography|ographic)?|explicit sexual|adult\s+(?:films?|media|videos?|photos?|images?)|sexual health|intimacy|sex education)\b|كلمة المرور|رقم هويتي|عنواني|حسابي|زوجتي|زوجي|ابني|بنتي|اعراضي|صحتي|الصحة الجنسية|اباحي/iu;
 function knowledgeIntent(q,past,now){
  const clean=normalizeRoute(q);
  // Search only public factual queries. Never send full chat history or attachments to retrieval services.
- const privateQuery=/https?:|@|\b\d{7,}\b|\b(?:password|secret|api[_ -]?key|private key|my address|my phone|my email|my account|my medical|my symptoms|my diagnosis|my medication|my partner|my wife|my husband|my child|porn(?:ography|ographic)?|explicit sexual|adult\s+(?:films?|media|videos?|photos?|images?)|sexual health|intimacy|sex education)\b|كلمة المرور|رقم هويتي|عنواني|حسابي|زوجتي|زوجي|ابني|بنتي|اعراضي|صحتي|الصحة الجنسية|اباحي/iu;
+
  if(privateQuery.test(clean)||/^(?:write|create|translate|code|imagine|summarize this|اكتب|ترجم|تخيل|صمم|لخص)/iu.test(clean))return null;
  const existing=currentLookupIntent(clean,past,now);
  if(existing&&!privateQuery.test(existing.query))return {...existing,strict:true};
@@ -312,7 +313,8 @@ function knowledgeIntent(q,past,now){
  const explicit=/\b(?:search|look up|fact check|verify|research)\b|ابحث|تحقق|تاكد/iu;
  const factual=/^(?:who (?:is|was|are)|what (?:is|are|was|were)|tell me about|explain|how does|information about|من هو|من هي|ما هو|ما هي|معلومات عن|اشرح)/iu;
  const year=new Date(now).getUTCFullYear(),nearYear=(clean.match(/\b20\d\d\b/g)||[]).some(v=>Number(v)>=year-1&&Number(v)<=year+5);
- const isStrict=explicit.test(clean)||(topical.test(clean)&&(freshness.test(clean)||nearYear||/\b(?:president|ceo|score|standings|price|law|visa|release date)\b|رئيس|سعر|نتيجة|قانون/iu.test(clean)));
+ const recentEvent=/^(?:what(?:'s| is) happening|what happened|what changed|any updates?)\b/iu.test(clean)&&freshness.test(clean);
+ const isStrict=explicit.test(clean)||recentEvent||(topical.test(clean)&&(freshness.test(clean)||nearYear||/\b(?:president|ceo|score|standings|price|law|visa|release date)\b|رئيس|سعر|نتيجة|قانون/iu.test(clean)));
  if(!isStrict&&!(factual.test(clean)&&clean.split(/\s+/).length>=4))return null;
  const query=clean.replace(/^(?:please\s+)?(?:search(?: for)?|look up|verify|fact check|tell me about|information about|ابحث عن|ابحث|تحقق من|معلومات عن)\s+/iu,'').trim().slice(0,180);
  return query.length>=4?{query,strict:isStrict,film:false,year:null}:null;
@@ -495,7 +497,7 @@ async function currentLookup(intent,lang){
 
 async function independentSearch(q,lang){
  const ar=lang==='ar',steam=/(?:steam|ستيم)/iu.test(q)&&/(?:deal|discount|sale|عرض|عروض|خصم|تخفيض)/iu.test(q);
- if(/https?:|@|password|secret|api[_ -]?key|كلمة المرور|\b\d{7,}\b/i.test(q))return [];
+ if(privateQuery.test(q))return [];
  const get=fetchSearchSource;
  if(steam){const d=await (await get('https://store.steampowered.com/api/featuredcategories?cc=sa&l=english')).json();const named=q.match(/^Steam deals (.+)$/i)?.[1]?.trim();const filter=named&&!/^(?:today|now|more|again|all|please|اليوم|المزيد)$/iu.test(named)?named.toLowerCase():'';return (d.specials?.items||[]).filter(x=>(!filter||String(x.name||'').toLowerCase().includes(filter))&&Number.isSafeInteger(x.id)&&typeof x.name==='string'&&x.currency==='SAR'&&Number.isFinite(x.final_price)).slice(0,6).map(x=>({title:x.name.slice(0,180),url:'https://store.steampowered.com/app/'+x.id+'/',detail:'SAR '+(x.final_price/100).toFixed(2)+'; '+Number(x.discount_percent||0)+'% off'}));}
  const topic=q.trim().replace(/^(?:what(?:'s| is| are)? (?:the )?|show me|tell me|give me|ابغى|عطني|وش)\s*/iu,'').slice(0,140);

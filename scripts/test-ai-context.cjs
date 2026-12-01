@@ -9,6 +9,8 @@ vm.runInContext(source,sandbox,{filename:'sb-ai-beta.js'});
 const run=(q,h=[])=>sandbox.contextRoute(q,h.map(([role,text])=>({role,parts:[{text}]})));
 const weather=(q,h=[])=>sandbox.contextWeather(q,h.map(([role,text])=>({role,parts:[{text}]})));
 const pair=(q,a)=>[['user',q],['model',a]];
+assert.equal(sandbox.knowledgeIntent('What happened in Japan today?',[],Date.now()).strict,true);
+assert.equal(sandbox.knowledgeIntent('What happened to my account today?',[],Date.now()),null);
 assert.equal(weather('What is the weather lik? DAMMA').city,'Dammam');
 assert.equal(weather('DAMMA',pair('weather tomorrow','Which city would you like the weather for?')).city,'Dammam');
 assert.equal(weather('DAMMA',pair('weather tomorrow','Which city would you like the weather for?')).tomorrow,true);
