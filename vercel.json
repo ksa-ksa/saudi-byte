@@ -251,7 +251,7 @@
       "maxDuration": 60
     }
   },
-  "buildCommand": "node --check assets/dhlive-preview/sb-dh-adapter.js && node --check scripts/build-dhlive-preview.cjs && npm run build && node scripts/build-dhlive-preview.cjs",
+  "buildCommand": "node --check assets/dhlive-preview/sb-face-expressions.js && node --check assets/dhlive-preview/sb-dh-adapter.js && node --check scripts/build-dhlive-preview.cjs && npm run build && node scripts/build-dhlive-preview.cjs",
   "outputDirectory": "public",
   "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|preview:preview-lina-dhlive-20261201) exit 1;; *) exit 0;; esac",
   "rewrites": [
