@@ -36,5 +36,16 @@ const files={
  source=source.replace('alert("DH_live前端版本不对，请检查")','throw Error("DH_live model version rejected")');
  await fs.writeFile(renderer,source);
  await fs.writeFile(path.join(dest,'UPSTREAM.txt'),'DH_live by kleinlee. Source: https://github.com/kleinlee/DH_live/tree/'+rev+'\nREADME states MIT; upstream avatar authorization may apply for commercial use. Evaluation only, preserve branding.\n');
+ const zip=path.join(dest,'LINA_REAL_FACE_V2_ASSETS.zip');
+ const packaged=await fs.readFile(zip).catch(e=>{if(e.code==='ENOENT')return null;throw e;});
+ if(packaged){
+  if(packaged.length!==451283||crypto.createHash('sha256').update(packaged).digest('hex')!=='fc6190801b22761bb0bbd724ec4fb0983567b3ffcfda0a77a40f5eeede58cd5c')throw Error('Approved Lina package checksum mismatch');
+  const page=path.join(root,'public/ai-assistant.html');
+  const html=await fs.readFile(page,'utf8');
+  if(!html.includes('</head>'))throw Error('Missing assistant entry anchor');
+  await fs.writeFile(page,html.replace('</head>','<script src="/assets/dhlive-preview/sb-lina-entry.js"></script></head>'));
+  await fs.writeFile(path.join(dest,'sb-lina-entry.js'),"if(new URLSearchParams(location.search).get('classic')!=='1')location.replace('/assets/dhlive-preview/index.html');\n");
+  console.log('SB_LINA_HOSTED_READY: approved package verified; classic assistant remains accessible');
+ }else console.log('SB_LINA_HOSTED_PENDING: add approved ZIP to assets/dhlive-preview; original assistant remains default');
  console.log('SB_DH_ENGINE_READY',rev);
 })().catch(e=>{console.error(e);process.exitCode=1;});
