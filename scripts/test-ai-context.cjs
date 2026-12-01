@@ -108,6 +108,12 @@ async function request(question=req.body.question){
  assert.match(sentInstruction,/age-appropriate information/);
  assert.match(sentInstruction,/Do not generate erotic roleplay/);
  assert.match(sentInstruction,/Never solicit intimate identifying information/);
+ const resources=sandbox.sexualEducationResources('Show photos of condoms','en');
+ assert.equal(resources[0].kind,'education');
+ assert.match(resources[0].url,/pid=14837$/);
+ assert.match(resources[0].thumb,/14837_lores\.jpg$/);
+ assert.equal(sandbox.sexualEducationResources('Gaming laptop photos','en'),null);
+ assert.ok(healthRes.body.media.every(x=>x.kind==='education'));
  console.log('Lina sexual-health education prompt regression passed');
  console.log('Routing and live news feed regressions passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
