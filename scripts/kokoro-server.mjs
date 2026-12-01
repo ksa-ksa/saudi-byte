@@ -1,4 +1,7 @@
 import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {dirname,join} from 'node:path';
 import * as ort from 'onnxruntime-web/wasm';
 import {phonemize} from './kokoro-phonemize.mjs';
 import {concat,toWavBlob} from './kokoro-audio.mjs';
@@ -9,19 +12,30 @@ const voices=new Set(['af_heart','bm_george']);
 const voiceStyles=new Map();
 let engine,tail=Promise.resolve(),queued=0;
 ort.env.wasm.numThreads=1;
+const require=createRequire(import.meta.url);
 
 async function asset(file){
-  const response=await fetch(base+file,{signal:AbortSignal.timeout(20000)});
-  if(!response.ok)throw Error('Kokoro asset unavailable');
-  return response.arrayBuffer();
+  try{
+    const response=await fetch(base+file,{signal:AbortSignal.timeout(20000)});
+    if(!response.ok)throw Error(String(response.status));
+    return await response.arrayBuffer();
+  }catch(error){
+    throw Object.assign(Error('Kokoro asset unavailable',{cause:error}),{code:'kokoro_asset'});
+  }
 }
 function getEngine(){
   if(!engine)engine=Promise.all([asset('model.onnx'),asset('vocab.json')]).then(async ([model,configuration])=>{
     if(createHash('sha256').update(new Uint8Array(model)).digest('hex')!==modelHash)throw Error('Invalid Kokoro model checksum');
     const vocab=JSON.parse(new TextDecoder().decode(configuration)).model?.vocab;
     if(!Number.isInteger(vocab?.[' ']))throw Error('Invalid Kokoro vocabulary');
-    const session=await ort.InferenceSession.create(model,{executionProviders:['wasm'],logSeverityLevel:3});
-    return {session,vocab};
+    try{
+      const runtime=dirname(require.resolve('onnxruntime-web/wasm'));
+      ort.env.wasm.wasmBinary=await readFile(join(runtime,'ort-wasm-simd-threaded.wasm'));
+      const session=await ort.InferenceSession.create(model,{executionProviders:['wasm'],logSeverityLevel:3});
+      return {session,vocab};
+    }catch(error){
+      throw Object.assign(Error('Kokoro runtime unavailable',{cause:error}),{code:'kokoro_runtime'});
+    }
   }).catch(error=>{engine=null;throw error;});
   return engine;
 }

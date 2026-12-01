@@ -43,7 +43,7 @@ module.exports=async(req,res)=>{
    return res.status(200).send(audio);
   }catch(error){
    if(error.code==='kokoro_busy')return quota(res,'voice_limit',5);
-   console.warn('SB_TTS Kokoro unavailable',error.name,error.code||'');
+   console.warn('SB_TTS Kokoro unavailable',error.code||error.name,String(error.cause?.message||error.message).slice(0,200));
    return fail(res,502,'provider_unavailable');
   }
  }
