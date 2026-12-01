@@ -48,6 +48,7 @@ body.lite[data-one-mode=lite] .one-personas img{width:74px;box-shadow:none;anima
 body.lite .lina-face-wrap{position:relative;width:clamp(130px,20vw,270px);max-width:85%;aspect-ratio:1;border:2px solid #ff3456;border-radius:50%;overflow:hidden;box-shadow:0 0 24px #ea163754;isolation:isolate;background:#10090c}
 body.lite .one-personas .one-persona .lina-face-wrap img,body.lite #lina-face{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;aspect-ratio:1;object-fit:cover;object-position:center;border:0;border-radius:0;box-shadow:none;animation:none!important;transform:none!important}
 body.lite #lina-face[hidden]{display:none}body.lite .lina-motion-ready .lina-face-wrap img{opacity:0}
+body.lite .lina-gif-idle .lina-face-wrap{background:#10090c url("/assets/lina-idle-v1.gif") center/cover no-repeat}body.lite .lina-gif-idle #lina-face{visibility:hidden}
 body.lite .lina-motion-running #lina-face{transform:translateY(var(--lina-shift,0px)) rotate(var(--lina-tilt,0deg)) scale(1.018)!important}
 .lina-expression{font-size:11px;color:#ff8396;letter-spacing:.04em}
 .lina-saver{display:flex;align-items:center;gap:7px;font-size:11px;color:#cbbac3;cursor:pointer}.lina-saver input{accent-color:#ff3456}
@@ -56,7 +57,7 @@ body.lite[data-one-mode=lite] .lina-face-wrap{width:74px;box-shadow:none}
 @media(max-height:650px) and (max-width:1024px){body.lite .lina-face-wrap{width:46px;flex:none}.lina-saver{white-space:nowrap}.lina-expression{display:none}}
 @media(prefers-reduced-motion:reduce){body.lite .lina-motion-running #lina-face{transform:none!important}}
 body.lite.lina-motion-disabled .message.assistant::before,body.lite.lina-motion-disabled .one-idle-wave i{animation:none!important;transform:none!important}
-</style><script defer src="/assets/sb-lina-human.js?v=4-ultra-human"></script><style id="lina-cinema-style">
+</style><script defer src="/assets/sb-lina-human.js?v=5-gif-idle"></script><style id="lina-cinema-style">
 #lina-cinema[hidden]{display:none!important}body.lite #lina-cinema{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;height:100%;height:100dvh;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 42%,#37101d 0,#160b12 38%,#09090c 72%);color:#fff;box-sizing:border-box;gap:8px}
 body.lite.lina-cinema-active{overflow:hidden}body.lite #lina-cinema .cinema-head{display:flex;width:min(100%,880px);align-items:center;justify-content:space-between;gap:8px;flex:none}.cinema-brand{margin-right:auto;font-size:17px;font-weight:800;letter-spacing:.08em}.cinema-brand b{color:#ff3157}.cinema-brand small{display:block;font-size:10px;font-weight:500;color:#c0a5b2;letter-spacing:.2em;margin-top:4px}
 body.lite #lina-cinema button{background:#25151e;color:#f8edf2;border:1px solid #50313e;border-radius:14px;padding:9px 15px;min-height:44px;cursor:pointer}
