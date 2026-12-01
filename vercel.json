@@ -229,7 +229,7 @@
       "maxDuration": 60
     }
   },
-  "buildCommand": "npm run build",
+  "buildCommand": "node scripts/check-preview-live.cjs && npm run build",
   "outputDirectory": "public",
   "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|*:preview-turkish-series|*:audit-hardening-20261130|*:cleanup-arabic-voice-20261130|*:lina-george-reference-ui|*:preview-lina-intelligence|*:preview-lina-avatar-20261201) exit 1;; *) exit 0;; esac",
   "rewrites": [
