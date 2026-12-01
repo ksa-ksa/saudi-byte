@@ -17,7 +17,7 @@ module.exports=async(req,res)=>{
  if(!probe&&req.headers.origin!=='https://'+req.headers.host)return fail(res,403,'origin');
 
  const probeArabic=probe&&req.query.dialect==='ar-SA';
- const probeVoice=req.query?.persona==='george'?'Charon':'Aoede';
+ const probeVoice='Aoede';
  const b=probe
   ? (probeArabic?{text:arabicSample,voice:probeVoice,dialect:'ar-SA',consent:true}:{text:'Hello, welcome to Saudi Byte.',voice:'Kore',dialect:'en-US',consent:true})
   : req.body;
@@ -37,7 +37,7 @@ module.exports=async(req,res)=>{
   if(isArabic||b.text.length>900)return fail(res,400,'invalid_request');
   try{
    const {synthesizeKokoro}=await import('../scripts/kokoro-server.mjs');
-   const audio=await synthesizeKokoro(b.text,b.voice==='Charon'?'bm_george':'af_heart');
+   const audio=await synthesizeKokoro(b.text,'af_heart');
    res.setHeader('X-SB-Voice-Provider','kokoro');
    res.setHeader('Content-Type','audio/wav');
    return res.status(200).send(audio);
