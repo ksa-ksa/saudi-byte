@@ -24,10 +24,10 @@
   if(/thinking|prepar|generat|working|analyz|processing|انتظر|جاري/i.test(s))return 'thinking';
   return classify(reply);
  }
- function powerOff(){return toggle.checked||reduce.matches||body.dataset.oneMode==='lite'||document.hidden||!visible;}
+ function powerOff(){const rect=canvas.getBoundingClientRect();return toggle.checked||reduce.matches||body.dataset.oneMode==='lite'||document.hidden||!canvas.isConnected||rect.width===0||rect.height===0||!visible;}
  function idle(){return !body.dataset.speakingPersona&&!status.classList.contains('status-active')&&performance.now()-lastActivity>22000;}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;voice=0;host.style.removeProperty('--lina-tilt');host.style.removeProperty('--lina-shift');host.classList.remove('lina-motion-running');host.style.removeProperty('--lina-mouth-open');if(source)ctx.putImageData(source,0,0);active=false;}
- function sync(){body.classList.toggle('lina-motion-disabled',powerOff());const s=current();if(s!==lastState){lastState=s;lastActivity=performance.now();}expression=s;label.textContent=powerOff()?'Motion paused':names[s]||'Ready';host.dataset.expression=s;if(powerOff()||idle()||!source){if(active)stop();return;}if(!raf){active=true;host.classList.add('lina-motion-running');raf=requestAnimationFrame(draw);}}
+ function sync(){body.classList.toggle('lina-motion-disabled',powerOff());const s=current();if(s!==lastState||body.dataset.speakingPersona||status.classList.contains('status-active')){lastState=s;lastActivity=performance.now();}expression=s;label.textContent=powerOff()?'Motion paused':names[s]||'Ready';host.dataset.expression=s;if(powerOff()||idle()||!source){if(active)stop();return;}if(!raf){active=true;host.classList.add('lina-motion-running');raf=requestAnimationFrame(draw);}}
  function draw(t){raf=0;if(powerOff()||idle()){stop();return;}if(t-lastFrame<33){raf=requestAnimationFrame(draw);return;}lastFrame=t;
   const speaking=!!body.dataset.speakingPersona,raw=speaking?clamp(Number(body.style.getPropertyValue('--speech-level'))||0,0,1):0;
   voice=speaking?voice+(raw-voice)*(raw>voice?.85:.62):0;host.style.setProperty('--lina-mouth-open',voice.toFixed(3));const laugh=expression==='laugh',sad=expression==='sad',happy=expression==='happy'||laugh,thinking=expression==='thinking',surprise=expression==='surprise';
@@ -50,9 +50,12 @@
  document.getElementById('form')?.addEventListener('submit',()=>{request=document.getElementById('question')?.value||'';wake();},true);
  document.getElementById('chat')?.addEventListener('click',wake);
  new MutationObserver(sync).observe(status,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
- new MutationObserver(sync).observe(body,{attributes:true,attributeFilter:['data-one-mode','data-speaking-persona']});
+ new MutationObserver(wake).observe(body,{attributes:true,attributeFilter:['data-one-mode','data-speaking-persona']});
+ window.addEventListener('sb-companion-state',wake);
+ window.addEventListener('resize',()=>{visible=true;wake();});
  document.addEventListener('visibilitychange',wake);window.addEventListener('pagehide',stop);window.addEventListener('pageshow',wake);reduce.addEventListener?.('change',wake);
- if('IntersectionObserver'in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake();},{threshold:.05}).observe(host);
+ if('IntersectionObserver'in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake();},{threshold:0}).observe(canvas);
  host.addEventListener('pointerdown',wake);
+ document.querySelectorAll('[data-one-mode],#lina-cinema-open,#lina-cinema-exit,#lina-sidebar-toggle').forEach(el=>el.addEventListener('click',()=>{visible=true;requestAnimationFrame(wake);}));
  if(photo.complete&&photo.naturalWidth)setup();else photo.addEventListener('load',setup,{once:true});
 })();
