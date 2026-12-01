@@ -14,7 +14,7 @@ const k=worker('/assets/kokoro-v1/worker.mjs?v=6','sb-kokoro-worker');let heart,
 return {heart,emma,enColdMs,enWarmMs,firstPhraseMs,prewarmMs,backend,threads,isolated:crossOriginIsolated,browserTested:true};});
 
 // Exercise the real assistant UI with a stubbed text response, never call a billable API.
-console.log('SB_ENGINE_BENCHMARK',JSON.stringify(report));const ui=await browser.newPage();await ui.addInitScript(()=>{localStorage.setItem('sb-lina-desktop-language','en');localStorage.setItem('sb-lite-voice-prefs-v1',JSON.stringify({language:'en',dialect:'ar-SA',selected:{ar:'nabra',en:'kokoro:af_heart'},rates:{ar:.85,en:1},autoByLang:{ar:false,en:true},voice:true}));window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;const A=window.Audio;window.Audio=function(...args){const a=new A(...args);a.addEventListener('playing',()=>{window.__voicePlay.push(performance.now());window.__voiceDurations.push(a.duration);});a.addEventListener('ended',()=>window.__voiceEnds++);return a;};window.Audio.prototype=A.prototype;});
+console.log('SB_ENGINE_BENCHMARK',JSON.stringify(report));const ui=await browser.newPage({reducedMotion:'no-preference'});await ui.bringToFront();await ui.addInitScript(()=>{localStorage.setItem('sb-lina-desktop-language','en');localStorage.setItem('sb-lite-voice-prefs-v1',JSON.stringify({language:'en',dialect:'ar-SA',selected:{ar:'nabra',en:'kokoro:af_heart'},rates:{ar:.85,en:1},autoByLang:{ar:false,en:true},voice:true}));window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;const A=window.Audio;window.Audio=function(...args){const a=new A(...args);a.addEventListener('playing',()=>{window.__voicePlay.push(performance.now());window.__voiceDurations.push(a.duration);});a.addEventListener('ended',()=>window.__voiceEnds++);return a;};window.Audio.prototype=A.prototype;});
 let capturedNickname=null,uiReply='Hello! How can I help?';await ui.route('**/api/sb-ai-beta',route=>{capturedNickname=route.request().postDataJSON().nickname;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({answer:uiReply,sources:[],media:[]})});});
 const cloudWav=Buffer.alloc(44+24000*2);
 cloudWav.write('RIFF');cloudWav.writeUInt32LE(cloudWav.length-8,4);cloudWav.write('WAVEfmt ',8);
@@ -40,6 +40,7 @@ for(const size of [{width:1440,height:900},{width:390,height:844}]){
  await poll(()=>ui.evaluate(()=>{const q=document.getElementById('question'),f=document.getElementById('form'),send=document.getElementById('send');const a=q.getBoundingClientRect(),b=f.getBoundingClientRect(),c=send.getBoundingClientRect();return a.width>=Math.max(120,b.width-120)&&a.height>=44&&c.left>=a.right-1&&a.left>=b.left-1&&c.right<=b.right+1;}),5000);
 }
 if(originalViewport)await ui.setViewportSize(originalViewport);
+await ui.locator('.lina-face-wrap').scrollIntoViewIfNeeded();
 report.composerResponsiveTested=true;
 
 await poll(()=>ui.evaluate(()=>document.querySelector('.one-persona')?.classList.contains('lina-motion-ready')&&!document.getElementById('lina-face').hidden),15000);
@@ -49,6 +50,7 @@ await ui.locator('#lina-power-save').uncheck();
 await ui.locator('[data-one-mode="lite"]').click();
 await poll(()=>ui.evaluate(()=>document.body.classList.contains('lina-motion-disabled')),3000);
 await ui.locator('[data-one-mode="human"]').click();
+await ui.locator('.lina-face-wrap').scrollIntoViewIfNeeded();
 await poll(()=>ui.evaluate(()=>!document.body.classList.contains('lina-motion-disabled')&&document.querySelector('.one-persona').classList.contains('lina-motion-running')),3000);
 report.humanAvatarTested=true;
 await ui.locator('#lina-cinema-open').click();
@@ -95,7 +97,7 @@ try{
  if(cloudRequests.map(x=>x.text).join(' ')!==uiReply||cloudRequests.some(x=>x.voice!=='Aoede'||x.engine!=='kokoro'))throw Error('Cloud speech did not request the complete reply with one persona');
  if(await ui.evaluate(()=>window.__voicePlay.length))throw Error('Playback began before all audio was prepared');
 }finally{releaseCloud();}
-await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='lina'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025&&Number(document.querySelector('.one-persona').style.getPropertyValue('--lina-mouth-open'))>.02),15000);report.audioDrivenMouthTested=true;
+await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='lina'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025&&Number(document.querySelector('.one-persona').style.getPropertyValue('--lina-mouth-open'))>.02),15000).catch(async error=>{console.log('LINA_SYNC_DIAGNOSTICS',JSON.stringify(await ui.evaluate(()=>({mode:document.body.dataset.oneMode,hidden:document.hidden,avatar:document.querySelector('.one-persona').className,disabled:document.body.classList.contains('lina-motion-disabled'),status:document.getElementById('status').textContent,played:window.__voicePlay.length,ends:window.__voiceEnds,rect:document.getElementById('lina-face').getBoundingClientRect().toJSON()}))));throw error;});report.audioDrivenMouthTested=true;
 await poll(()=>ui.evaluate(()=>window.__voiceEnds===1&&!document.getElementById('status').classList.contains('status-active')),15000);
 const playback=await ui.evaluate(()=>window.__voiceDurations);
 if(!lastCloud||playback.length!==1||Math.abs(playback[0]-2)>.05)throw Error('Cloud reply did not play as one complete track');
