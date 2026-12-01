@@ -42,6 +42,19 @@ await poll(()=>ui.evaluate(()=>document.body.classList.contains('lina-motion-dis
 await ui.locator('[data-one-mode="human"]').click();
 await poll(()=>ui.evaluate(()=>!document.body.classList.contains('lina-motion-disabled')&&document.querySelector('.one-persona').classList.contains('lina-motion-running')),3000);
 report.humanAvatarTested=true;
+await ui.locator('#lina-cinema-open').click();
+await poll(()=>ui.evaluate(()=>!document.getElementById('lina-cinema').hidden&&document.querySelector('#lina-cinema-stage #lina-face')&&document.querySelectorAll('#lina-face').length===1&&document.getElementById('continuous').getAttribute('aria-pressed')==='false'),5000);
+await ui.locator('#lina-cinema-mic').click();
+await poll(()=>ui.evaluate(()=>document.getElementById('lite-privacy-dialog').open&&!document.getElementById('cloud').checked),5000);
+await ui.locator('#lite-privacy-close').click();
+await ui.evaluate(()=>window.dispatchEvent(new CustomEvent('sb-companion-reply',{detail:{text:'Cinema test caption'}})));
+await poll(()=>ui.evaluate(()=>!document.getElementById('lina-cinema-caption').hidden&&document.getElementById('lina-cinema-caption').textContent==='Cinema test caption'),3000);
+await ui.locator('#lina-cinema-cc').click();
+await poll(()=>ui.evaluate(()=>document.getElementById('lina-cinema-caption').hidden),3000);
+await ui.locator('#lina-cinema-exit').click();
+await poll(()=>ui.evaluate(()=>document.getElementById('lina-cinema').hidden&&!!document.querySelector('.lite-shell #lina-face')&&!document.querySelector('.lite-shell').inert&&document.getElementById('continuous').getAttribute('aria-pressed')==='false'),5000);
+report.cinemaModeTested=true;
+
 
 async function poll(fn,ms){const until=Date.now()+ms;while(Date.now()<until){if(await fn())return;await new Promise(r=>setTimeout(r,100));}throw Error('UI condition timed out');}
 await poll(()=>ui.evaluate(()=>document.documentElement.lang==='en'&&document.getElementById('voice').checked),20000);
