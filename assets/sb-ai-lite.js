@@ -10,7 +10,7 @@ id('lite-side-state').textContent = desktop
 const buttons=[...cards.querySelectorAll('[data-persona]')],media=matchMedia('(max-width:1024px)');
 function sync(){profile.value='lina';}
 profile.addEventListener('change',sync);choice.addEventListener('change',sync);language.addEventListener('change',sync);
-function layout(){if(media.matches){if(cards.parentElement!==shell)shell.insertBefore(cards,shell.querySelector('.bai-chat-panel'));}else if(cards.parentElement!==side){side.insertBefore(cards,side.children[1]||null);}sync();}
+function layout(){if(document.body.classList.contains('lina-cinema-active'))return;if(media.matches){if(cards.parentElement!==shell)shell.insertBefore(cards,shell.querySelector('.bai-chat-panel'));}else if(cards.parentElement!==side){side.insertBefore(cards,side.children[1]||null);}sync();}
 media.addEventListener?.('change',layout);layout();const bottom=document.querySelector('.lite-bottom'),voiceStatus=document.querySelector('.lina-voice-status');if(bottom&&voiceStatus)bottom.before(voiceStatus);
 function mark(el){if(el.nodeType===1&&el.matches('.message.assistant')&&!el.dataset.persona)el.dataset.persona='lina';}
 for(const el of chat.children)mark(el);new MutationObserver(records=>{for(const r of records)for(const el of r.addedNodes)mark(el);}).observe(chat,{childList:true});
