@@ -100,6 +100,7 @@ window.addEventListener('pagehide',()=>{lastSpeech=null;lastText='';window.LinaE
  window.addEventListener('message',e=>{
   if(e.origin!==location.origin||e.source!==window.parent||!active)return;
   const d=e.data;if(!d||typeof d.type!=='string')return;
+  if(d.type==='sb-lina-ping'){window.parent.postMessage({type:'sb-lina-ready'},location.origin);return;}
   if(d.type==='sb-lina-pause'){suspended=!!d.paused;quiet();return;}
   if(d.type==='sb-lina-stop'){quiet();return;}
   if(suspended)return;
