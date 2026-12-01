@@ -34,17 +34,23 @@ module.exports=async(req,res)=>{
  if(v.n>=8)return quota(res,'voice_limit',Math.max(1,Math.ceil((v.end-now)/1000)));v.n++;total++;limits.set(ip,v);
  if(b.engine==='kokoro'){
   if(isArabic||b.text.length>900)return fail(res,400,'invalid_request');
+  const cancel=new AbortController();
+  const disconnected=()=>{if(!res.writableEnded)cancel.abort();};
+  req.once('aborted',disconnected);res.once('close',disconnected);
   try{
    const {synthesizeKokoro}=await import('../scripts/kokoro-server.mjs');
-   const audio=await synthesizeKokoro(b.text,'af_heart');
+   const audio=await synthesizeKokoro(b.text,'af_heart',{signal:cancel.signal});
+   if(cancel.signal.aborted)return;
    res.setHeader('X-SB-Voice-Provider','kokoro');
    res.setHeader('Content-Type','audio/wav');
    return res.status(200).send(audio);
   }catch(error){
-   if(error.code==='kokoro_busy')return quota(res,'voice_limit',5);
+   if(cancel.signal.aborted)return;
+   if(error.code==='kokoro_busy')return quota(res,'kokoro_busy',5);
+   if(error.code==='kokoro_timeout')return fail(res,504,'provider_timeout');
    console.warn('SB_TTS Kokoro unavailable',error.code||error.name,String(error.cause?.message||error.message).slice(0,200));
    return fail(res,502,'provider_unavailable');
-  }
+  }finally{req.removeListener('aborted',disconnected);res.removeListener('close',disconnected);}
  }
  if(isArabic)return arabicVoice(b,probe,probe&&req.query.sample==='1',res);
  const independent=await independentVoice(b).catch(()=>null);if(independent){console.info('SB_TTS success',independent.provider);if(probe)return res.status(200).json({ok:true,provider:independent.provider,bytes:independent.audio.length});res.setHeader('X-SB-Voice-Provider',independent.provider);res.setHeader('Content-Type',independent.mime);return res.status(200).send(independent.audio);}
