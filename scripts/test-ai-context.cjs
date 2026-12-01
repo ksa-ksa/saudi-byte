@@ -156,6 +156,10 @@ async function request(question=req.body.question){
  assert.ok(found.some(x=>/December 18, 2026/.test(x.detail)));
  assert.ok(found.some(x=>/not an official announcement/.test(x.detail)));
  assert.equal(sandbox.knowledgeSearchTerms(lookup.query),'Avengers: Doomsday');
+ assert.equal(sandbox.explicitFilmChoices(sandbox.currentLookupIntent('tell me about doomsday film',[],Date.UTC(2026,11,1))).length,2);
+ assert.equal(sandbox.filmCatalogTitle(sandbox.currentLookupIntent('tell me about inception film',[],Date.UTC(2026,11,1))),'inception');
+ assert.equal(sandbox.browserSearchSources({executed_tools:[{search_results:{results:[{url:'https://example.com/article',title:'Example'}]}}]}).length,1);
+ assert.equal(sandbox.browserSearchSources({content:'https://invented.example'}).length,0);
  const follow=sandbox.currentLookupIntent('tell me about doomsday film',[{role:'user',parts:[{text:'i need info about doomsday 2026 film marval'}]},{role:'model',parts:[{text:'Avengers Doomsday'}]}],Date.UTC(2026,11,1));
  assert.equal(sandbox.knowledgeSearchTerms(follow.query),'Avengers: Doomsday');
  sandbox.fetch=async(input)=>{const u=new URL(input);if(u.hostname==='en.wikipedia.org')return {ok:true,json:async()=>({query:{pages:[{ns:0,title:'War Babies (band)',extract:'A long unrelated reference with the word Doomsday somewhere in its contents.',fullurl:'https://en.wikipedia.org/wiki/War_Babies_(band)'}]}})};return {ok:true,text:async()=>''};};
@@ -172,6 +176,10 @@ async function request(question=req.body.question){
  const first=await sandbox.cachedKnowledgeLookup(query,'en');const count=calls;
  assert.ok(first[0].retrievedAt);
  await sandbox.cachedKnowledgeLookup(query,'en');assert.equal(calls,count);
+ sandbox.fetch=async(input)=>{const u=new URL(input);if(u.hostname==='itunes.apple.com')return {ok:true,json:async()=>({results:[{kind:'feature-movie',trackName:'Inception',releaseDate:'2010-07-16',artistName:'Christopher Nolan',trackViewUrl:'https://itunes.apple.com/us/movie/inception/id123',longDescription:'A science-fiction thriller.'},{kind:'feature-movie',trackName:'Unrelated',trackViewUrl:'https://itunes.apple.com/us/movie/other/id456'}]})};throw Error('network unavailable');};
+ const catalog=await sandbox.filmCatalogLookup({query:'inception film',film:true});assert.equal(catalog.length,1);assert.match(catalog[0].detail,/2010/);
+ const choices=await request('tell me about doomsday film');assert.equal(choices.body.provider,'dated_film_choices');assert.equal(choices.body.sources.length,2);
+ console.log('Lina film catalog and ambiguous title regressions passed');
  console.log('Lina public knowledge and cache regressions passed');
  console.log('Lina live lookup and no-source fallback regressions passed');
  console.log('Lina sexual-health education prompt regression passed');
