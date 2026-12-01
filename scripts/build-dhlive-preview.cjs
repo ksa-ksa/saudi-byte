@@ -40,12 +40,15 @@ const files={
  const packaged=await fs.readFile(zip).catch(e=>{if(e.code==='ENOENT')return null;throw e;});
  if(packaged){
   if(packaged.length!==451283||crypto.createHash('sha256').update(packaged).digest('hex')!=='fc6190801b22761bb0bbd724ec4fb0983567b3ffcfda0a77a40f5eeede58cd5c')throw Error('Approved Lina package checksum mismatch');
-  const page=path.join(root,'public/ai-assistant.html');
+  const page=path.join(root,'public/ai-assistant.html'),preview=await fs.readFile(path.join(dest,'index.html'),'utf8');
   const html=await fs.readFile(page,'utf8');
-  if(!html.includes('</head>'))throw Error('Missing assistant entry anchor');
-  await fs.writeFile(page,html.replace('</head>','<script src="/assets/dhlive-preview/sb-lina-entry.js"></script></head>'));
-  await fs.writeFile(path.join(dest,'sb-lina-entry.js'),"if(new URLSearchParams(location.search).get('classic')!=='1')location.replace('/assets/dhlive-preview/index.html');\n");
-  console.log('SB_LINA_HOSTED_READY: approved package verified; classic assistant remains accessible');
+  if(!html.includes('</head>')||!preview.includes('</style>'))throw Error('Missing assistant entry anchor');
+  const style='body.lite .lina-face-wrap .sb-lina-live-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;pointer-events:none;z-index:2;background:#10090c}body.lite .sb-live-avatar-ready .sb-lina-live-frame{display:block}';
+  const embeddedStyle='html,body,main,.grid,.grid>section:first-child,.stage{width:100%!important;height:100%!important;margin:0!important;padding:0!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;display:block!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#10090c!important}main>header,.grid>section:nth-child(2),.grid>section:first-child>.pad,#mode{display:none!important}.stage img,.stage canvas{object-fit:contain!important}';
+  await fs.writeFile(page,html.replace('</head>','<style id="sb-lina-embedded-style">'+style+'</style><script defer src="/assets/dhlive-preview/sb-lina-bridge.js?v=1"></script></head>'));
+  await fs.writeFile(path.join(dest,'avatar.html'),preview.replace('</style>',embeddedStyle+'</style>').replace('<title>LINA · REAL FACE V5 | SAUDI BYTE</title>','<title>Lina portrait</title>'));
+  console.log('SB_LINA_HOSTED_READY: verified package; embedded avatar in original assistant; no redirect');
+
  }else console.log('SB_LINA_HOSTED_PENDING: add approved ZIP to assets/dhlive-preview; original assistant remains default');
  console.log('SB_DH_ENGINE_READY',rev);
 })().catch(e=>{console.error(e);process.exitCode=1;});
