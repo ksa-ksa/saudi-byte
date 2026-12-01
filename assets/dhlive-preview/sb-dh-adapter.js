@@ -92,5 +92,5 @@ $('replay').addEventListener('click',()=>void replay());
 $('clearChat').addEventListener('click',()=>{if(busy)return;history=[];lastSpeech=null;lastText='';$('chat').replaceChildren();add('assistant',"Hi! I'm Lina. How can I help you?");buttons();status('Conversation cleared.');});
 $('custom').addEventListener('click',()=>void boot());$('reset').addEventListener('click',()=>location.reload());$('form').addEventListener('submit',e=>{e.preventDefault();void run();});$('sample').addEventListener('click',()=>void run(true));$('stop').addEventListener('click',()=>stop());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&busy)stop();});
-window.addEventListener('pagehide',()=>{lastSpeech=null;lastText='';window.LinaExpressions?.dispose();stop(true);if(active){isPaused=true;videoProcessor.pause();}urls.forEach(URL.revokeObjectURL);ctx?.close().catch(()=>{});});buttons();
+window.addEventListener('pagehide',()=>{lastSpeech=null;lastText='';window.LinaExpressions?.dispose();stop(true);if(active){isPaused=true;videoProcessor.pause();}urls.forEach(URL.revokeObjectURL);ctx?.close().catch(()=>{});});window.addEventListener('DOMContentLoaded',()=>{void boot();},{once:true});buttons();
 })();
