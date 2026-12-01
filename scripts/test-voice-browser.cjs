@@ -2,7 +2,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),http=require('nod
 const root=path.resolve(__dirname,'..','public');
 const policy="object-src 'none'; base-uri 'self'; script-src 'self'; require-trusted-types-for 'script'; trusted-types sb-kokoro-worker; worker-src 'self'";
 const workerPolicy="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'";
-const types={'.html':'text/html','.css':'text/css','.png':'image/png','.webp':'image/webp','.mjs':'application/javascript','.js':'application/javascript','.wasm':'application/wasm','.json':'application/json','.onnx':'application/octet-stream','.bin':'application/octet-stream'};
+const types={'.html':'text/html','.css':'text/css','.png':'image/png','.webp':'image/webp','.gif':'image/gif','.mjs':'application/javascript','.js':'application/javascript','.wasm':'application/wasm','.json':'application/json','.onnx':'application/octet-stream','.bin':'application/octet-stream'};
 async function main(){
 const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');if(url.pathname==='/'){res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':policy,'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'credentialless'});res.end('<!doctype html><html><body>Voice engine smoke test</body></html>');return;}const file=path.join(root,url.pathname);if(!file.startsWith(root+path.sep))throw Error('path');const b=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cross-Origin-Opener-Policy':'same-origin','Content-Security-Policy':url.pathname==='/ai-assistant.html'?policy.replace('trusted-types sb-kokoro-worker','trusted-types dompurify sb-html sb-script sb-pwa sb-kokoro-worker'):url.pathname.includes('/nabra/')? "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; object-src 'none'":workerPolicy,'Cache-Control':'no-cache','Cross-Origin-Embedder-Policy':'credentialless'});res.end(b);}catch(e){res.writeHead(404);res.end('missing');}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
@@ -54,6 +54,8 @@ await poll(()=>ui.evaluate(()=>document.body.classList.contains('lina-motion-dis
 await ui.locator('[data-one-mode="human"]').click();
 await poll(()=>ui.evaluate(()=>!document.body.classList.contains('lina-motion-disabled')&&document.querySelector('.one-persona').classList.contains('lina-motion-running')),3000);
 report.humanAvatarTested=true;
+ await poll(()=>ui.evaluate(()=>document.querySelector('.one-persona').classList.contains('lina-gif-idle')&&getComputedStyle(document.querySelector('.lina-face-wrap')).backgroundImage.includes('lina-idle-v1.gif')&&getComputedStyle(document.getElementById('lina-face')).visibility==='hidden'),10000);
+ report.idleGifTested=true;
 await ui.locator('#lina-cinema-open').click();
 await poll(()=>ui.evaluate(()=>!document.getElementById('lina-cinema').hidden&&document.querySelector('#lina-cinema-stage #lina-face')&&document.querySelectorAll('#lina-face').length===1&&document.getElementById('continuous').getAttribute('aria-pressed')==='false'),5000);
 await ui.locator('#lina-cinema-mic').click();
@@ -100,7 +102,7 @@ try{
  if(cloudRequests.length!==2)throw Error('Voice queue exceeded the two-request concurrency limit');
  if(await ui.evaluate(()=>window.__voicePlay.length))throw Error('Playback began before all audio was prepared');
 }finally{holdCloud=null;releaseCloud();}
-await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='lina'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025&&Number(document.body.style.getPropertyValue('--speech-shape'))>0),20000);report.acousticMotionTested=true;
+await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='lina'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025&&Number(document.body.style.getPropertyValue('--speech-shape'))>0&&!document.querySelector('.one-persona').classList.contains('lina-gif-idle')),20000);report.acousticMotionTested=true;
 await poll(()=>ui.evaluate(()=>window.__voiceEnds===1&&!document.getElementById('status').classList.contains('status-active')),20000);
 const playback=await ui.evaluate(()=>window.__voiceDurations);
 const ordered=completedCloud.slice().sort((a,b)=>uiReply.indexOf(a)-uiReply.indexOf(b));
@@ -112,6 +114,7 @@ report.wholeCloudReplyTested=true;
 report.voiceChunkRetryTested=true;
 report.voiceChunks=ordered.length;
 report.wholeCloudReplySeconds=playback[0];
+ await poll(()=>ui.evaluate(()=>document.querySelector('.one-persona').classList.contains('lina-gif-idle')),5000);report.gifSpeechSwitchTested=true;
 await ui.locator('#stop').click();
 await ui.evaluate(()=>{const web=document.getElementById('web');web.checked=false;web.dispatchEvent(new Event('change',{bubbles:true}));const voice=document.getElementById('voice');voice.checked=false;voice.dispatchEvent(new Event('change',{bubbles:true}));});
 uiReply='The example answer is available at https://example.com/report.';
