@@ -27,15 +27,26 @@ async function request(url,body,parent,ms,read){
  finally{clearTimeout(timer);parent.removeEventListener('abort',cancel);}
 }
 function blob(bytes,type){const u=URL.createObjectURL(new Blob([bytes],{type}));urls.push(u);return u;}
+const approvedDigest='fc6190801b22761bb0bbd724ec4fb0983567b3ffcfda0a77a40f5eeede58cd5c';
+async function approvedPackage(){
+ const response=await fetch('./LINA_REAL_FACE_V2_ASSETS.zip',{cache:'no-cache',signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw Error('Hosted avatar package is not available yet.');
+ const length=Number(response.headers.get('content-length')||0);if(length>1000000)throw Error('Invalid hosted package size');
+ const bytes=await response.arrayBuffer();if(bytes.byteLength!==451283)throw Error('Hosted package size mismatch');
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+ if(digest!==approvedDigest)throw Error('Hosted package checksum mismatch');
+ return bytes;
+}
 async function boot(){
- if(starting||active||bootFailed)return;const file=$('packageFile').files[0];if(!file){status('Choose your LINA_REAL_FACE_V2_ASSETS.zip first.');return;}if(file.size>20_000_000){status('ZIP exceeds the 20 MB preview limit.');return;}
- starting=true;buttons();status('Validating your local Lina package…');
+ if(starting||active||bootFailed)return;const file=$('packageFile').files[0];if(file&&file.size>20_000_000){status('ZIP exceeds the 20 MB preview limit.');return;}
+ starting=true;buttons();status('Loading Lina…');
  try{
   if(!window.pako||typeof qtLoad!=='function'||typeof createQtAppInstance!=='function'||typeof newVideoTask!=='function'||!gl)throw Error('WebGL2 or DH_live engine unavailable');
-  const files=zipAssets(new Uint8Array(await file.arrayBuffer()));const data=files.get('assets/combined_data.json.gz'),model=validate(data);
+  let bytes;try{bytes=file?await file.arrayBuffer():await approvedPackage();}catch(e){status('Lina package unavailable. Select the original ZIP for testing.');$('localPackage').open=true;return;}
+  const files=zipAssets(new Uint8Array(bytes));const data=files.get('assets/combined_data.json.gz'),model=validate(data);
   const image=files.get('assets/thumbnail.jpg');if(image)$('portrait').src=blob(image,'image/jpeg');
   CONFIG.videoSrc=blob(files.get('assets/01.mp4'),'video/mp4');CONFIG.dataSrc=blob(data,'application/gzip');CONFIG.chromaKeyEnabled=false;
-  ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume().catch(()=>{});
+  ctx=new (window.AudioContext||window.webkitAudioContext)();void ctx.resume().catch(()=>{});
   status('Initializing original DH_live WASM engine…');
   await qtLoad({locateFile:name=>new URL(name==='DHLiveMini.wasm'?'./DHLiveMini.wasm':name,location.href).href,qt:{entryFunction:window.createQtAppInstance,containerElements:[$('screen')]}});
   if(typeof Module._setAudioBuffer!=='function')throw Error('Speech interface missing');
