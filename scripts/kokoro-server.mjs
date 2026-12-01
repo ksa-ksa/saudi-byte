@@ -9,9 +9,8 @@ const checksums={
   'model.onnx':'fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478',
   'vocab.json':'77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34',
   'af_heart.bin':'d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b',
-  'bm_george.bin':'c4b235a4c1f2cd3b939fed08b899ce9385638b763f7b73a59616c4fc9bd6c9bc',
 };
-const voices=new Set(['af_heart','bm_george']);
+const voices=new Set(['af_heart']);
 const voiceStyles=new Map();
 let engine,tail=Promise.resolve(),queued=0;
 
