@@ -74,7 +74,7 @@ await ui.locator('#lina-cinema-cc').click();
 await poll(()=>ui.evaluate(()=>document.getElementById('lina-cinema-caption').hidden),3000);
 await ui.locator('#lina-cinema-exit').click();
 await poll(()=>ui.evaluate(()=>document.getElementById('lina-cinema').hidden&&!!document.querySelector('.lite-shell #lina-face')&&!document.querySelector('.lite-shell').inert&&document.getElementById('continuous').getAttribute('aria-pressed')==='false'),5000);
-if(await ui.locator('#lina-cinema-title').textContent()!=='LINA CINEMA 3.0')throw Error('Cinema 3 title missing');if(await ui.locator('#lina-cinema-timer').textContent()!=='00:00')throw Error('Cinema timer did not reset');report.cinemaModeTested=true;
+if(await ui.locator('#lina-cinema-title').textContent()!=='LINA CINEMA 5.0')throw Error('Cinema 5 title missing');if(await ui.locator('#lina-cinema-timer').textContent()!=='00:00')throw Error('Cinema timer did not reset');report.cinemaModeTested=true;
 
 
 async function poll(fn,ms){const until=Date.now()+ms;while(Date.now()<until){if(await fn())return;await new Promise(r=>setTimeout(r,100));}throw Error('UI condition timed out');}
