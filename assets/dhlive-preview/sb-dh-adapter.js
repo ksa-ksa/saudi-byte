@@ -53,11 +53,11 @@ async function boot(){
   await newVideoTask();
   if(!videoProcessor.video||!videoProcessor.video.videoWidth||dataSets.length!==model.frame_num*2)throw Error('Video and landmark data mismatch');
   $('portrait').hidden=true;$('canvas_video').hidden=false;active=true;
-  if(location.pathname.endsWith('/avatar.html')&&window.parent!==window){$('localPackage').open=false;}
+  if(typeof location!=='undefined'&&location.pathname.endsWith('/avatar.html')&&window.parent!==window){$('localPackage').open=false;}
   window.LinaExpressions?.attach(canvas_video,model);
   $('mode').textContent='LINA · REAL FACE V5';
   status('Engine initialized. Try the expression menu and test HEART speech.');
-  if(location.pathname.endsWith('/avatar.html')&&window.parent!==window)window.parent.postMessage({type:'sb-lina-ready'},location.origin);
+  if(typeof location!=='undefined'&&location.pathname.endsWith('/avatar.html')&&window.parent!==window)window.parent.postMessage({type:'sb-lina-ready'},location.origin);
  }catch(e){bootFailed=true;status('Engine error: '+String(e.message||e).slice(0,240)+'. Reload the page before retrying.');$('mode').textContent='ENGINE NOT READY';}
  finally{starting=false;buttons();}
 }
@@ -94,7 +94,7 @@ $('replay').addEventListener('click',()=>void replay());
 $('clearChat').addEventListener('click',()=>{if(busy)return;history=[];lastSpeech=null;lastText='';$('chat').replaceChildren();add('assistant',"Hi! I'm Lina. How can I help you?");buttons();status('Conversation cleared.');});
 $('custom').addEventListener('click',()=>void boot());$('reset').addEventListener('click',()=>location.reload());$('form').addEventListener('submit',e=>{e.preventDefault();void run();});$('sample').addEventListener('click',()=>void run(true));$('stop').addEventListener('click',()=>stop());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&busy)stop();});
-window.addEventListener('pagehide',()=>{lastSpeech=null;lastText='';window.LinaExpressions?.dispose();stop(true);if(active){isPaused=true;videoProcessor.pause();}urls.forEach(URL.revokeObjectURL);ctx?.close().catch(()=>{});});if(location.pathname.endsWith('/avatar.html')&&window.parent!==window){
+window.addEventListener('pagehide',()=>{lastSpeech=null;lastText='';window.LinaExpressions?.dispose();stop(true);if(active){isPaused=true;videoProcessor.pause();}urls.forEach(URL.revokeObjectURL);ctx?.close().catch(()=>{});});if(typeof location!=='undefined'&&location.pathname.endsWith('/avatar.html')&&window.parent!==window){
  let suspended=false;
  const quiet=()=>{window.LinaExpressions?.stop();if(active&&ctx)try{feed(wav16(ctx.createBuffer(1,1600,16000)));}catch{}};
  window.addEventListener('message',e=>{
