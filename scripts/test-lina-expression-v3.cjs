@@ -16,3 +16,19 @@ const aligned=a.cues('Happy now! Sorry now.',4,pauses);assert.equal(aligned.leng
 assert.equal(a.cues('',0)[0].mood,'neutral');
 assert.equal(a.cues('Hello.',NaN)[0].at,0);
 console.log('SB_LINA_V4_OK: actual PCM pause detection, aligned mood cues and empty-input safety');
+
+async function adapterTest(){
+ const elements=new Map(),element=id=>{if(!elements.has(id))elements.set(id,{checked:true,value:'',disabled:false,textContent:'',addEventListener(){},append(){},replaceChildren(){}});return elements.get(id);};
+ let requests=0,plays=0;const buffer={duration:.1,length:1600,sampleRate:16000,getChannelData:()=>new Float32Array(1600)};
+ const node=()=>({connect(){},disconnect(){},stop(){},start(){plays++;queueMicrotask(()=>this.onended?.());}});
+ const ctx={destination:{},resume:async()=>{},createBuffer:()=>buffer,decodeAudioData:async()=>buffer,createBufferSource:node};
+ const scope={window:{addEventListener(){},LinaExpressions:{stop(){},setThinking(){},speak(){}}},document:{getElementById:element,createElement:()=>({}),addEventListener(){}},AbortController,setTimeout,clearTimeout,queueMicrotask,Module:{_malloc:()=>1,_free(){},_setAudioBuffer(){},HEAPU8:new Uint8Array(10000)},OfflineAudioContext:class{constructor(){this.destination={};}createBufferSource(){return {connect(){},start(){}};}async startRendering(){return buffer;}},fetch:async(url,opts)=>{if(url==='/timeout')return new Promise((resolve,reject)=>{if(opts.signal.aborted)reject(Error('aborted'));else opts.signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true});});requests++;return {ok:true,headers:{get:()=> 'kokoro'},arrayBuffer:async()=>new ArrayBuffer(32)};}};
+ let src=fs.readFileSync(path.join(__dirname,'../assets/dhlive-preview/sb-dh-adapter.js'),'utf8');
+ const anchor='buttons();\n})();';assert(src.includes(anchor));src=src.replace(anchor,'buttons();window.test={activate(c){active=true;ctx=c;},run,replay,request};\n})();');
+ vm.runInNewContext(src,scope);const t=scope.window.test;t.activate(ctx);
+ await t.run(true);await t.replay();assert.equal(requests,1);assert.equal(plays,2);
+ await assert.rejects(t.request('/timeout',{},new AbortController().signal,5,async r=>r),/timed out/);
+ for(const id of ['replay','clearChat'])assert(html.includes('id="'+id+'"'));
+ console.log('SB_LINA_V5_OK: cached replay avoids duplicate synthesis; request timeout tested');
+}
+adapterTest().catch(e=>{console.error(e);process.exitCode=1;});
