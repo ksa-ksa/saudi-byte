@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../api/sb-ai-beta.js'),'utf8');
-const sandbox={module:{exports:{}},console,URL,URLSearchParams,AbortSignal,process:{env:{}}};
+const sandbox={module:{exports:{}},require:require("node:module").createRequire(require("node:path").join(__dirname,"../api/sb-ai-beta.js")),console,URL,URLSearchParams,AbortSignal,process:{env:{}}};
 vm.createContext(sandbox);
 vm.runInContext(source,sandbox,{filename:'sb-ai-beta.js'});
 const run=(q,h=[])=>sandbox.contextRoute(q,h.map(([role,text])=>({role,parts:[{text}]})));
@@ -190,6 +190,15 @@ async function request(question=req.body.question){
  sandbox.fetch=async(input)=>{const u=new URL(input);if(u.hostname==='itunes.apple.com')return {ok:true,json:async()=>({results:[{kind:'feature-movie',trackName:'Inception',releaseDate:'2010-07-16',artistName:'Christopher Nolan',trackViewUrl:'https://itunes.apple.com/us/movie/inception/id123',longDescription:'A science-fiction thriller.'},{kind:'feature-movie',trackName:'Unrelated',trackViewUrl:'https://itunes.apple.com/us/movie/other/id456'}]})};throw Error('network unavailable');};
  const catalog=await sandbox.filmCatalogLookup({query:'inception film',film:true});assert.equal(catalog.length,1);assert.match(catalog[0].detail,/2010/);
  const choices=await request('tell me about doomsday film');assert.equal(choices.body.provider,'dated_film_choices');assert.equal(choices.body.sources.length,2);
+ sandbox.fetch=async input=>{
+  assert.equal(String(input),'https://movies.disney.com/avengers-doomsday');
+  return {ok:true,text:async()=>'<html><h1>Avengers: Doomsday</h1><div>Release Date: December 18, 2026</div></html>'};
+ };
+ const doomsday=await request('tell me about doomsday film 2026');
+ assert.equal(doomsday.body.provider,'official_film');
+ assert.match(doomsday.body.answer,/US theatrical release date: December 18, 2026/);
+ assert.doesNotMatch(doomsday.body.answer,/December 14/);
+ assert.equal(sandbox.cleanResearchAnswer('December 18, 2026 【0†L17-L19】.'),'December 18, 2026.');
  console.log('Lina film catalog and ambiguous title regressions passed');
  console.log('Lina public knowledge and cache regressions passed');
  console.log('Lina live lookup and no-source fallback regressions passed');

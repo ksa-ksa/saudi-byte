@@ -5,7 +5,7 @@
  const N=256,ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true}),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  if(!ctx){toggle.disabled=true;return;}
  let source,frame,fields,raf=0,visible=true,lastActivity=performance.now(),lastFrame=0,blinkAt=performance.now()+3400,blinkStart=0,voice=0,smile=0,pose=0,expression='neutral',reply='',request='',lastState='',active=false;
- const names={speaking:'Speaking',neutral:'Ready',happy:'Smiling',laugh:'Laughing',sad:'Compassionate',thinking:'Thinking',surprise:'Surprised',listening:'Listening'};
+ const names={speaking:'Speaking',neutral:'Ready',happy:'Smiling',laugh:'Laughing',sad:'Compassionate',thinking:'Thinking',audio:'Preparing audio',surprise:'Surprised',listening:'Listening'};
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),sq=x=>x*x;
  function field(x,y,cx,cy,rx,ry,angle=-.22){const dx=x-cx,dy=y-cy,co=Math.cos(angle),si=Math.sin(angle),u=dx*co+dy*si,v=-dx*si+dy*co;return {u,v,g:Math.exp(-2.5*(sq(u/rx)+sq(v/ry))),co,si};}
  function setup(){
@@ -20,6 +20,8 @@
  function current(){
   const s=status.textContent.toLowerCase();
   if(body.dataset.speakingPersona){if(/giggling|laugh/i.test(s)||classify(request)==='laugh')return 'laugh';return classify(reply)==='neutral'?'speaking':classify(reply);}
+  if(!status.classList.contains('status-active'))return classify(reply);
+  if(/preparing.*(?:audio|voice)|جاري تجهيز الصوت/i.test(s))return 'audio';
   if(/listening|recording|استماع/i.test(s))return 'listening';
   if(/thinking|prepar|generat|working|analyz|processing|انتظر|جاري/i.test(s))return 'thinking';
   return classify(reply);

@@ -1,0 +1,17 @@
+.sb-section-updates {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid #674550;
+  border-radius: 14px;
+  background: #17131b;
+  color: #f6eaf0;
+}
+.sb-section-updates header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sb-section-updates h3 { margin: 0; font-size: clamp(17px, 2vw, 22px); color: #fff; }
+.sb-section-updates button { min-height: 38px; padding: 6px 12px; border: 1px solid #775562; border-radius: 8px; background: #36232f; color: #fff; cursor: pointer; font: inherit; }
+.sb-section-updates button:disabled { opacity: .55; cursor: default; }
+.sb-section-updates p { margin: 8px 0; color: #d3bcc8; font-size: .84rem; }
+.sb-section-updates ul { padding: 0; margin: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(225px,100%),1fr)); gap: 8px; }
+.sb-section-updates li { min-width: 0; padding: 9px 11px; border: 1px solid #4b3644; border-radius: 8px; }
+.sb-section-updates a { color: #fff; line-height: 1.4; overflow-wrap: anywhere; }
+.sb-section-updates small { display: block; margin-top: 4px; color: #d9bdcc; }
