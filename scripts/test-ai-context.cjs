@@ -43,9 +43,10 @@ const feedItem=(title,url,date)=>`<item><title>${title}</title><link>${url}</lin
 const recent=new Date(Date.now()-12*3600000).toUTCString();
 const stale=new Date(Date.now()-10*86400000).toUTCString();
 const req={method:'POST',headers:{origin:'https://test.invalid',host:'test.invalid'},body:{question:'اخبار عن السعودية',lang:'en',history:[]}};
+let requestSequence=0;
 async function request(question=req.body.question){
  const res={setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;}};
- await sandbox.module.exports({...req,body:{...req.body,question}},res);
+ await sandbox.module.exports({...req,headers:{...req.headers,'x-forwarded-for':'test-context-'+(++requestSequence)},body:{...req.body,question}},res);
  return res;
 }
 (async()=>{
