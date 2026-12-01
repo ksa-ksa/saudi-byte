@@ -1,7 +1,5 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {createRequire} from 'node:module';
-import {dirname,join} from 'node:path';
 import * as ort from 'onnxruntime-web/wasm';
 import {phonemize} from './kokoro-phonemize.mjs';
 import {concat,toWavBlob} from './kokoro-audio.mjs';
@@ -12,7 +10,6 @@ const voices=new Set(['af_heart','bm_george']);
 const voiceStyles=new Map();
 let engine,tail=Promise.resolve(),queued=0;
 ort.env.wasm.numThreads=1;
-const require=createRequire(import.meta.url);
 
 async function asset(file){
   try{
@@ -29,8 +26,9 @@ function getEngine(){
     const vocab=JSON.parse(new TextDecoder().decode(configuration)).model?.vocab;
     if(!Number.isInteger(vocab?.[' ']))throw Error('Invalid Kokoro vocabulary');
     try{
-      const runtime=dirname(require.resolve('onnxruntime-web/wasm'));
-      ort.env.wasm.wasmBinary=await readFile(join(runtime,'ort-wasm-simd-threaded.wasm'));
+      const wasmPath='node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm';
+      ort.env.wasm.wasmBinary=await readFile(wasmPath)
+        .catch(async()=>new Uint8Array(await asset('ort/ort-wasm-simd-threaded.wasm')));
       const session=await ort.InferenceSession.create(model,{executionProviders:['wasm'],logSeverityLevel:3});
       return {session,vocab};
     }catch(error){
