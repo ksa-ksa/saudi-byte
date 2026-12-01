@@ -16,6 +16,20 @@ return {heart,emma,george,enColdMs,enWarmMs,firstPhraseMs,prewarmMs,backend,thre
 // Exercise the real assistant UI with a stubbed text response, never call a billable API.
 console.log('SB_ENGINE_BENCHMARK',JSON.stringify(report));const ui=await browser.newPage();await ui.addInitScript(()=>{localStorage.setItem('sb-lina-desktop-language','en');localStorage.setItem('sb-lite-voice-prefs-v1',JSON.stringify({language:'en',dialect:'ar-SA',selected:{ar:'nabra',en:'kokoro:af_heart'},rates:{ar:.85,en:1},autoByLang:{ar:false,en:true},voice:true}));window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;const A=window.Audio;window.Audio=function(...args){const a=new A(...args);a.addEventListener('playing',()=>{window.__voicePlay.push(performance.now());window.__voiceDurations.push(a.duration);});a.addEventListener('ended',()=>window.__voiceEnds++);return a;};window.Audio.prototype=A.prototype;});
 let capturedNickname=null,uiReply='Hello! How can I help?';await ui.route('**/api/sb-ai-beta',route=>{capturedNickname=route.request().postDataJSON().nickname;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({answer:uiReply,sources:[],media:[]})});});
+const cloudWav=Buffer.alloc(44+24000*2);
+cloudWav.write('RIFF');cloudWav.writeUInt32LE(cloudWav.length-8,4);cloudWav.write('WAVEfmt ',8);
+cloudWav.writeUInt32LE(16,16);cloudWav.writeUInt16LE(1,20);cloudWav.writeUInt16LE(1,22);
+cloudWav.writeUInt32LE(24000,24);cloudWav.writeUInt32LE(48000,28);cloudWav.writeUInt16LE(2,32);
+cloudWav.writeUInt16LE(16,34);cloudWav.write('data',36);cloudWav.writeUInt32LE(cloudWav.length-44,40);
+for(let i=44;i<cloudWav.length;i+=2)cloudWav.writeInt16LE(Math.round(7500*Math.sin(i/35)),i);
+const cloudRequests=[];
+let holdCloud,lastCloud;
+await ui.route('**/api/sb-ai-voice',async route=>{
+  cloudRequests.push(route.request().postDataJSON());
+  if(holdCloud){const wait=holdCloud;holdCloud=null;await wait;}
+  await route.fulfill({contentType:'audio/wav',headers:{'X-SB-Voice-Provider':'test'},body:cloudWav});
+  lastCloud=Date.now();
+});
 ui.on('pageerror',e=>console.log('VOICE_UI_ERROR',e.message));
 await ui.goto('http://127.0.0.1:'+server.address().port+'/ai-assistant.html');
 await poll(()=>ui.evaluate(()=>{const imgs=[...document.querySelectorAll('.one-persona img')];return imgs.length===2&&imgs.every(i=>i.complete&&i.naturalWidth===384&&i.naturalHeight===400);}),15000);report.referencePortraitsTested=true;
@@ -25,34 +39,26 @@ await ui.evaluate(()=>document.getElementById('lite-privacy-menu').click());awai
 await poll(()=>ui.evaluate(()=>document.querySelector('#chat')?.textContent.includes('Hello! How can I help?')),20000);
 const displayed=await ui.evaluate(()=>performance.now());await poll(()=>ui.evaluate(()=>window.__voicePlay.length>0),150000);report.uiAutoPlayMs=Math.max(0,Math.round(await ui.evaluate(()=>window.__voicePlay[0])-displayed));report.uiAutoPlayed=true;if(!await ui.evaluate(()=>!!document.querySelector('.message.assistant .reply-player button')&&!!document.querySelector('.message.assistant .reply-bars i')))throw Error('Missing reply audio player');report.replyPlayerTested=true;if(capturedNickname!=='Sky')throw Error('Nickname not forwarded');report.nicknameTested=true;report.uiIsolated=await ui.evaluate(()=>crossOriginIsolated);
 await ui.locator('#stop').click();await ui.locator('#lina-profile').selectOption('george');if(!await ui.evaluate(()=>document.getElementById('voice-choice').value==='kokoro:bm_george'&&document.getElementById('lina-name').textContent==='Lina & George'))throw Error('George profile or shared heading mismatch');await ui.locator('#lina-profile').selectOption('lina');report.englishOnly=await ui.evaluate(()=>document.documentElement.lang==='en'&&document.getElementById('language').value==='en'&&!document.getElementById('heart-gpu')&&!document.getElementById('nabra-trial'));if(!report.englishOnly)throw Error('English-only UI expected');
-// The first segment should play while the remaining segments are synthesized.
-uiReply='Keep your computer clean and give it enough room to breathe. Close unused programs when gaming. Check for updates regularly. Keep the cooling vents clear, monitor temperatures during demanding games, and restart after installing important updates when convenient.';
-const expectedParts=await ui.evaluate(text=>{
-  const chunks=speechChunks(text,90,180);
-  if(chunks.join(' ')!==text||chunks[0].length>90||chunks.some(chunk=>chunk.length>180))throw Error('Speech chunking lost text or exceeded its limits');
-  return chunks.length;
-},uiReply);
-if(expectedParts<2)throw Error('Multi-part fixture invalid');
-async function verifyQueuedReply(persona,question){
-  await ui.locator('#lina-profile').selectOption(persona);
-  await ui.evaluate(()=>{window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;});
-  await ui.locator('#question').fill(question);
-  await ui.locator('#send').click();
-  await poll(()=>ui.evaluate(persona=>document.body.dataset.speakingPersona===persona&&
-    Number(document.body.style.getPropertyValue('--speech-level'))>0.025,persona),120000);
-  await poll(()=>ui.evaluate(count=>window.__voiceEnds===count&&!document.getElementById('status').classList.contains('status-active'),expectedParts),150000);
-  const playback=await ui.evaluate(()=>({
-    durations:window.__voiceDurations,
-    activePortrait:document.body.dataset.speakingPersona,
-  }));
-  const total=playback.durations.reduce((sum,duration)=>sum+duration,0);
-  if(playback.durations.length!==expectedParts||playback.durations.some(duration=>!Number.isFinite(duration)||duration<=0)||total<5||playback.activePortrait)throw Error('Incomplete queued playback for '+persona);
-  return total;
-}
-report.linaQueuedAudioSeconds=await verifyQueuedReply('lina','Give me a useful tip');
-report.georgeQueuedAudioSeconds=await verifyQueuedReply('george','Read the whole answer again');
-report.continuousParts=expectedParts;
-report.speakingPortraitsTested=true;
+// A long reply can be synthesized in parallel but must play on one audio element.
+uiReply='Keep the cooling vents clear and monitor temperature during games. '.repeat(30).trim();
+await ui.locator('#lina-profile').selectOption('george');
+await ui.evaluate(()=>{window.__voicePlay=[];window.__voiceDurations=[];window.__voiceEnds=0;});
+cloudRequests.length=0;
+let releaseCloud;
+holdCloud=new Promise(resolve=>{releaseCloud=resolve;});
+await ui.locator('#question').fill('Give me a useful tip');
+await ui.locator('#send').click();
+try{
+ await poll(()=>Promise.resolve(cloudRequests.length===2),10000);
+ if(cloudRequests.map(x=>x.text).join(' ')!==uiReply||cloudRequests.some(x=>x.voice!=='Charon'))throw Error('Cloud speech did not request the complete reply with one persona');
+ if(await ui.evaluate(()=>window.__voicePlay.length))throw Error('Playback began before all audio was prepared');
+}finally{releaseCloud();}
+await poll(()=>ui.evaluate(()=>document.body.dataset.speakingPersona==='george'&&Number(document.body.style.getPropertyValue('--speech-level'))>0.025),15000);
+await poll(()=>ui.evaluate(()=>window.__voiceEnds===1&&!document.getElementById('status').classList.contains('status-active')),15000);
+const playback=await ui.evaluate(()=>window.__voiceDurations);
+if(!lastCloud||playback.length!==1||Math.abs(playback[0]-2)>.05)throw Error('Cloud reply did not play as one complete track');
+report.wholeCloudReplyTested=true;
+report.wholeCloudReplySeconds=playback[0];
 await ui.locator('#lina-profile').selectOption('lina');
 await ui.locator('#stop').click();
 const funIntent=await ui.evaluate(()=>[linaFunIntent('Sing for me'),linaFunIntent('Can you laugh with me?'),linaFunIntent('غني'),linaFunIntent('Explain singing techniques'),linaFunIntent('Draw a singing anime woman')]);if(JSON.stringify(funIntent)!==JSON.stringify(['sing','laugh','sing',null,null]))throw Error('Fun intent mismatch '+JSON.stringify(funIntent));
@@ -64,12 +70,12 @@ await ui.evaluate(()=>{window.__voicePlay=[];window.__voiceDurations=[];window._
 const retry=ui;
 await retry.addInitScript(()=>{localStorage.setItem('sb-lina-desktop-language','en');localStorage.setItem('sb-lite-voice-prefs-v1',JSON.stringify({language:'en',dialect:'ar-SA',selected:{ar:'nabra',en:'kokoro:af_heart'},rates:{ar:.85,en:1},autoByLang:{ar:false,en:true},voice:true}));window.__voicePlay=[];window.__workers=[];const A=window.Audio;window.Audio=function(...args){const a=new A(...args);a.addEventListener('playing',()=>window.__voicePlay.push(performance.now()));return a;};window.Audio.prototype=A.prototype;const W=window.Worker;let failed=false;window.Worker=function(url,options){const s=String(url);window.__workers.push(s);if(s.includes('/assets/kokoro-v1/worker.mjs')&&!s.includes('single=1')&&!failed){failed=true;return {onmessage:null,onerror:null,postMessage(m){if(m.type!=='cancel')setTimeout(()=>this.onmessage?.({data:{id:m.id,type:'error',reason:'test simulated worker failure'}}),100);},terminate(){}};}return new W(url,options);};window.Worker.prototype=W.prototype;});
 await retry.route('**/api/sb-ai-beta',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({answer:'Hello! How can I help?',sources:[],media:[]})}));
-await retry.goto('http://127.0.0.1:'+server.address().port+'/ai-assistant.html');await poll(()=>retry.evaluate(()=>document.documentElement.lang==='en'),20000);if(!await retry.locator('#cloud').isChecked()){await retry.evaluate(()=>document.getElementById('lite-privacy-menu').click());await retry.locator('#lite-consent-agree').click();}if(!await retry.locator('#cloud').isChecked())throw Error('Cloud consent was not granted or restored');await retry.evaluate(()=>document.getElementById('desktop-nickname').click());await retry.locator('#lina-nickname-form button[type=button]').click();await retry.locator('#question').fill('Hello');await retry.locator('#send').click();await poll(()=>retry.evaluate(()=>window.__voicePlay.length>0&&window.__workers.some(x=>x.includes('single=1'))),90000);report.cpuRecoveryTested=true;
+await retry.goto('http://127.0.0.1:'+server.address().port+'/ai-assistant.html');await poll(()=>retry.evaluate(()=>document.documentElement.lang==='en'),20000);if(!await retry.locator('#cloud').isChecked()){await retry.evaluate(()=>document.getElementById('lite-privacy-menu').click());await retry.locator('#lite-consent-agree').click();}if(!await retry.locator('#cloud').isChecked())throw Error('Cloud consent was not granted or restored');await retry.evaluate(()=>document.getElementById('desktop-nickname').click());await retry.locator('#lina-nickname-form button[type=button]').click();await retry.locator('#question').fill('Laugh with me');await retry.locator('#send').click();await poll(()=>retry.evaluate(()=>window.__voicePlay.length>0&&window.__workers.some(x=>x.includes('single=1'))),90000);report.cpuRecoveryTested=true;
 await retry.locator('#stop').click();
 // Simulate a worker that never sends its audio or readiness response. Advance only the
 // voice preparation deadlines in this test, leaving actual browser playback timers intact.
-const timeoutResult=await retry.evaluate(async()=>{resetKokoro();clearVoiceCache();kokoroSingle=false;const originalWorker=window.Worker,originalTimer=window.setTimeout;let workers=0,terminated=0;try{window.Worker=function(){workers++;return {onmessage:null,onerror:null,postMessage(){},terminate(){terminated++;}};};window.setTimeout=(fn,ms,...args)=>originalTimer(fn,ms>=18000?120:ms,...args);await playKokoro('Test a stalled speech engine.',()=>{});return {workers,terminated,status:document.getElementById('status').textContent,active:speaking,pending:!!kokoroPending,warming:!!kokoroWarmJob};}finally{window.Worker=originalWorker;window.setTimeout=originalTimer;resetKokoro();kokoroSingle=false;}});
-if(timeoutResult.active||timeoutResult.pending||timeoutResult.warming||timeoutResult.terminated<1||timeoutResult.status!=='Voice could not finish. Text is ready. Select Listen to retry.')throw Error('Speech watchdog failed '+JSON.stringify(timeoutResult));
+const timeoutResult=await retry.evaluate(async()=>{resetKokoro();clearVoiceCache();kokoroSingle=false;const originalWorker=window.Worker,originalTimer=window.setTimeout;let workers=0,terminated=0;try{window.Worker=function(){workers++;return {onmessage:null,onerror:null,postMessage(){},terminate(){terminated++;}};};window.setTimeout=(fn,ms,...args)=>originalTimer(fn,ms>=18000?120:ms,...args);await playLinaFun('laugh');return {workers,terminated,status:document.getElementById('status').textContent,active:speaking,pending:!!kokoroPending,warming:!!kokoroWarmJob};}finally{window.Worker=originalWorker;window.setTimeout=originalTimer;resetKokoro();kokoroSingle=false;}});
+if(timeoutResult.active||timeoutResult.pending||timeoutResult.warming||timeoutResult.terminated<1||!timeoutResult.status.includes('local vocal effect is unavailable'))throw Error('Speech watchdog failed '+JSON.stringify(timeoutResult));
 report.stallRecoveryTested=true;report.stallRecovery=timeoutResult;
 // After a stalled worker, the next real request must still play.
 await retry.evaluate(()=>{window.__voicePlay=[];});await retry.locator('#question').fill('Hello again');await retry.locator('#send').click();await poll(()=>retry.evaluate(()=>window.__voicePlay.length>0),90000);report.postStallPlaybackTested=true;await retry.close();

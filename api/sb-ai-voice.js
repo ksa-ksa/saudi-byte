@@ -1,7 +1,7 @@
 'use strict';
 const limits=new Map();let total=0,reset=0,probeAt=new Map(),quotaUntil=0;const independentCooldown=new Map();
 const model='gemini-3.8-flash-lite-tts';
-const allowed=new Set(['Kore','Aoede']);
+const allowed=new Set(['Kore','Aoede','Charon']);
 const arabicVoices = {
  Aoede: 'Natural Saudi Arabic pronunciation. Warm, friendly, and composed with clear articulation, a relaxed conversational pace, and gentle pauses at punctuation.',
  Charon: 'Natural Saudi Arabic pronunciation. Calm, approachable, and composed with clear articulation, a relaxed conversational pace, and gentle pauses at punctuation.',
@@ -129,9 +129,21 @@ async function groqArabic({text,voice}){
   }));
   pcm.push(...batch);
  }
- const audio=Buffer.concat(pcm);
+ const audio=Buffer.concat(pcm.map((part,index)=>trimPcmBoundary(part,index>0,index+1<pcm.length)));
  if(audio.length>3900000)throw Error('audio_size');
  return wav(audio,24000);
+}
+function trimPcmBoundary(pcm,trimStart,trimEnd){
+ const window=480,keep=3840;
+ const silent=(from,to)=>{
+  let energy=0;
+  for(let offset=from;offset<to;offset+=2)energy+=pcm.readInt16LE(offset)**2;
+  return energy/((to-from)/2)<100**2;
+ };
+ let start=0,end=pcm.length;
+ if(trimStart)while(start+window<end&&silent(start,start+window))start+=window;
+ if(trimEnd)while(end-window>start&&silent(end-window,end))end-=window;
+ return pcm.subarray(Math.max(0,start-keep),Math.min(pcm.length,end+keep));
 }
 function readSpeechPcm(audio){
  if(audio.length<44||audio.length>3900044||audio.toString('ascii',0,4)!=='RIFF'||audio.toString('ascii',8,12)!=='WAVE')throw Error('audio_format');
@@ -158,8 +170,8 @@ async function independentVoice(b){
  if(Date.now()<(independentCooldown.get(provider)||0))continue;
  try{
  let url,headers,body;
- if(provider==='azure'){const locale='en-US',voice='en-US-JennyNeural';url='https://'+region+'.tts.speech.microsoft.com/cognitiveservices/v1';headers={'Ocp-Apim-Subscription-Key':key.trim(),'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3','User-Agent':'SaudiByteAI'};body='<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="'+locale+'"><voice name="'+voice+'">'+xml(b.text.trim())+'</voice></speak>';}
- else{url='https://api.cloudflare.com/client/v4/accounts/'+process.env.SB_CF_ACCOUNT_ID.trim()+'/ai/run/@cf/deepgram/aura-1';headers={Authorization:'Bearer '+process.env.SB_CF_AI_TOKEN.trim(),'Content-Type':'application/json'};body=JSON.stringify({text:b.text.trim(),speaker:'asteria',encoding:'mp3'});}
+ if(provider==='azure'){const locale=b.voice==='Charon'?'en-GB':'en-US',voice=b.voice==='Charon'?'en-GB-RyanNeural':'en-US-JennyNeural';url='https://'+region+'.tts.speech.microsoft.com/cognitiveservices/v1';headers={'Ocp-Apim-Subscription-Key':key.trim(),'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3','User-Agent':'SaudiByteAI'};body='<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="'+locale+'"><voice name="'+voice+'">'+xml(b.text.trim())+'</voice></speak>';}
+ else{url='https://api.cloudflare.com/client/v4/accounts/'+process.env.SB_CF_ACCOUNT_ID.trim()+'/ai/run/@cf/deepgram/aura-1';headers={Authorization:'Bearer '+process.env.SB_CF_AI_TOKEN.trim(),'Content-Type':'application/json'};body=JSON.stringify({text:b.text.trim(),speaker:b.voice==='Charon'?'orion':'asteria',encoding:'mp3'});}
  const r=await fetch(url,{method:'POST',headers,body,signal:AbortSignal.timeout(7000)});
  if(!r.ok){console.warn('SB_TTS independent',provider,r.status);independentCooldown.set(provider,Date.now()+(r.status===429?300000:60000));continue;}
  const mime=String(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();if(!['audio/mpeg','audio/mp3','application/octet-stream','audio/wav','audio/x-wav'].includes(mime))throw Error('audio_type');
