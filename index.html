@@ -74,67 +74,7 @@
 
 </style>
 
-<style id="sb-admin-css">
-#sb-admin-launch{position:fixed;left:18px;bottom:18px;z-index:9998;border:1px solid #414141;background:#171717;color:#fff;border-radius:999px;padding:11px 16px;font:700 13px Tahoma;box-shadow:0 8px 28px #0009;cursor:pointer}
-#sb-admin-launch:hover{border-color:#e50914;background:#211416}
-#sb-admin{position:fixed;inset:0;z-index:9999;background:#080808f2;backdrop-filter:blur(12px);display:none;overflow:auto;color:#f5f5f5;font-family:Tahoma,Arial,sans-serif}
-#sb-admin.open{display:block}
-.sb-shell{max-width:1440px;margin:auto;padding:26px}
-.sb-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
-.sb-brand{display:flex;align-items:center;gap:12px}.sb-mark{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#e50914,#741019);display:grid;place-items:center;font-weight:900;font-size:19px}
-.sb-head h2{font-size:23px}.sb-sub{color:#999;font-size:12px;margin-top:5px}
-.sb-actions{display:flex;gap:8px;flex-wrap:wrap}
-.sb-btn{border:1px solid #353535;background:#181818;color:#eee;padding:10px 13px;border-radius:10px;cursor:pointer;font:600 12px Tahoma}
-.sb-btn:hover{border-color:#e50914}.sb-btn.primary{background:#c8101e;border-color:#c8101e}.sb-btn.danger{color:#ff9ca3}
-.sb-notice{padding:12px 14px;border:1px solid #624b25;background:#241e12;color:#e8d7b1;border-radius:12px;font-size:12px;line-height:1.8;margin-bottom:18px}
-.sb-tabs{display:flex;gap:7px;overflow:auto;padding-bottom:12px;margin-bottom:12px}
-.sb-tab{white-space:nowrap;border:1px solid #303030;background:#131313;color:#aaa;padding:10px 15px;border-radius:10px;cursor:pointer;font:600 12px Tahoma}
-.sb-tab.active{background:#2a1114;border-color:#8f1b25;color:#fff}
-.sb-page{display:none}.sb-page.active{display:block}
-.sb-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 20px}
-.sb-metric,.sb-panel{background:linear-gradient(145deg,#171717,#101010);border:1px solid #292929;border-radius:15px;padding:17px}
-.sb-metric small{color:#999}.sb-metric strong{display:block;font-size:26px;margin-top:9px}
-.sb-panel h3{font-size:15px;margin-bottom:14px}
-.sb-grid2{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}
-.sb-muted{color:#999;font-size:12px;line-height:1.8}
-.sb-table-wrap{overflow:auto}#sb-admin table{width:100%;border-collapse:collapse;min-width:580px;font-size:12px}#sb-admin th,#sb-admin td{padding:11px 9px;border-bottom:1px solid #292929;text-align:right}#sb-admin th{color:#999;font-weight:600}
-.sb-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-.sb-field{display:flex;flex-direction:column;gap:6px}.sb-field.full{grid-column:1/-1}.sb-field label{font-size:11px;color:#aaa}
-.sb-field input,.sb-field select,.sb-field textarea{width:100%;border:1px solid #343434;background:#0d0d0d;color:#fff;border-radius:9px;padding:11px;font:13px Tahoma;min-width:0}
-.sb-field textarea{min-height:76px;resize:vertical}
-.sb-item-actions{display:flex;gap:6px;flex-wrap:wrap}
-.sb-content-tools{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:9px;margin:12px 0}.sb-content-tools input,.sb-content-tools select{min-width:0;width:100%;border:1px solid #343434;background:#0d0d0d;color:#fff;border-radius:9px;padding:10px;font:12px Tahoma}.sb-item-cell{display:flex;align-items:center;gap:10px;min-width:190px}.sb-item-thumb{width:48px;height:48px;flex:0 0 48px;object-fit:cover;border-radius:9px;border:1px solid #333;background:#111}.sb-item-thumb-empty{display:grid;place-items:center;font-size:22px}
-.sb-empty{padding:25px;text-align:center;color:#999;border:1px dashed #3a3a3a;border-radius:12px}
-.sb-image-preview-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
-.sb-image-preview-wrap[hidden]{display:none}
-.sb-image-preview-wrap img{width:150px;height:100px;object-fit:cover;border-radius:10px;border:1px solid #383838;background:#111}
-.app-cover{display:block;width:100%;height:150px;object-fit:cover;border-radius:11px;margin:0 0 12px;background:#111;border:1px solid #292929}
-.sb-analytics-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
-.sb-analytics-kpi{background:#111;border:1px solid #292929;border-radius:12px;padding:13px}
-.sb-analytics-kpi small{display:block;color:#999;font-size:11px}
-.sb-analytics-kpi strong{display:block;font-size:23px;margin-top:7px}
-.sb-chart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.sb-range{display:flex;gap:6px}
-.sb-range button{border:1px solid #333;background:#151515;color:#aaa;padding:8px 12px;border-radius:8px;cursor:pointer;font:600 11px Tahoma}
-.sb-range button.active{background:#351216;border-color:#a3222d;color:#fff}
-.sb-chart{display:flex;align-items:flex-end;gap:5px;height:190px;padding:12px 4px 0;border-bottom:1px solid #333;overflow:hidden}
-.sb-chart-day{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
-.sb-chart-value{font-size:10px;line-height:1;color:#eee;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sb-chart-bar{flex:0 0 auto;width:min(100%,24px);min-height:3px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#ff5964,#a90e1b)}
-.sb-chart-label{font-size:9px;color:#888;white-space:nowrap}
-.sb-top-list{display:grid;gap:8px}
-.sb-top-item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;background:#111;border:1px solid #292929;border-radius:10px}
-.sb-top-rank{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#351216;color:#ff7881;font-size:11px;font-weight:800}
-.sb-top-name{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sb-top-meta{font-size:10px;color:#999;margin-top:3px}
-.sb-top-total{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:#fff}
-.sb-chart-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;color:#aaa;font-size:11px}
-.sb-chart-legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:#e52b38;margin-left:6px}
-@media(max-width:520px){.sb-analytics-kpis{grid-template-columns:1fr}.sb-chart{gap:2px;height:160px}.sb-chart-label{font-size:8px}}
-.sb-status{font-size:12px;color:#8ed7a4;margin-top:10px;min-height:18px}
-@media(max-width:800px){.sb-shell{padding:16px}.sb-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sb-grid2{grid-template-columns:1fr}}
-@media(max-width:520px){.sb-form{grid-template-columns:1fr}.sb-field.full{grid-column:auto}.sb-head h2{font-size:19px}}
-</style>
+
 
 <style id="sb-navigation-20261128">
 .topbar{direction:ltr!important;gap:12px}.topbar .top-actions{order:-1;direction:ltr;min-width:0}.topbar .crumb{margin-left:auto;text-align:right;min-width:0;overflow-wrap:anywhere}.topbar .lang-switch{margin:0;flex-shrink:0}.sb-home-return{display:inline-flex;align-items:center;gap:6px;margin:0 0 16px;padding:9px 14px;border:1px solid #454545;border-radius:8px;background:#171717;color:#fff;cursor:pointer;font:inherit;font-size:13px;min-height:44px}.sb-home-return:hover,.sb-home-return:focus-visible{border-color:#e50914;outline-offset:3px}.topbar .lang-switch button{min-height:36px}@media(max-width:600px){.topbar{padding:0 12px;gap:8px}.topbar .status-pill{display:none}.topbar .crumb{font-size:11px}.topbar .lang-switch button{min-height:44px;padding:6px 8px}}
@@ -164,19 +104,9 @@ html,body{max-width:100%;overflow-x:clip}
 }
 </style><style>.sb-filterbar{display:inline-flex;margin:8px 5px 12px 0}.sb-filterbar select{background:#171717;color:#fff;border:1px solid #555;border-radius:8px;padding:10px;max-width:100%;font:inherit}.grid>[hidden]{display:none!important}</style>
 <script defer src="/assets/vendor/dompurify-3.4.13.min.js"></script>
-<script defer src="/assets/sb-opt-v2/main-watch.js?v=adminfix1"></script>
+<script defer src="/assets/sb-opt-v2/main-watch.js?v=admin-isolated-20261202"></script>
 <style>body{background-color:#090909}.hero{background-color:#100b0c}.sidebar .nav-label,.sidebar .side-bottom{color:#aaa}.sidebar .brand small{color:#aaa}.launch .arrow{color:#aaa}</style>
-<style>
-#sb-admin .sb-head{position:sticky;top:0;z-index:5;background:#0d0d0d;padding:12px 0;margin-top:-8px;border-bottom:1px solid #333}
-#sb-admin .sb-head .sb-actions{max-width:100%;min-width:0}
-#sb-admin #sb-logout{display:inline-flex!important;align-items:center;justify-content:center;background:#a81820;color:#fff;border-color:#f04b53;min-height:44px;white-space:nowrap;flex-shrink:0}
-.sb-country-summary{font-size:11px;color:#c8c8c8;margin-top:8px;line-height:1.7}
-.sb-country-list{margin-top:12px;display:grid;gap:10px}
-.sb-country-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:center;font-size:13px}
-.sb-country-track{grid-column:1/-1;height:6px;background:#292929;border-radius:4px;overflow:hidden}
-.sb-country-track span{display:block;height:100%;background:#e50914;border-radius:4px}
-@media(max-width:700px){#sb-admin .sb-shell{padding:12px;padding-top:max(12px,env(safe-area-inset-top))}#sb-admin .sb-head{top:0;padding:10px 0;gap:9px}#sb-admin .sb-head .sb-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#sb-admin .sb-head #sb-logout{grid-column:1/-1;width:100%;order:-1}#sb-admin .sb-head #sb-close,#sb-admin .sb-head #sb-export{white-space:normal;min-width:0;min-height:40px;font-size:11px}#sb-admin .sb-head h2{font-size:17px}}
-</style><style>#sb-compat{max-width:100%;min-width:0;overflow-wrap:anywhere}#sb-compat .sb-smart-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}#sb-compat input,#sb-compat select{min-width:0;width:100%;max-width:100%}.sb-req-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:14px 0}.sb-req-card{min-width:0;border:1px solid #333;border-radius:12px;background:#191919;padding:14px}.sb-req-card h4{color:#ff737b;margin-bottom:12px}.sb-req-row{border-bottom:1px solid #353535;padding:8px 0}.sb-req-row strong{display:block;font-size:12px;color:#bdbdbd;margin-bottom:4px}.sb-req-row span{display:block;line-height:1.6;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.sb-req-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}#g-check:disabled{opacity:.5;cursor:not-allowed}</style><style>.sb-pwa-panel[hidden],#sb-pwa-help[hidden]{display:none!important}.sb-pwa-panel{margin-top:12px}.sb-pwa-panel .btn{min-height:44px;max-width:100%;white-space:normal}.sb-pwa-panel p{font-size:12px!important;line-height:1.6;margin:8px 0 0;color:#ddd!important}@media(display-mode:standalone){#sb-pwa-panel{display:none!important}body{overscroll-behavior-y:contain}}</style><script defer src="/assets/pwa93/install.js"></script><script defer src="/assets/sb-ai-navigation.js?v=2"></script><script defer src="/assets/sb-companion-site.js?v=3"></script>
+<style>#sb-compat{max-width:100%;min-width:0;overflow-wrap:anywhere}#sb-compat .sb-smart-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}#sb-compat input,#sb-compat select{min-width:0;width:100%;max-width:100%}.sb-req-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:14px 0}.sb-req-card{min-width:0;border:1px solid #333;border-radius:12px;background:#191919;padding:14px}.sb-req-card h4{color:#ff737b;margin-bottom:12px}.sb-req-row{border-bottom:1px solid #353535;padding:8px 0}.sb-req-row strong{display:block;font-size:12px;color:#bdbdbd;margin-bottom:4px}.sb-req-row span{display:block;line-height:1.6;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.sb-req-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}#g-check:disabled{opacity:.5;cursor:not-allowed}</style><style>.sb-pwa-panel[hidden],#sb-pwa-help[hidden]{display:none!important}.sb-pwa-panel{margin-top:12px}.sb-pwa-panel .btn{min-height:44px;max-width:100%;white-space:normal}.sb-pwa-panel p{font-size:12px!important;line-height:1.6;margin:8px 0 0;color:#ddd!important}@media(display-mode:standalone){#sb-pwa-panel{display:none!important}body{overscroll-behavior-y:contain}}</style><script defer src="/assets/pwa93/install.js"></script><script defer src="/assets/sb-ai-navigation.js?v=2"></script><script defer src="/assets/sb-companion-site.js?v=3"></script>
 <style>
         #tv .tv-channel{width:100%;text-align:right;justify-content:flex-start;min-height:42px;white-space:normal;font-size:13px}
         #tv .tv-channel.active{border-color:#c8101e;background:#2a1114;color:#fff}
@@ -326,123 +256,7 @@ html,body{max-width:100%;overflow-x:clip}
 <div class="modal" id="modal"><div class="box" id="box"></div></div>
 
 
-<div id="sb-auth-gate" style="display:none;position:fixed;inset:0;z-index:10001;background:#050505ed;backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:20px">
- <form id="sb-auth-form" style="width:min(420px,100%);background:#151515;border:1px solid #383838;border-radius:18px;padding:24px;color:#fff;font-family:Tahoma,Arial">
-  <h2 style="margin-bottom:8px">دخول إدارة SAUDI BYTE</h2>
-  <p style="color:#aaa;font-size:12px;line-height:1.8;margin-bottom:18px">سجّل الدخول بحساب المدير الذي أنشأته في Supabase.</p>
-  <label style="display:block;font-size:12px;margin:10px 0 6px">البريد الإلكتروني</label>
-  <input id="sb-auth-email" type="email" autocomplete="username" required style="width:100%;padding:12px;border-radius:9px;background:#090909;border:1px solid #444;color:white">
-  <label style="display:block;font-size:12px;margin:12px 0 6px">كلمة المرور</label>
-  <input id="sb-auth-password" type="password" autocomplete="current-password" required style="width:100%;padding:12px;border-radius:9px;background:#090909;border:1px solid #444;color:white">
-  <div id="sb-auth-status" role="status" style="font-size:12px;color:#ff747b;min-height:24px;margin-top:10px"></div>
-  <div style="display:flex;gap:8px;justify-content:flex-start">
-   <button type="submit" style="background:#e50914;color:white;border:0;border-radius:9px;padding:11px 18px;font-weight:bold;cursor:pointer">تسجيل الدخول</button>
-   <button type="button" id="sb-auth-cancel" style="background:#292929;color:white;border:0;border-radius:9px;padding:11px 18px;cursor:pointer">إلغاء</button>
-  </div>
- </form>
-</div>
 
-
-
-<button id="sb-admin-launch" type="button" aria-label="فتح لوحة الإدارة">⚙ الإدارة</button>
-<section id="sb-admin" aria-hidden="true">
- <div class="sb-shell">
-  <header class="sb-head">
-   <div class="sb-brand"><div class="sb-mark">SB</div><div><h2>SAUDI BYTE <span style="color:#ef3c48">ADMIN</span></h2><div class="sb-sub">مركز إدارة المحتوى والإحصائيات</div></div></div>
-   <div class="sb-actions">
-    <button class="sb-btn sb-logout-main" id="sb-logout" type="button">تسجيل الخروج</button>
-    <button class="sb-btn" id="sb-export">تصدير نسخة احتياطية</button>
-    <button class="sb-btn" id="sb-close">العودة للموقع ✕</button>
-   </div>
-  </header>
-  <div id="sb-logout-status" class="sb-muted" role="status" aria-live="polite"></div><div class="sb-notice"><b>وضع الإدارة المحمي:</b> تسجيل الدخول وإدارة البرامج والإحصائيات تتم عبر Supabase. يتم تسجيل الزيارات ومشاهدات التفاصيل ونقرات الروابط سحابياً.</div>
-  <nav class="sb-tabs">
-   <button class="sb-tab active" data-tab="overview">نظرة عامة</button>
-   <button class="sb-tab" data-tab="content">إدارة البرامج</button>
-   <button class="sb-tab" data-tab="games">إدارة الألعاب</button>
-   <button class="sb-tab" data-tab="analytics">الإحصائيات</button>
-   <button class="sb-tab" data-tab="settings">النسخ والاستعادة</button>
-  </nav>
-  <div class="sb-page active" id="sb-page-overview">
-   <div class="sb-metrics">
-    <div class="sb-metric"><small>زيارات الموقع السحابية</small><strong id="sb-count-apps">0</strong><div class="sb-country-summary" id="sb-country-overview">الدول: جارٍ التحميل</div></div>
-    <div class="sb-metric"><small>مشاهدات التفاصيل</small><strong id="sb-count-custom">0</strong></div>
-    <div class="sb-metric"><small>نقرات الروابط</small><strong id="sb-count-views">0</strong></div>
-    <div class="sb-metric"><small>إجمالي الأحداث</small><strong id="sb-count-downs">0</strong></div>
-   </div>
-   <div class="sb-grid2">
-    <div class="sb-panel"><div class="sb-muted" id="sb-p7-overview-scope">ملخص أحدث الأحداث المتاحة</div><h3>آخر نشاط مسجل</h3><div id="sb-recent" class="sb-muted">لا توجد بيانات بعد.</div></div>
-    <div class="sb-panel"><h3>حالة الأنظمة</h3><p class="sb-muted">المحتوى الأساسي: مضمّن داخل HTML</p><p class="sb-muted">المحتوى الإضافي: Supabase ومزامنة سحابية</p><p class="sb-muted">الإحصائيات: Supabase وأحداث سحابية مشتركة</p><p class="sb-muted">المستخدمون والصلاحيات: Supabase Auth مفعّل</p></div>
-   </div>
-  </div>
-  <div class="sb-page" id="sb-page-content">
-   <div class="sb-grid2">
-    <div class="sb-panel">
-     <h3 id="sb-editor-title">إضافة عنصر جديد إلى دليل البرامج</h3>
-     <form id="sb-content-form" class="sb-form">
-      <input type="hidden" id="sb-edit-id">
-      <div class="sb-field"><label for="sb-name">اسم العنصر *</label><input id="sb-name" required maxlength="70" placeholder="مثال: برنامج تحرير فيديو"></div>
-      <div class="sb-field"><label for="sb-category">التصنيف</label><select id="sb-category"><option>الذكاء الاصطناعي</option><option>الحماية والأمان</option><option>الصيانة والتنظيف</option><option>التصفح والإنترنت</option><option>المكتب والإنتاجية</option><option>الوسائط والترفيه</option><option>الأدوات المساعدة</option><option>الألعاب والمودات</option><option>التطوير والبرمجة</option></select></div>
-      <div class="sb-field full"><label for="sb-summary">وصف مختصر *</label><textarea id="sb-summary" required maxlength="240" placeholder="ما فائدة هذا البرنامج؟"></textarea></div>
-      <div class="sb-field"><label for="sb-url">الرابط الرسمي *</label><input id="sb-url" type="url" required placeholder="https://example.com"></div>
-      <div class="sb-field"><label for="sb-download">رابط التحميل (اختياري)</label><input id="sb-download" type="url" placeholder="https://..."></div>
-      <div class="sb-field"><label for="sb-icon">أيقونة / Emoji</label><input id="sb-icon" maxlength="8" value="🧩"></div>
-      <div class="sb-field"><label for="sb-status">حالة النشر</label><select id="sb-status"><option value="published">منشور</option><option value="draft">مسودة</option></select></div>
-      <div class="sb-field full"><label for="sb-image-file">صورة البرنامج</label><input id="sb-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><div class="sb-muted">PNG أو JPG أو WebP أو GIF، بحد أقصى 5MB. اتركه فارغاً للاحتفاظ بالصورة الحالية.</div><div id="sb-image-preview-wrap" class="sb-image-preview-wrap" hidden><img id="sb-image-preview" alt="معاينة صورة البرنامج"><button type="button" class="sb-btn" id="sb-image-clear">إزالة المعاينة</button></div></div>
-      <div class="sb-field full"><div class="sb-actions"><button class="sb-btn primary" type="submit">حفظ العنصر</button><button class="sb-btn" type="button" id="sb-cancel-edit">إلغاء التعديل</button></div><div class="sb-status" id="sb-form-status"></div></div>
-     </form>
-    </div>
-    <div class="sb-panel"><h3>ملاحظات النشر</h3><p class="sb-muted">• أضف روابط رسمية فقط، وتحقق منها قبل النشر.</p><p class="sb-muted">• المسودات تبقى في لوحة الإدارة ولا تظهر للزوار.</p><p class="sb-muted">• العناصر المنشورة تظهر ضمن قسم البرامج.</p><p class="sb-muted">• الصور تحفظ في Supabase Storage وتظهر للزوار تلقائياً.</p><p class="sb-muted">• بيانات البرامج والصور مرتبطة بقاعدة البيانات السحابية.</p></div>
-   </div>
-   <div class="sb-panel" style="margin-top:14px"><h3>مكتبة المحتوى الإضافي</h3><div class="sb-content-tools"><input id="sb-content-search" type="search" placeholder="ابحث بالاسم أو الوصف أو التصنيف..." aria-label="البحث في البرامج"><select id="sb-content-filter" aria-label="تصفية حسب حالة النشر"><option value="all">كل العناصر</option><option value="published">المنشورة</option><option value="draft">المسودات</option></select></div><div class="sb-table-wrap" id="sb-content-table"></div></div>
-  </div>
-  <div class="sb-page" id="sb-page-games">
-   <div class="sb-grid2">
-    <div class="sb-panel"><h3 id="sb-game-editor-title">إضافة لعبة إلى المكتبة</h3>
-     <form id="sb-game-form" class="sb-form">
-      <input type="hidden" id="sb-game-edit-id">
-      <div class="sb-field"><label for="sb-game-name">اسم اللعبة *</label><input id="sb-game-name" required maxlength="100"></div>
-      <div class="sb-field"><label for="sb-game-category">التصنيف</label><input id="sb-game-category" maxlength="80" placeholder="أكشن، مغامرات، استراتيجية"></div>
-      <div class="sb-field full"><label for="sb-game-description">الوصف</label><textarea id="sb-game-description" maxlength="500"></textarea></div>
-      <div class="sb-field"><label for="sb-game-platform">المنصة</label><input id="sb-game-platform" maxlength="80" placeholder="PC / Steam / PlayStation"></div>
-      <div class="sb-field"><label for="sb-game-url">الرابط الرسمي</label><input id="sb-game-url" type="url" placeholder="https://..."></div>
-      <div class="sb-field"><label for="sb-game-status">حالة النشر</label><select id="sb-game-status"><option value="published">منشورة</option><option value="draft">مسودة</option></select></div>
-      <div class="sb-field full"><label for="sb-game-image">صورة اللعبة</label><input id="sb-game-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><div class="sb-muted">حد أقصى 5MB، PNG أو JPG أو WebP أو GIF.</div><div id="sb-game-image-preview-wrap" class="sb-image-preview-wrap" hidden><img id="sb-game-image-preview" alt="معاينة صورة اللعبة"><button type="button" class="sb-btn" id="sb-game-image-clear">إزالة الصورة</button></div></div>
-      <div class="sb-field full"><div class="sb-actions"><button class="sb-btn primary" type="submit">حفظ اللعبة</button><button class="sb-btn" type="button" id="sb-game-cancel">إلغاء</button></div><div class="sb-status" id="sb-game-status-message"></div></div>
-     </form>
-    </div>
-    <div class="sb-panel"><h3>مكتبة الألعاب</h3><p class="sb-muted">الألعاب المنشورة تظهر في قسم مكتبة الألعاب فوق نتائج Steam المباشرة. المسودات لا تظهر للزوار.</p><div class="sb-metric"><small>عدد الألعاب المحفوظة</small><strong id="sb-games-count">0</strong></div></div>
-   </div>
-   <div class="sb-panel" style="margin-top:14px"><h3>الألعاب المحفوظة</h3><div class="sb-content-tools"><input id="sb-p7-game-search" type="search" placeholder="ابحث بالاسم أو المنصة أو التصنيف" aria-label="البحث في الألعاب"><select id="sb-p7-game-filter" aria-label="حالة نشر اللعبة"><option value="all">كل الحالات</option><option value="published">المنشورة</option><option value="draft">المسودات</option></select></div><div class="sb-muted" id="sb-p7-game-result" aria-live="polite"></div><div class="sb-table-wrap" id="sb-games-table"></div></div>
-  </div>
-  <div class="sb-page" id="sb-page-analytics">
-   <div class="sb-panel">
-    <div class="sb-chart-head"><h3>ملخص الأداء</h3><div class="sb-actions"><button type="button" class="sb-btn" id="sb-p7-refresh">تحديث الإحصائيات</button><button type="button" class="sb-btn" id="sb-p7-csv" disabled>تصدير CSV</button></div></div><div class="sb-muted" id="sb-p7-scope" role="status" aria-live="polite">جارٍ تحميل البيانات السحابية...</div><div class="sb-muted">المؤشرات والترتيب والتصدير تتبع الفترة المختارة أدناه؛ الزيارات ليست زواراً فريدين.</div>
-    <div class="sb-analytics-kpis">
-     <div class="sb-analytics-kpi"><small>زيارات الموقع</small><strong id="sb-analytics-visits">0</strong><div class="sb-country-summary" id="sb-country-kpi">الدول: جارٍ التحميل</div></div>
-     <div class="sb-analytics-kpi"><small>مشاهدات التفاصيل</small><strong id="sb-analytics-views">0</strong></div>
-     <div class="sb-analytics-kpi"><small>نقرات الروابط</small><strong id="sb-analytics-clicks">0</strong></div>
-    </div>
-   </div>
-   <div class="sb-panel" style="margin-top:14px"><h3>دول الزيارات 🌍</h3><p class="sb-muted">تقدير الدولة من اتصال الزائر فقط، بدون حفظ عنوان IP. الزيارات السابقة أو غير المتاحة تظهر كغير محددة. يتبع فترة 7 أو 30 يوماً.</p><div id="sb-country-list" class="sb-country-list" aria-live="polite">جارٍ تحميل الإحصائيات...</div></div>
-   <div class="sb-panel" style="margin-top:14px">
-    <div class="sb-chart-head"><div><h3 style="margin-bottom:5px">النشاط اليومي</h3><div class="sb-muted">عدد الأحداث المسجلة يومياً</div></div>
-     <div class="sb-range"><button type="button" class="active" data-stats-range="7">7 أيام</button><button type="button" data-stats-range="30">30 يوماً</button></div>
-    </div>
-    <div id="sb-activity-chart" class="sb-chart" aria-label="رسم بياني للنشاط اليومي"></div>
-    <div class="sb-chart-legend"><span>إجمالي الأحداث</span></div>
-   </div>
-   <div class="sb-panel" style="margin-top:14px"><div class="sb-chart-head"><div><h3 style="margin-bottom:5px">الأكثر تفاعلاً</h3><div class="sb-muted">أفضل 5 عناصر حسب مجموع المشاهدات ونقرات الروابط.</div></div></div><div class="sb-table-wrap" id="sb-top-items"></div></div>
-   <div class="sb-panel" style="margin-top:14px"><h3>إحصائيات العناصر</h3><div class="sb-muted" style="margin-bottom:10px">مشاهدات التفاصيل ونقرات الروابط لكل عنصر. الزيارة تمثل جلسة متصفح، وليست شخصاً فريداً.</div><div class="sb-table-wrap" id="sb-stats-table"></div></div>
-  </div>
-  <div class="sb-page" id="sb-page-settings">
-   <div class="sb-grid2">
-    <div class="sb-panel"><h3>تصدير واستعادة البيانات</h3><p class="sb-muted">صدّر المحتوى السحابي وإحصائيات هذا المتصفح في JSON. الاستيراد هنا للإحصائيات المحلية فقط؛ استعادة المحتوى السحابي تتطلب إجراءً منفصلاً لتجنب الكتابة فوق بيانات أحدث.</p><div class="sb-actions" style="margin-top:14px"><button class="sb-btn primary" id="sb-export-2">تنزيل النسخة الاحتياطية</button><label class="sb-btn" for="sb-import-file">استيراد إحصائيات محلية</label><input id="sb-import-file" type="file" accept="application/json,.json" hidden></div><div class="sb-status" id="sb-backup-status"></div></div>
-    <div class="sb-panel"><h3>إجراءات حساسة</h3><p class="sb-muted">حذف إحصائيات هذا المتصفح لا يمكن التراجع عنه إلا باستعادة نسخة احتياطية.</p><button class="sb-btn danger" id="sb-reset-stats" style="margin-top:14px">مسح الإحصائيات المحلية</button><div class="sb-status" id="sb-settings-status"></div></div>
-   </div>
-  </div>
- </div>
-</section>
 
 
 
