@@ -1,0 +1,64 @@
+
+/* Signature Edition: preserve the existing application and security boundary. */
+:root{--bg:#080808;--panel:#141416;--panel2:#1b1b1e;--line:#333337;--text:#fff;--muted:#b5b5b5;--red:#e10600;--red2:#ff5151;--sb-signature-motion:220ms;color-scheme:dark}
+body{background:#080808!important;color:#fff;font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif}
+body .topbar,body .shell>.sidebar{background:#0c0c0e!important;border-color:#303034!important}
+body .topbar{box-shadow:0 4px 18px #0005}
+body .content :is(h1,h2,h3,h4),body #tabs button,body #tabs .sb-side-ai,body .sb-mobile-tile,body .sb-mobile-feature,body .sb-promo h2,body .hero h1 span{color:#fff!important}
+body .content :is(.note,.cdesc,.section-head p,.sb-promo p,.hero p,.games-status,.feature p),body .crumb,body .nav-label,body .side-bottom{color:#b5b5b5!important}
+body .content :is(.card,.launch,.feature,.sb-promo,.sb-mobile-tile,.sb-mobile-feature,.sa-anime-card),.sb-signature-card{background:#141416!important;border:1px solid #303034!important;border-radius:14px!important;transition:transform var(--sb-signature-motion) ease,border-color var(--sb-signature-motion) ease,box-shadow var(--sb-signature-motion) ease!important}
+body .content :is(.btn-red,.btn-p),.sb-signature-primary{background:#b90e19!important;color:white!important;border:1px solid #ef3944!important;box-shadow:none!important}
+body .content :is(.card,.launch,.feature,.sb-promo,.sb-mobile-tile,.sb-mobile-feature,.sa-anime-card):focus-within{border-color:#ff565d!important}
+body :is(button,a,input,summary,select):focus-visible{outline:2px solid #ff7c82!important;outline-offset:3px}
+body .sidebar #tabs button.active{background:#311318!important;border-color:#f33b45!important;box-shadow:inset -3px 0 #e10600!important}
+body .sb-new-brand{background-image:none!important;display:flex!important;justify-content:center!important;align-items:center!important;gap:9px!important;aspect-ratio:auto!important;min-height:40px!important;width:auto!important}
+body .sb-new-brand svg,body .sb-new-brand>span{position:static!important;clip-path:none!important;width:auto;height:auto;overflow:visible!important}
+body .sb-new-brand svg{width:40px!important;height:34px!important;color:#ff3c46;filter:none}
+body .sb-new-brand em{color:#fff!important}
+#home .hero{border-color:#38262a!important;border-radius:18px!important;overflow:hidden!important}
+#home .hero-copy h1,#home .hero-copy h1 span{color:white!important}
+#home .hero-copy p{color:#ddd!important}
+@media(min-width:1025px){body:has(#home.show) .content{padding:18px 22px 40px!important}
+html[lang=ar] #home .hero-copy,html[lang=en] #home .hero-copy{position:absolute!important;inset:0 0 0 auto!important;width:56%!important;max-width:56%!important;height:auto!important;clip-path:none!important;overflow:visible!important;white-space:normal!important;padding:clamp(18px,4vw,60px)!important;background:linear-gradient(270deg,#080808 68%,#080808e8 85%,transparent)!important;display:flex!important;flex-direction:column;justify-content:center;text-align:start!important}
+#home .hero{background-size:cover!important;aspect-ratio:2.6/1;min-height:255px!important}
+#home .hero-copy h1{font-size:clamp(26px,3.2vw,48px)!important;line-height:1.35!important}
+}
+.sb-signature-edition{display:inline-flex;align-self:flex-start;color:#fff!important;letter-spacing:1.6px;font-size:10px;font-weight:800;border-inline-start:3px solid #e10600;padding-inline-start:8px;margin-bottom:12px}
+.sb-signature-panel{margin:18px 0;padding:18px;border:1px solid #303034;border-radius:16px;background:#101012;display:grid;gap:14px}
+.sb-signature-panel h2{font-size:clamp(17px,2vw,23px);margin:0!important}
+.sb-signature-panel p{color:#b5b5b5;font-size:12px;line-height:1.7}
+.sb-signature-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.sb-signature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:9px}
+.sb-signature-card{color:#fff!important;display:grid;gap:6px;align-content:center;min-height:70px;padding:12px;text-align:start;cursor:pointer;font-size:13px}
+.sb-signature-card small{color:#b5b5b5;font-size:11px}
+.sb-signature-card:disabled{cursor:default;opacity:.65}
+.sb-signature-tools{display:flex;gap:8px;flex-wrap:wrap}
+.sb-signature-tools button{background:#202024;color:white;border:1px solid #444;border-radius:9px;padding:9px 12px;cursor:pointer;min-height:40px}
+.sb-signature-tools button[aria-pressed=true]{border-color:#ff535b;background:#391318}
+.sb-signature-status{font-size:12px;color:#b5b5b5;display:flex;flex-wrap:wrap;gap:8px 14px}
+.sb-signature-status span{display:inline-flex;align-items:center;gap:6px}
+.sb-signature-status span:before{content:"";width:7px;height:7px;border-radius:50%;background:#b5b5b5}
+.sb-signature-status [data-online=true]:before{background:#51d78b}
+.sb-signature-status [data-online=false]:before{background:#ff7373}
+body .sidebar #tabs .sb-signature-group{display:flex!important;align-items:center;justify-content:space-between;flex:none;background:#18181b!important;border:1px solid #35353a!important;border-radius:8px;color:#eee!important;font-size:11px!important;font-weight:800;padding:7px 10px!important;min-height:32px!important;text-align:start}
+body .sidebar #tabs .sb-signature-group[aria-expanded=false] .sb-signature-chevron{transform:rotate(-90deg)}
+body .sidebar #tabs .sb-signature-collapsed{display:none!important}
+.sb-signature-chip{display:inline-block!important;white-space:nowrap;border:1px solid #5c5153;background:#282326;color:#f4e6e7!important;font-size:10px!important;font-weight:700;border-radius:999px;padding:3px 7px;margin-inline-start:auto;line-height:1.35}
+.sb-signature-chip[data-status=live]{background:#123022;color:#b7f5ce!important;border-color:#326e4a}
+.sb-signature-chip[data-status=soon]{background:#282418;color:#f9e7b3!important;border-color:#6d5832}
+.sb-signature-search-kind{font-size:10px;color:#b5b5b5!important;padding:8px 10px 3px;font-weight:800;border-top:1px solid #303034}
+#sb-home-results{max-height:min(60vh,420px);overflow:auto;overscroll-behavior:contain;background:#141416!important;border:1px solid #404047!important;border-radius:12px!important}
+#sb-home-results button{display:flex!important;align-items:center;justify-content:space-between;gap:8px;text-align:start;color:#fff!important;padding:10px!important;min-height:42px}
+#sb-home-results button small{font-size:10px;color:#b5b5b5}
+#sb-home-results p{padding:10px;color:#b5b5b5;font-size:12px}
+.sb-signature-reveal{animation:sb-signature-in 300ms ease-out both!important}
+@keyframes sb-signature-in{from{opacity:.72;transform:translateY(8px)}to{opacity:1;transform:none}}
+body .page:not(#home).show{animation:sb-signature-in 180ms ease-out both!important}
+@media(hover:hover) and (pointer:fine){body .content :is(.card,.launch,.feature,.sb-promo,.sb-mobile-tile,.sb-mobile-feature,.sa-anime-card):hover,.sb-signature-card:not(:disabled):hover{transform:translateY(-4px)!important;border-color:rgba(239,68,68,.55)!important;box-shadow:0 12px 28px rgba(220,38,38,.16)!important}}
+@media(hover:none),(pointer:coarse){body .content :is(.card,.launch,.feature,.sb-promo,.sb-mobile-tile,.sb-mobile-feature,.sa-anime-card):hover{transform:none!important;box-shadow:none!important}body .content :is(button,.btn):active,.sb-signature-card:not(:disabled):active{filter:brightness(1.16)}}
+@media(max-width:1024px){body .sb-new-brand svg{width:29px!important;height:29px!important}body .sb-new-brand>span{font-size:clamp(10px,3vw,16px)!important}body .sb-signature-panel{margin:14px 0;padding:12px}body .sb-signature-edition{font-size:8px;letter-spacing:.6px;margin-bottom:6px}body .sb-signature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body .sidebar #tabs .sb-signature-group{width:100%}}
+@media(max-width:380px){body .sb-new-brand>span{display:none!important}}
+html.sb-signature-lite{scroll-behavior:auto!important}
+html.sb-signature-lite *,html.sb-signature-lite *::before,html.sb-signature-lite *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html.sb-signature-lite .content :is(.card,.launch,.feature,.sb-promo,.sb-mobile-tile,.sa-anime-card):hover{transform:none!important;box-shadow:none!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}body .content :is(.card,.launch,.feature,.sb-promo,.sb-mobile-tile,.sb-mobile-feature,.sa-anime-card):hover{transform:none!important;box-shadow:none!important}}
