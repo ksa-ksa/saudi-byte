@@ -289,6 +289,28 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/assets/trust-v3/:file",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/SAUDI-BYTE-PC-Care-Beta-Setup.exe.sha256",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
     }
   ],
   "functions": {
@@ -300,7 +322,7 @@
   },
   "buildCommand": "node scripts/build-release.cjs",
   "outputDirectory": "public",
-  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|preview:preview-admin-mfa-20261202) exit 1;; *) exit 0;; esac",
+  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|preview:preview-trust-performance-20261202) exit 1;; *) exit 0;; esac",
   "rewrites": [
     {
       "source": "/admin",
