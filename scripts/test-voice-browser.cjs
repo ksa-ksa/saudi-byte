@@ -48,7 +48,9 @@ await ui.locator('#lina-power-save').uncheck();
 await ui.locator('[data-one-mode="lite"]').click();
 await poll(()=>ui.evaluate(()=>document.body.classList.contains('lina-motion-disabled')),3000);
 await ui.locator('[data-one-mode="human"]').click();
-await poll(()=>ui.evaluate(()=>!document.body.classList.contains('lina-motion-disabled')&&document.querySelector('.one-persona').classList.contains('lina-motion-running')),3000);
+ // The avatar intentionally pauses off-screen; keep it visible for the motion assertion.
+ await ui.locator('.one-persona').scrollIntoViewIfNeeded();
+ try{await poll(()=>ui.evaluate(()=>!document.body.classList.contains('lina-motion-disabled')&&document.querySelector('.one-persona').classList.contains('lina-motion-running')),15000);}catch(e){console.log('LINA_MOTION_DIAGNOSTICS',await ui.evaluate(()=>{const h=document.querySelector('.one-persona'),r=h.getBoundingClientRect();return {mode:document.body.dataset.oneMode,hidden:document.hidden,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,checked:document.getElementById('lina-power-save').checked,classes:h.className,body:document.body.className,rect:{top:r.top,bottom:r.bottom},height:innerHeight};}));throw e;}
 report.humanAvatarTested=true;
 await ui.locator('#lina-cinema-open').click();
 await poll(()=>ui.evaluate(()=>!document.getElementById('lina-cinema').hidden&&document.querySelector('#lina-cinema-stage #lina-face')&&document.querySelectorAll('#lina-face').length===1&&document.getElementById('continuous').getAttribute('aria-pressed')==='false'),5000);
