@@ -31,7 +31,14 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
  const newId=()=>crypto.randomUUID();
  const rowFromItem=x=>({id:x.id,name:x.n,description:x.s||"",category:x.c||"الأدوات المساعدة",icon:x.i||"🧩",official_url:x.u,download_url:x.dl||null,image_url:x.img||null,status:x.status==="published"?"published":"draft"});
  const itemFromRow=x=>({id:x.id,n:x.name,c:x.category||"الأدوات المساعدة",s:x.description||"",d:x.description||"",i:x.icon||"🧩",u:x.official_url,dl:x.download_url||null,img:x.image_url||null,status:x.status||"draft",bv:0,bd:0,bl:0});
- async function requireAdmin(){await sbLoadSdk();const {data:{session}}=await window.sbSupabase.auth.getSession();if(!session)throw new Error("انتهت جلسة الدخول.");const {data,error}=await window.sbSupabase.rpc("is_admin");if(error||!data)throw new Error("تعذر التحقق من صلاحية المدير.");}
+ async function requireMembership(){
+  await sbLoadSdk();const {data:{session},error:sessionError}=await window.sbSupabase.auth.getSession();
+  if(sessionError||!session?.user?.id)throw new Error("انتهت جلسة الدخول.");
+  const {data,error}=await window.sbSupabase.from("admins").select("id").eq("id",session.user.id).maybeSingle();
+  if(error||data?.id!==session.user.id)throw new Error("تعذر التحقق من صلاحية المدير.");
+ }
+ async function assurance(){const {data,error}=await window.sbSupabase.auth.mfa.getAuthenticatorAssuranceLevel();if(error||!data)throw new Error("تعذر التحقق من المصادقة الثنائية.");return data;}
+ async function requireAdmin(){await requireMembership();const level=await assurance();if(level.currentLevel!=="aal2"||level.nextLevel!=="aal2")throw new Error("يلزم التحقق بخطوتين.");const {data,error}=await window.sbSupabase.rpc("is_admin");if(error||!data)throw new Error("تعذر التحقق من صلاحية المدير.");}
  async function syncAdminContent(){await requireAdmin();const {data,error}=await window.sbSupabase.from("apps").select("*").order("created_at",{ascending:false});if(error)throw error;await requireAdmin();const cloud=(data||[]).map(itemFromRow);writeItems(cloud);return cloud;}
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const stats=()=>safeRead(STATS_KEY,{});
@@ -156,23 +163,82 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
  function resetForm(){ $a("sb-content-form").reset();$a("sb-edit-id").value="";$a("sb-icon").value="🧩";$a("sb-editor-title").textContent="إضافة عنصر جديد إلى دليل البرامج";$a("sb-form-status").textContent="";currentImageUrl=null;clearImagePreview();}
  function editItem(id){const x=readItems().find(v=>v.id===id);if(!x)return;$a("sb-edit-id").value=x.id;$a("sb-name").value=x.n;$a("sb-category").value=x.c;$a("sb-summary").value=x.s;$a("sb-url").value=x.u;$a("sb-download").value=x.dl||"";$a("sb-icon").value=x.i||"🧩";$a("sb-status").value=x.status;currentImageUrl=x.img||null;if(currentImageUrl)showImagePreview(currentImageUrl);else clearImagePreview();$a("sb-editor-title").textContent="تعديل عنصر المحتوى";document.querySelector('[data-tab="content"]').click();$a("sb-name").focus();}
  async function deleteItem(id){if(!confirm("تأكيد حذف هذا العنصر؟"))return;try{await requireAdmin();const {error}=await window.sbSupabase.from("apps").delete().eq("id",id);if(error)throw error;writeItems(readItems().filter(x=>x.id!==id));refresh();$a("sb-form-status").textContent="تم حذف العنصر من قاعدة البيانات.";}catch(err){$a("sb-form-status").textContent="تعذر الحذف: "+(err.message||"خطأ غير معروف");}}
- let adminAttempt=0;
- function closeAdmin(){adminAttempt++;const panel=$a("sb-admin");panel.inert=true;panel.classList.remove("open");panel.setAttribute("aria-hidden","true");$a("sb-auth-password").value="";location.replace("/");}
+
+ let adminAttempt=0,mfaFactor=null,mfaBusy=false;
+ const mfaStatus=()=>$a("sb-mfa-status");
+ function lockPanel(){const panel=$a("sb-admin");panel.inert=true;panel.classList.remove("open");panel.setAttribute("aria-hidden","true");}
+ function clearSetup(){const qr=$a("sb-mfa-qr");qr.removeAttribute("src");$a("sb-mfa-secret").value="";$a("sb-mfa-setup").hidden=true;$a("sb-mfa-code").value="";}
+ function clearMfa(){clearSetup();mfaFactor=null;$a("sb-mfa-form").hidden=true;$a("sb-mfa-challenge").hidden=true;$a("sb-mfa-code").disabled=true;$a("sb-mfa-enroll").hidden=true;mfaStatus().textContent="";}
+ function closeAdmin(){adminAttempt++;lockPanel();clearMfa();$a("sb-auth-password").value="";location.replace("/");}
+ function showPassword(message){lockPanel();clearMfa();$a("sb-auth-gate").style.display="flex";$a("sb-auth-form").hidden=false;$a("sb-auth-status").textContent=message;}
+ function showChallenge(factor,setup=false){mfaFactor=factor;$a("sb-mfa-enroll").hidden=true;$a("sb-mfa-challenge").hidden=false;$a("sb-mfa-code").disabled=false;$a("sb-mfa-title").textContent=setup?"ربط Microsoft Authenticator":"التحقق بخطوتين";$a("sb-mfa-description").textContent=setup?"أضف الحساب في تطبيق المصادقة، ثم أدخل الرمز الذي يظهر لك.":"افتح تطبيق المصادقة وأدخل رمز SAUDI BYTE الحالي.";mfaStatus().textContent="";}
  async function openAdmin(){
-  const attempt=++adminAttempt,panel=$a("sb-admin"),gate=$a("sb-auth-gate"),status=$a("sb-auth-status");
-  panel.inert=true;panel.classList.remove("open");panel.setAttribute("aria-hidden","true");gate.style.display="flex";status.textContent="جارٍ التحقق من جلسة الدخول...";
-  try{await requireAdmin();if(attempt!==adminAttempt)return;gate.style.display="none";$a("sb-auth-password").value="";panel.inert=false;panel.classList.add("open");panel.setAttribute("aria-hidden","false");refresh();await syncAdminContent();if(attempt===adminAttempt)refresh();}
-  catch(err){if(attempt===adminAttempt&&!panel.classList.contains("open"))status.textContent="سجّل الدخول بحساب المدير للمتابعة.";}
+  const attempt=++adminAttempt,panel=$a("sb-admin"),gate=$a("sb-auth-gate");
+  lockPanel();clearMfa();gate.style.display="flex";$a("sb-auth-form").hidden=false;$a("sb-auth-status").textContent="جارٍ التحقق من جلسة الدخول...";
+  try{
+   await requireMembership();if(attempt!==adminAttempt)return;
+   const level=await assurance();if(attempt!==adminAttempt)return;
+   if(level.currentLevel==="aal2"&&level.nextLevel==="aal2"){
+    await requireAdmin();if(attempt!==adminAttempt)return;
+    clearMfa();gate.style.display="none";$a("sb-auth-password").value="";panel.inert=false;panel.classList.add("open");panel.setAttribute("aria-hidden","false");
+    refresh();try{await syncAdminContent();if(attempt===adminAttempt)refresh();}catch{if(attempt===adminAttempt)$a("sb-recent").textContent="تعذر تحميل المحتوى.";}return;
+   }
+   const {data,error}=await window.sbSupabase.auth.mfa.listFactors();if(error||!data)throw Error("تعذر تحميل عوامل التحقق");if(attempt!==adminAttempt)return;
+   $a("sb-auth-password").value="";$a("sb-auth-form").hidden=true;$a("sb-mfa-form").hidden=false;
+   const verified=(data.totp||[]).find(x=>x.status==="verified");
+   if(verified){showChallenge(verified.id);return;}
+   if(level.nextLevel==="aal2"){mfaStatus().textContent="يوجد عامل تحقق آخر. راجع مسؤول المشروع لاستعادة الوصول.";return;}
+   $a("sb-mfa-title").textContent="تفعيل التحقق بخطوتين";
+   $a("sb-mfa-description").textContent="لأول مرة، اربط تطبيق Microsoft Authenticator بحساب المدير. لن تفتح اللوحة قبل التحقق.";
+   $a("sb-mfa-enroll").hidden=false;
+  }catch{if(attempt===adminAttempt)showPassword("سجّل الدخول بحساب المدير للمتابعة.");}
  }
+ $a("sb-mfa-enroll").addEventListener("click",async()=>{
+  if(mfaBusy)return;mfaBusy=true;const attempt=adminAttempt,b=$a("sb-mfa-enroll");b.disabled=true;mfaStatus().textContent="جارٍ إعداد رمز الربط...";
+  try{
+   await requireMembership();if(attempt!==adminAttempt)return;
+   const client=window.sbSupabase.auth.mfa,{data:factors,error:factorError}=await client.listFactors();if(factorError||!factors)throw Error();
+   if(attempt!==adminAttempt)return;
+   if((factors.all||[]).some(x=>x.status==="verified")){await openAdmin();return;}
+   for(const pending of (factors.all||[]).filter(x=>x.status==="unverified"&&x.factor_type==="totp")){if(attempt!==adminAttempt)return;const {error}=await client.unenroll({factorId:pending.id});if(error)throw error;}
+   if(attempt!==adminAttempt)return;
+   const {data,error}=await client.enroll({factorType:"totp",friendlyName:"SAUDI BYTE Admin",issuer:"SAUDI BYTE"});
+   if(error||!data?.id||!data.totp?.secret)throw Error();if(attempt!==adminAttempt)return;
+   const raw=data.totp.qr_code;
+   if(typeof raw==="string"&&/^data:image\/svg\+xml(?:[;,])/i.test(raw))$a("sb-mfa-qr").src=raw;
+   else if(typeof raw==="string"&&/^\s*<svg[\s>]/i.test(raw))$a("sb-mfa-qr").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(raw);
+   else $a("sb-mfa-qr").hidden=true;
+   $a("sb-mfa-secret").value=data.totp.secret;$a("sb-mfa-setup").hidden=false;showChallenge(data.id,true);
+  }catch{if(attempt===adminAttempt)mfaStatus().textContent="تعذر ربط التطبيق. أعد المحاولة أو راجع إعدادات TOTP.";}
+  finally{mfaBusy=false;b.disabled=false;}
+ });
+ $a("sb-mfa-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($a("sb-mfa-secret").value);mfaStatus().textContent="تم نسخ المفتاح. لا تشاركه مع أحد.";}catch{$a("sb-mfa-secret").focus();$a("sb-mfa-secret").select();mfaStatus().textContent="انسخ المفتاح يدويًا."; }});
+ $a("sb-mfa-form").addEventListener("submit",async e=>{
+  e.preventDefault();if(mfaBusy||!mfaFactor)return;const code=$a("sb-mfa-code").value.trim();
+  if(!/^[0-9]{6}$/.test(code)){mfaStatus().textContent="أدخل ستة أرقام.";return;}
+  const attempt=adminAttempt,factorId=mfaFactor,b=$a("sb-mfa-verify");mfaBusy=true;b.disabled=true;mfaStatus().textContent="جارٍ التحقق...";
+  try{
+   await requireMembership();if(attempt!==adminAttempt)return;
+   const mfa=window.sbSupabase.auth.mfa,{data:challenge,error:challengeError}=await mfa.challenge({factorId});if(challengeError||!challenge?.id)throw Error();
+   if(attempt!==adminAttempt)return;
+   const {error}=await mfa.verify({factorId,challengeId:challenge.id,code});if(error)throw error;if(attempt!==adminAttempt)return;
+   await requireAdmin();if(attempt!==adminAttempt)return;
+   clearSetup();await openAdmin();
+  }catch{if(attempt===adminAttempt){$a("sb-mfa-code").value="";mfaStatus().textContent="لم ينجح التحقق. تأكد من الرمز والوقت في جوالك وحاول مجددًا.";}}
+  finally{mfaBusy=false;b.disabled=false;}
+ });
+ async function cancelLogin(){adminAttempt++;lockPanel();clearMfa();$a("sb-auth-password").value="";try{if(window.sbSupabase)await window.sbSupabase.auth.signOut({scope:"local"});}catch{}closeAdmin();}
  $a("sb-close").addEventListener("click",closeAdmin);
- $a("sb-auth-cancel").addEventListener("click",closeAdmin);
+ $a("sb-auth-cancel").addEventListener("click",cancelLogin);
+ $a("sb-mfa-cancel").addEventListener("click",cancelLogin);
  $a("sb-auth-form").addEventListener("submit",async e=>{
-  e.preventDefault();const attempt=++adminAttempt,status=$a("sb-auth-status");status.textContent="جارٍ التحقق من الحساب...";
-  try{await sbLoadSdk();const {error}=await window.sbSupabase.auth.signInWithPassword({email:$a("sb-auth-email").value.trim(),password:$a("sb-auth-password").value});if(error)throw error;if(attempt!==adminAttempt){await window.sbSupabase.auth.signOut();return;}await requireAdmin();if(attempt!==adminAttempt){await window.sbSupabase.auth.signOut();return;}await openAdmin();}
-  catch(err){if(attempt===adminAttempt){status.textContent="تم رفض الدخول. تحقق من الحساب وصلاحية المدير.";if(window.sbSupabase)await window.sbSupabase.auth.signOut();$a("sb-auth-password").value="";}}
+  e.preventDefault();const attempt=++adminAttempt,status=$a("sb-auth-status"),button=$a("sb-auth-form").querySelector("button[type=submit]");if(button.disabled)return;button.disabled=true;status.textContent="جارٍ التحقق من الحساب...";
+  try{await sbLoadSdk();const {error}=await window.sbSupabase.auth.signInWithPassword({email:$a("sb-auth-email").value.trim(),password:$a("sb-auth-password").value});$a("sb-auth-password").value="";if(error)throw error;if(attempt!==adminAttempt){await window.sbSupabase.auth.signOut({scope:"local"});return;}await requireMembership();if(attempt!==adminAttempt)return;await openAdmin();}
+  catch{if(attempt===adminAttempt){showPassword("تم رفض الدخول. تحقق من الحساب وصلاحية المدير.");if(window.sbSupabase)await window.sbSupabase.auth.signOut({scope:"local"});}}
+  finally{button.disabled=false;$a("sb-auth-password").value="";}
  });
  $a("sb-logout").addEventListener("click",async()=>{const button=$a("sb-logout"),status=$a("sb-logout-status");button.disabled=true;status.textContent="جارٍ تسجيل الخروج...";try{const {error}=await window.sbSupabase.auth.signOut();if(error)throw error;status.textContent="";closeAdmin()}catch(err){status.textContent="تعذر تسجيل الخروج. حاول مرة أخرى."}finally{button.disabled=false}});
- function sbBindAuth(){window.sbSupabase.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){writeItems([]);adminGames=[];cloudEvents=[];cloudCount=null;cloudLoadedAt=null;cloudRequest++;if($a("sb-admin").classList.contains("open"))closeAdmin();}});}if(window.sbSupabase)sbBindAuth();else window.addEventListener("sb-sdk-ready",sbBindAuth,{once:true});
+ function sbBindAuth(){window.sbSupabase.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){writeItems([]);adminGames=[];cloudEvents=[];cloudCount=null;cloudLoadedAt=null;cloudRequest++;if($a("sb-admin").classList.contains("open"))closeAdmin();else if(!$a("sb-mfa-form").hidden)showPassword("انتهت جلسة الدخول. سجّل الدخول مجددًا.");}});}if(window.sbSupabase)sbBindAuth();else window.addEventListener("sb-sdk-ready",sbBindAuth,{once:true});
  document.querySelectorAll(".sb-tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".sb-tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".sb-page").forEach(x=>x.classList.toggle("active",x.id==="sb-page-"+b.dataset.tab));}));
  $a("sb-content-form").addEventListener("submit",async e=>{
   e.preventDefault();const status=$a("sb-form-status");status.textContent="جارٍ الحفظ في قاعدة البيانات...";
@@ -195,5 +261,5 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
  $a("sb-import-file").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{await requireAdmin();if(f.size>5*1024*1024)throw Error("حجم الملف يتجاوز 5MB");const data=JSON.parse(await f.text());if(data.product!=="SAUDI BYTE"||!data.stats||typeof data.stats!=="object"||Array.isArray(data.stats))throw Error("ملف غير صالح");const clean=Object.create(null);for(const [k,v] of Object.entries(data.stats)){if(["__proto__","prototype","constructor"].includes(k)||k.length>120)continue;if(k==="_sv"){if(Number.isSafeInteger(v)&&v>=0)clean[k]=v;continue}if(!v||typeof v!=="object"||Array.isArray(v))continue;clean[k]={};for(const field of ["views","downs","likes"])if(Number.isSafeInteger(v[field])&&v[field]>=0)clean[k][field]=v[field];clean[k].liked=v.liked===true;}if(!confirm("استعادة إحصائيات هذا المتصفح فقط؟ لن يتغير أي محتوى سحابي."))return;localStorage.setItem(STATS_KEY,JSON.stringify(clean));$a("sb-backup-status").textContent="تم استيراد الإحصائيات المحلية فقط.";}catch(err){$a("sb-backup-status").textContent="تعذر الاستيراد: "+(err.message||"ملف غير صالح");}finally{e.target.value="";}});
  $a("sb-reset-stats").onclick=()=>{if(!confirm("هل أنت متأكد من مسح كل الإحصائيات المحلية؟"))return;localStorage.removeItem(STATS_KEY);refresh();$a("sb-settings-status").textContent="تم مسح الإحصائيات المحلية.";};
 
- window.addEventListener("keydown",e=>{if(e.key==="Escape")closeAdmin();});window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});openAdmin();
+ window.addEventListener("keydown",e=>{if(e.key==="Escape"){if($a("sb-admin").classList.contains("open"))closeAdmin();else cancelLogin();}});window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});openAdmin();
 })();
