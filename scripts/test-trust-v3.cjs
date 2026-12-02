@@ -24,8 +24,8 @@ for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:144
  }
  // The new dashboards must initialize at every supported viewport.
  await page.locator('#health .sb3-health-layout').waitFor({state:'attached'});
- assert.equal(await page.locator('#health .sb3-health-layout .sb3-action').count(),5);
- assert.equal(await page.locator('#movies .sb3-feature').count(),1);
+ assert.equal(await page.locator('#health .sb3-health-layout .sb3-action').count(),11);
+ assert.equal(await page.locator('#movies .sb3-feature').count(),1); assert.equal(await page.locator('#health .sb3-health-toolhub').count(),1); assert.equal(await page.locator('#movies .sb3-cinema-rail').count(),2);
  assert.equal(await page.locator('#anime #sb-anime-news .sb3-panel').count(),1);
  assert.equal(await page.locator('#health .sb3-ring').textContent(),'—');
  const nav=await page.evaluate(()=>performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd||0);

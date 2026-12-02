@@ -50,3 +50,50 @@
 #anime .sb3-panel>.sb3-grid{display:grid!important;grid-auto-flow:column;grid-auto-columns:clamp(112px,18vw,160px);grid-template-columns:none!important;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:inline proximity;padding-bottom:7px}#anime .sb3-panel>.sb3-grid>.sb3-poster{scroll-snap-align:start}#anime .sb3-panel>.sb3-grid>.sb3-poster img{aspect-ratio:2/3}#tv>.sb3{margin:12px 0}.sb3 [hidden]{display:none!important}
 
 .sb3-poster-placeholder{aspect-ratio:2/3;background:radial-gradient(ellipse at 80% 12%,#49222a,#101012 70%);padding:14px;display:grid;place-items:center;text-align:center;font-size:clamp(15px,2.2vw,22px);font-weight:800;overflow-wrap:anywhere;color:#fff}.sb3-feature .sb3-poster-placeholder{max-height:280px;border-radius:10px}
+
+/* Reference-driven cinema and anime layouts: poster-first, no generic promo banners. */
+#movies .section-head:has(#movieNote),#movies .cinema-live,#movies #movieGrid{display:none!important}
+#movies .sb3{margin-top:10px}#movies .sb3-feature{display:flex!important;isolation:isolate;align-items:center;min-height:clamp(330px,46vw,565px);padding:clamp(18px,4vw,48px);background:#0b0809;border:1px solid #36242a}
+#movies .sb3-feature-backdrop{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center 36%;filter:blur(2px);opacity:.45;z-index:-2;border-radius:0}
+#movies .sb3-feature:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0a0808 4%,#0a0808db 40%,#350b1260 77%,#12090c70),linear-gradient(0deg,#090909 0%,transparent 55%);pointer-events:none}
+#movies .sb3-feature-copy{max-width:66%;flex:1 1 auto;min-width:0;z-index:1}#movies .sb3-feature-copy h2{font-size:clamp(24px,4vw,48px);line-height:1.13}#movies .sb3-feature-cover{width:clamp(105px,24%,225px);max-height:350px;object-fit:contain;align-self:center;margin-inline-start:auto;box-shadow:0 14px 32px #0008}
+#movies .sb3-feature .sb3-link{background:#c9101d;border:1px solid #ec424d;text-decoration:none;color:white;border-radius:8px;padding:10px 15px;display:inline-flex;align-items:center}
+#movies .sb3-feature-desc{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#movies .sb3-cinema-strip{margin:24px 0 16px;min-width:0}#movies .sb3-cinema-strip h3{border-inline-start:3px solid #e50914;padding-inline-start:10px;font-size:clamp(18px,2vw,25px)}
+#movies .sb3-cinema-rail{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(116px,19%,205px);gap:12px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:inline proximity;padding:8px 2px 14px}
+#movies .sb3-cinema-rail .sb3-poster{scroll-snap-align:start;position:relative}
+#movies .sb3-cinema-cover{display:block;padding:0;border:0;min-height:0;background:#171719;overflow:hidden;border-radius:10px 10px 0 0;position:relative}
+#movies .sb3-cinema-cover img{aspect-ratio:2/3;object-fit:cover}#movies .sb3-cinema-rank{position:absolute;inset-block-start:5px;inset-inline-start:5px;z-index:2;background:#0c080bd9;border:1px solid #d92230;border-radius:8px;color:#fff;font-size:24px;font-weight:900;line-height:1;padding:5px 10px;pointer-events:none}
+#movies .sb3-poster{background:#101012;border-color:#29292c}#movies .sb3-poster-body button{min-height:34px;padding:5px 9px}
+#anime .sa-anime-hero{padding:8px 0!important;border:0!important;background:transparent!important}
+#anime .sa-anime-heading{display:none!important}#anime .sa-anime-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:14px!important}
+#anime .sa-anime-card{background:transparent!important;border:none!important;box-shadow:none!important;min-width:0}
+#anime .sa-anime-poster{position:relative;aspect-ratio:2/3!important;background:#151518;overflow:hidden;border-radius:12px!important;min-height:0!important}
+#anime .sa-anime-cover{width:100%!important;height:100%!important;object-fit:cover!important;position:absolute!important;inset:0!important}
+#anime .sa-anime-badge,#anime .sa-anime-rating{font-size:10px!important;padding:5px 7px!important;z-index:2}
+#anime .sa-anime-card-body{padding:9px 2px 4px!important}#anime .sa-anime-card-body h3{font-size:13px!important;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#anime .sa-anime-japanese{font-size:10px!important}#anime .sa-anime-tags{display:none!important}
+#anime .sa-anime-meta{font-size:11px!important;color:#a7a7aa!important}
+#anime .sa-anime-details{margin:2px 0!important;min-height:35px!important;border:1px solid #353539!important;background:#161618!important;border-radius:9px!important;padding:5px!important}
+#anime .sb3-inline{margin:3px 0!important}#anime .sb3-inline button{flex:1 1 auto}
+#anime .sa-anime-tools,#anime .sb-category-line{margin:8px 0!important}
+#anime .sb3-anime-schedule{margin-top:20px;border:1px solid #333;border-radius:12px;padding:12px;background:#131315}#anime .sb3-anime-schedule summary{cursor:pointer;color:white}
+#health .sb3-health-layout{grid-template-columns:minmax(0,2.1fr) minmax(230px,1fr);gap:12px}
+#health .sb3-health-hero{min-height:210px}#health .sb3-health-shield{width:clamp(70px,12vw,138px);height:auto;flex:none;filter:drop-shadow(0 0 14px #df152b55)}
+#health .sb3-health-rail{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}#health .sb3-health-rail .sb3-health-line{display:grid;border:1px solid #483038;border-radius:9px;background:#121215;padding:8px;font-size:10px;gap:5px}
+#health .sb3-health-lines{display:grid;gap:7px}.sb3-health-line{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #2c2c30;color:#c2c2c5;font-size:11px}.sb3-health-line strong{color:#ddd;font-size:11px;text-align:end}
+#health .sb3-health-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:9px}
+#health .sb3-action{background:#151518;border-color:#33343a;min-height:144px!important;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;gap:5px}
+#health .sb3-action strong{font-size:12px;color:#fff}#health .sb3-action span:not(.sb3-action-icon){font-size:10px;line-height:1.5}
+#health .sb3-action .sb3-action-icon{font-size:27px;line-height:1;color:#ff535e}#health .sb3-action small{background:#a40d17;color:#fff;border-radius:6px;width:100%;padding:5px 3px;font-size:10px}
+#health .sb3-ring{border-color:#343438;border-top-color:#45454a;box-shadow:inset 0 0 18px #0008}
+#health .sb3-unknown-track{height:7px;background:repeating-linear-gradient(90deg,#343438 0 7px,#1b1b1e 7px 10px);border-radius:5px}
+#health .sb3-health-toolhub{margin-top:16px}#health .sb3-health-toolhub .sb-smart-panel{margin:12px 0}
+#health #sb-health-category,#health .sb-lab-category:has(#sb-health-category){display:none!important}
+#health #sb-health-smart-tools,#health #sb-protection-tools,#health #sb-health-smart-tools>[data-sb-lab-hidden],#health #sb-protection-tools>[data-sb-lab-hidden],#health .sb3-health-shared>[data-sb-lab-hidden]{display:block!important}
+#health #sb-health-smart-tools .sb-smart-panel,#health #sb-protection-tools .sb-smart-panel,#health .sb3-health-shared .sb-smart-panel{scroll-margin-top:100px}
+#health #sb-protection-tools .sb-smart-nav{display:none!important}
+@media(max-width:1200px){#anime .sa-anime-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:900px){#anime .sa-anime-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}#health .sb3-health-layout{grid-template-columns:1fr}}
+@media(max-width:600px){#anime .sa-anime-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}#movies .sb3-feature{min-height:300px;padding:14px}#movies .sb3-feature-copy{max-width:70%}#movies .sb3-feature-cover{width:30%}#movies .sb3-feature-copy h2{font-size:24px}#movies .sb3-feature-desc{-webkit-line-clamp:3}#movies .sb3-cinema-rail{grid-auto-columns:43%}#health .sb3-health-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#health .sb3-health-shield{width:65px}#health .sb3-health-hero{min-height:180px}}
+@media print{body.sb3-print #health>*:not(.sb3-health-toolhub),body.sb3-print #health .sb3-health-toolhub>*:not(.sb3-health-shared),body.sb3-print #health .sb3-health-shared>*:not(#sb-builder){display:none!important}}
