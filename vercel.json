@@ -218,7 +218,7 @@
       "headers": [
         {
           "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
+          "value": "noindex, nofollow, noarchive"
         },
         {
           "key": "Cache-Control",
@@ -267,6 +267,19 @@
           "value": "same-origin"
         }
       ]
+    },
+    {
+      "source": "/admin.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "functions": {
@@ -278,11 +291,11 @@
   },
   "buildCommand": "node scripts/test-lina-expression-v3.cjs && node --check assets/dhlive-preview/sb-dh-adapter.js && node --check scripts/build-dhlive-preview.cjs && npm run build && node scripts/build-dhlive-preview.cjs && node scripts/build-premiere.cjs",
   "outputDirectory": "public",
-  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|preview:preview-saudi-byte-premiere) exit 1;; *) exit 0;; esac",
+  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|preview:preview-admin-isolation-20261202) exit 1;; *) exit 0;; esac",
   "rewrites": [
     {
       "source": "/admin",
-      "destination": "/index.html"
+      "destination": "/admin.html"
     }
   ]
 }
