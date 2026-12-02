@@ -63,3 +63,24 @@ pausePcCare();
  assert(fs.readFileSync(path.join(out,'admin.html'),'utf8').includes('id="sb-page-contact"'));
  console.log('SB_CONTACT_BUILD_OK');
 }
+
+
+/* Compact phone homepage; preserve tablet/desktop and all section routes. */
+{
+ const phoneCss = `@media (max-width: 599px) and (pointer: coarse) {
+ #home .sb-mobile-home {display:none!important}
+ #home .launch-grid,#home .feature-strip {display:none!important}
+ #home #sb-phone-sections {display:flex!important;align-items:center;justify-content:center;gap:12px;width:calc(100% - 28px);min-height:52px;margin:14px auto;padding:10px 16px;border:1px solid #e50914;border-radius:12px;background:#24090d;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+ .sb-mobile-bottom {padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ #tabs {padding-bottom:calc(32px + env(safe-area-inset-bottom))!important}
+ }\n#sb-phone-sections{display:none}`;
+ edit('index.html',s=>{
+ assert(s.includes('class="sb-mobile-home"'));
+ assert(s.includes('id="sb-menu-state"'));
+ assert(s.includes('class="sb-mobile-bottom"'));
+ const btn='<button id="sb-phone-sections" type="button" data-sb-menu-open aria-controls="tabs"><span aria-hidden="true">☰</span><span data-ar="تصفح الأقسام" data-en="Browse sections">تصفح الأقسام</span></button>';
+ return s.replace('<div class="sb-mobile-home">',()=>btn+'<div class="sb-mobile-home">').replace('</head>',()=>'<style id="sb-phone-compact">'+phoneCss+'</style></head>');
+ });
+ assert(fs.readFileSync(path.join(out,'index.html'),'utf8').includes('id="sb-phone-sections"'));
+ console.log('SB_PHONE_DRAWER_BUILD_OK');
+}
