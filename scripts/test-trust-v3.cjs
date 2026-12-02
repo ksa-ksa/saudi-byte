@@ -22,7 +22,17 @@ for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:144
  console.log('SB_TRUST_BROWSER_OK '+viewport.width+'px; disclosure, navigation inventory, no horizontal overflow; local DCL '+Math.round(nav)+'ms (not Lighthouse)');
  for(const name of ['trust','privacy','about','terms']){
   await page.locator('footer .sb-trust-links a[href="/'+name+'.html"]').click();await page.waitForURL(url+name+'.html');await page.locator('main h1').waitFor({state:'visible'});
-  if(name==='trust')assert.equal(await page.locator('#sb-exe-sha').textContent(),hash);
+  if(name==='trust'){
+   const details=page.locator('#sb-checksum-details');
+   assert.equal(await details.evaluate(e=>e.open),false);
+   assert.equal(await page.locator('#sb-exe-sha').isVisible(),false);
+   assert(!/Trusted Types|Authenticode|MFA|حساب الإدارة|صلاحيات قاعدة البيانات/.test(await page.locator('main').textContent()));
+   await details.locator('summary').click();
+   assert(await page.locator('#sb-exe-sha').isVisible());
+   assert.equal(await page.locator('#sb-exe-sha').textContent(),hash);
+   await details.locator('summary').click();
+   assert.equal(await page.locator('#sb-exe-sha').isVisible(),false);
+  }
   const w=await page.evaluate(()=>({w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(w.scroll<=w.w+2,'Info page overflow');
   await page.locator('header a[href="/"]').first().click();await page.waitForURL(url);
  }
