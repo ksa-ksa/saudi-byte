@@ -153,3 +153,38 @@
 #health .sb3-health-hero p,#health .sb3-health-layout small,#health .sb3-health-layout p{color:#a9bfd2}
 @media(max-width:1150px){#health .sb3-health-layout{grid-template-columns:minmax(0,1fr) minmax(225px,.65fr)}#health .sb3-health-actions{grid-template-columns:repeat(3,minmax(0,1fr))}#health .sb3-health-bottom{grid-template-columns:1fr}}
 @media(max-width:800px){#health .sb3-health-layout{grid-template-columns:1fr;padding:10px;gap:10px}#health .sb3-health-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#health .sb3-health-hero{min-height:175px;padding:12px!important}#health .sb3-health-shield{width:80px}#health .sb3-action{min-height:142px!important}#health .sb3-health-bottom{grid-template-columns:1fr}}
+
+#anime #sb-anime-news,#anime #sb-anime-watch{background:#0a111b;border:1px solid #172637;border-radius:15px;padding:clamp(10px,2vw,22px);margin:12px 0}
+#anime .sa-anime-tools input,#anime .sa-anime-tools select,#anime .sb-aw-controls input,#anime .sb-aw-controls select,#anime .sb-aw-provider-row select{background:#101b29!important;color:#e6edf5!important;border:1px solid #2b4059!important;border-radius:30px!important}
+#anime [data-sb-anime-type],#anime [data-sb-anime-genre],#anime .sb-aw-tabs button{background:#0b1521!important;border:1px solid #293b52!important;border-radius:30px!important;color:#c2d0e0!important}
+#anime [data-sb-anime-type].active,#anime [data-sb-anime-genre].active,#anime [data-sb-anime-type][aria-pressed=true],#anime [data-sb-anime-genre][aria-pressed=true],#anime .sb-aw-tabs button[aria-selected=true]{background:#0765bd!important;border-color:#3c9dff!important;color:white!important}
+#anime .sa-anime-grid,#anime .sb-aw-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:clamp(12px,1.4vw,20px)!important}
+#anime .sa-anime-card,#anime .sb-aw-card{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;min-width:0}
+#anime .sa-anime-poster,#anime .sb-aw-art{aspect-ratio:2/3!important;border-radius:13px!important;overflow:hidden!important;position:relative;background:#122235}
+#anime .sa-anime-badge,#anime .sa-anime-rating{background:linear-gradient(145deg,#2594ff,#0961bd)!important;color:#fff!important;border-radius:25px!important}
+#anime .sa-anime-rating:empty{display:none!important}
+#anime .sa-anime-card-body h3,#anime .sb-aw-card h3{font-size:14px!important;color:#f1f5fa;margin:9px 0 4px!important}
+#anime .sa-anime-japanese,#anime .sa-anime-meta,#anime .sb-aw-card small{color:#8498ad!important}
+#anime .sb-anime-overlay-detail{position:absolute;z-index:4;bottom:9px;inset-inline-start:9px;background:#086dde;color:white;border:1px solid #4da5ff;border-radius:30px;min-width:40px;min-height:40px;font-size:20px;cursor:pointer}
+#anime .sb3-inline button{border-radius:20px;background:#101c2b;border-color:#304865;color:#b7d6f7;font-size:11px;min-height:31px;padding:5px 9px}
+#anime .sb-aw-card .btn-red{background:#086cc9;border-color:#3696f0;border-radius:24px}
+@media(max-width:1250px){#anime .sa-anime-grid,#anime .sb-aw-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:850px){#anime .sa-anime-grid,#anime .sb-aw-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:590px){#anime .sa-anime-grid,#anime .sb-aw-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}#anime .sa-anime-card-body h3{font-size:12px!important}}
+#movies .sb3-cinema-home{background:#09090b;border-radius:14px;padding:clamp(9px,1.5vw,20px);overflow:hidden}
+#movies .sb3-feature{min-height:clamp(390px,47vw,680px);border:0!important;border-radius:4px!important;direction:ltr;align-items:end!important;padding:clamp(20px,4.5vw,60px)!important}
+#movies .sb3-feature-backdrop{opacity:.88!important;filter:brightness(.8)!important;object-position:75% 27%!important}
+#movies .sb3-feature:after{background:linear-gradient(90deg,#09090bf5 0%,#09090bd1 27%,#09090b34 65%,#10070718 100%),linear-gradient(0deg,#09090b 1%,#09090b45 30%,transparent 80%)!important}
+#movies .sb3-feature-copy{max-width:60%;align-self:center;text-align:left;padding:14px 0}
+html[lang=ar] #movies .sb3-feature-copy{direction:rtl;text-align:left}
+#movies .sb3-feature-copy h2{font-size:clamp(30px,4.8vw,66px)!important;font-weight:900;text-transform:uppercase;letter-spacing:-.035em;line-height:1.04!important;text-shadow:0 5px 24px #000}
+#movies .sb3-feature-copy p{color:#e0d6d6;font-size:14px}
+#movies .sb3-cinema-strip h3{border:0;padding:0;font-size:20px;border-bottom:2px solid #a91522;width:max-content;max-width:100%;padding-bottom:5px}
+#movies .sb3-cinema-recent .sb3-cinema-rail{grid-auto-columns:clamp(165px,23%,260px)}
+#movies .sb3-cinema-recent .sb3-cinema-cover img{aspect-ratio:16/9;object-fit:cover;object-position:center 35%}
+#movies .sb3-cinema-top[data-ranked=true] h3{font-size:clamp(27px,4.7vw,55px);font-weight:900;color:transparent!important;-webkit-text-stroke:1px #f3313f;border:none}
+#movies .sb3-cinema-top .sb3-cinema-rail{grid-auto-columns:clamp(130px,21%,220px);gap:18px;padding-inline-start:20px}
+#movies .sb3-cinema-top .sb3-poster{background:transparent!important;border:0!important;overflow:visible!important;padding-inline-start:20px}
+#movies .sb3-cinema-rank{inset-block-start:auto!important;bottom:55px;inset-inline-start:-10px!important;font-size:clamp(55px,7vw,95px)!important;background:none!important;border:0!important;color:transparent!important;-webkit-text-stroke:2px #e12634;font-weight:900;padding:0;z-index:2}
+#movies .sb3-poster{background:transparent!important;border:0!important}
+@media(max-width:600px){#movies .sb3-feature{min-height:410px;padding:16px!important}#movies .sb3-feature-copy{max-width:100%;align-self:end}#movies .sb3-feature-copy h2{font-size:29px!important}#movies .sb3-feature-copy p{font-size:12px}#movies .sb3-feature:after{background:linear-gradient(0deg,#09090b 4%,#09090bd9 24%,#09090b30 75%)!important}#movies .sb3-cinema-top .sb3-cinema-rail{grid-auto-columns:49%}#movies .sb3-cinema-recent .sb3-cinema-rail{grid-auto-columns:65%}}
