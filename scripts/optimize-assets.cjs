@@ -381,7 +381,7 @@ const crops=[
 const root=path.resolve(__dirname,'..'),out=path.join(root,'public'),dir=path.join(out,'assets','sb-opt-v2');
 async function main(){
  await fs.rm(out,{recursive:true,force:true});await fs.mkdir(out,{recursive:true});
- for(const name of ['index.html','ai-assistant.html','SAUDI-BYTE-PC-Care-Beta-Setup.exe','manifest.webmanifest','offline.html','robots.txt','sitemap.xml','sw.js','assets'])await fs.cp(path.join(root,name),path.join(out,name),{recursive:true});
+ for(const name of ['index.html','admin.html','ai-assistant.html','SAUDI-BYTE-PC-Care-Beta-Setup.exe','manifest.webmanifest','offline.html','robots.txt','sitemap.xml','sw.js','assets'])await fs.cp(path.join(root,name),path.join(out,name),{recursive:true});
  const {execFileSync}=require('node:child_process');
  const kokoroDir=path.join(out,'assets','kokoro-v1');await fs.rm(path.join(out,'assets','nabra'),{recursive:true,force:true});await fs.rm(kokoroDir,{recursive:true,force:true});await fs.mkdir(kokoroDir,{recursive:true});
  const ortDir=path.join(kokoroDir,'ort');await fs.mkdir(ortDir,{recursive:true});const ortSource=path.join(root,'node_modules','onnxruntime-web','dist');for(const name of await fs.readdir(ortSource))if(/^ort-wasm-simd-threaded\.(wasm|mjs)$/.test(name))await fs.copyFile(path.join(ortSource,name),path.join(ortDir,name));if(!(await fs.readdir(ortDir)).some(n=>n.endsWith('.wasm')))throw Error('Missing CPU WASM');
