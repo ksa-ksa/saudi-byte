@@ -10,7 +10,7 @@ const card='<article class="sb-promo" id="sb-pc-care-review"><div class="sb-prom
 function replaceRequired(s,re,sub,label){assert(re.test(s),'Missing PC Care anchor: '+label);return s.replace(re,()=>sub);}
 function home(s){
  s=replaceRequired(s,/<article class="sb-promo"><div class="sb-promo-text"><h2>SAUDI BYTE PC Care[\s\S]*?<\/article>/,card,'homepage card');
- s=replaceRequired(s,/<div class="sb-smart-panel sb-health-download">[\s\S]*?<\/div>/,'<div class="sb-smart-panel sb-health-download"><h3>SAUDI BYTE PC Care</h3>'+status+'</div>','health panel');
+ s=replaceRequired(s,/<div class="sb-smart-panel sb-health-download">[\s\S]*?<\/div>/,'','health panel');
  s=replaceRequired(s,/<button type="button" data-sb-tile="pc-care">[\s\S]*?<\/button>/,'','mobile menu');
  s=s.replaceAll('المساعد الذكي 3.0 وPC Care BETA متاحان للتجربة.','المساعد الذكي 3.0 متاح للتجربة.').replaceAll('AI Companion 3.0 and PC Care BETA are available.','AI Companion 3.0 is available.');
  assert(!s.includes(installer),'Homepage download remains');

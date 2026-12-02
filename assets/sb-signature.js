@@ -18,25 +18,25 @@ if(crown)crown.setAttribute('aria-label','SAUDI BYTE · Home');
 
 const groupControls=[], originalButtons=new Map(navButtons().map(b=>[keyOf(b),b]));
 const defs=[
- {id:'games',items:[['games','مكتبة الألعاب','Game library'],['free','ألعاب مجانية','Free games'],['deals','عروض Steam','Steam deals'],['upcoming','الإصدارات القادمة','Upcoming games'],['mods','ورشة المودات','Mod workshop'],['trending','المودات الرائجة','Trending mods']]},
+ {id:'games',items:[['games','مكتبة الألعاب','Game library'],['upcoming','الإصدارات القادمة','Upcoming games'],['mods','ورشة المودات','Mod workshop'],['trending','المودات الرائجة','Trending mods']]},
  {id:'apps',items:[['apps','جميع البرامج','All software'],...[
  ['الذكاء الاصطناعي','AI tools'],['الحماية والأمان','Security'],['الصيانة والتنظيف','Maintenance'],['التصفح والإنترنت','Internet & browsers'],['المكتب والإنتاجية','Productivity'],['الوسائط والترفيه','Media'],['الأدوات المساعدة','Utilities'],['التطوير والبرمجة','Development']
  ].map(([ar,eng])=>['apps',ar,eng,'sb-app-category',ar])]},
- {id:'sb-builder',items:[['sb-builder','بناء تجميعة','Build a PC'],['lab','مقارنة أسعار القطع','Compare part prices','sb-lab-category','sb-hardware-compare']]},
+ {id:'sb-builder',items:[['sb-builder','بناء تجميعة','Build a PC'],['sb-builder','مقارنة أسعار القطع','Compare part prices','sb-lab-category','sb-hardware-compare']]},
  {id:'deals',items:[['deals','جميع العروض','All deals'],['free','ألعاب مجانية','Free games'],['deals','خصومات 50% فأكثر','50%+ off','sbDealDiscount','50'],['deals','خصومات 75% فأكثر','75%+ off','sbDealDiscount','75']]},
  {id:'guides',items:[['guides','الشروحات والأخبار','Guides & news']]},
- {id:'lab',items:[['lab','تطوير الجهاز والأداء','Upgrade & performance','sb-lab-category','sb-upgrade'],['lab','مقارنة القطع والبرامج','Compare hardware & apps','sb-lab-category','sb-compare'],['lab','مقارنة أسعار القطع','Compare part prices','sb-lab-category','sb-hardware-compare'],['lab','حل مشاكل الألعاب','Troubleshooting','sb-lab-category','sb-fix'],['sb-builder','بناء تجميعة','PC builder'],['lab','مصادر وأدوات خارجية','External resources','sb-lab-category','labGrid']]},
- {id:'health',items:[['health','فحص النظام والتحديثات','System & updates','sb-health-category','sb-protection-health'],['health','مواصفات الجهاز والتعريفات','My PC & drivers','sb-health-category','sb-pc'],['health','توافق الألعاب','Game compatibility','sb-health-category','sb-compat'],['health','سرعة الاتصال','Connection speed','sb-health-category','sb-speed'],['health','إخلاء المسؤولية','Disclaimer','sb-health-category','sb-safe-guide']]},
- {id:'tv',items:[['tv','جميع القنوات','All channels'],...[
- ['أخبار عربية','Arabic news','arabic'],['أخبار عالمية','World news','world'],['أفلام','Films','films'],['مسلسلات','Series','series'],['أنمي','Anime','anime']
+ {id:'lab',items:[['lab','تطوير الجهاز والأداء','Upgrade & performance','sb-lab-category','sb-upgrade'],['lab','مقارنة القطع والبرامج','Compare hardware & apps','sb-lab-category','sb-compare'],['lab','حل مشاكل الألعاب','Troubleshooting','sb-lab-category','sb-fix'],['lab','مصادر وأدوات خارجية','External resources','sb-lab-category','labGrid']]},
+ {id:'health',items:[['health','لوحة فحص الجهاز','Health dashboard'],['health','فحص النظام والتحديثات','System & updates','sb-health-category','sb-protection-health'],['health','مواصفات الجهاز والتعريفات','My PC & drivers','sb-health-category','sb-pc'],['health','توافق الألعاب','Game compatibility','sb-health-category','sb-compat'],['health','سرعة الاتصال','Connection speed','sb-health-category','sb-speed'],['health','إخلاء المسؤولية','Disclaimer','sb-health-category','sb-safe-guide']]},
+ {id:'tv',items:[['tv','جميع القنوات','All channels','channel','all'],...[
+ ['أخبار عربية','Arabic news','arabic'],['أخبار عالمية','World news','world'],['قنوات دينية','Religious channels','religion'],['أفلام','Films','films'],['مسلسلات','Series','series'],['أنمي','Anime','anime']
  ].map(([ar,eng,k])=>['tv',ar,eng,'channel',k])]},
- {id:'anime',items:[['anime','أخبار ومعلومات الأنمي','Anime news & info','click','sb-aw-tab-news'],['anime','مسلسلات الأنمي','Anime series','anime-type','series'],['anime','أفلام الأنمي','Anime films','anime-type','movie'],['anime','مشاهدة الأنمي','Watch anime','click','sb-aw-tab-watch']]},
+ {id:'anime',items:[['anime','مكتبة الأنمي','Anime library','anime-type','all'],['anime','مشاهدة الأنمي','Watch anime','click','sb-aw-tab-watch']]},
  {id:'movies',items:[['movies','مكتبة السينما','Cinema library']]},
  {id:'themes',items:[['themes','ثيمات الكمبيوتر','PC themes']]}
 ];
 function selectChild(item){const [key,ar,eng,filter,value]=item;const target=originalButtons.get(key);if(!target)return;
  const section=target.dataset.p;let listener;
- const apply=()=>{if(!filter)return;if(filter==='channel'){const channel=document.querySelector('#tv .tv-channel[data-sb-group="'+value+'"]');if(channel)channel.scrollIntoView({block:'center',behavior:'auto'});return}
+ const apply=()=>{if(!filter)return;if(filter==='channel'){const select=$('sb-tv-category');if(select){select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}))}return}
  if(filter==='click'){$(value)?.click();return}
  if(filter==='anime-type'){$('sb-aw-tab-news')?.click();document.querySelector('#anime [data-sb-anime-type="'+value+'"]')?.click();return}
  const el=$(filter);if(el&&[...el.options].some(o=>o.value===value)){el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));}
