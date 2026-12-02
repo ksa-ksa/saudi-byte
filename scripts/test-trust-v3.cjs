@@ -1,0 +1,32 @@
+'use strict';
+const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),chromium=require('@sparticuz/chromium'),{chromium:pw}=require('playwright-core');
+const root=path.resolve(__dirname,'../public'),types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'application/javascript','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
+(async()=>{
+const server=http.createServer(async(req,res)=>{try{let u=new URL(req.url,'http://localhost').pathname;if(u==='/')u='/index.html';const f=path.join(root,decodeURIComponent(u));if(!f.startsWith(root+path.sep))throw Error('path');res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(await fs.readFile(f));}catch{res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+try{const dirs=['/tmp/sb-chrome-libs'];async function walk(d){for(const x of await fs.readdir(d,{withFileTypes:true}).catch(()=>[]))if(x.isDirectory()){const p=path.join(d,x.name);dirs.push(p);await walk(p)}}await walk(dirs[0]);
+browser=await pw.launch({executablePath:await chromium.executablePath(),env:{...process.env,LD_LIBRARY_PATH:dirs.join(':')},args:chromium.args.filter(a=>a!=='--disable-web-security'),headless:true});
+const url='http://127.0.0.1:'+server.address().port+'/';const page=await browser.newPage();await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+const file='SAUDI-BYTE-PC-Care-Beta-Setup.exe',hash=require('node:crypto').createHash('sha256').update(await fs.readFile(path.join(root,file))).digest('hex');assert.equal((await fs.readFile(path.join(root,file+'.sha256'),'utf8')).trim(),hash+'  '+file);
+for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:1440,height:900}]){
+ await page.setViewportSize(viewport);await page.goto(url,{waitUntil:'domcontentloaded'});
+ await page.locator('#sb-premiere-open').waitFor({state:'visible'});
+ assert.equal(await page.locator('#sb-more-discovery').evaluate(e=>e.open),false);
+ await page.locator('#sb-more-discovery summary').click();assert(await page.locator('#sb-more-discovery').evaluate(e=>e.open));
+ await page.locator('#sb-more-discovery summary').click();assert.equal(await page.locator('#sb-more-discovery').evaluate(e=>e.open),false);
+ const width=await page.evaluate(()=>({w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(width.scroll<=width.w+2,'Horizontal overflow at '+viewport.width);
+ for(const id of ['games','apps','mods','themes','movies','free','deals','upcoming','guides','lab','health','trending','tv','anime']){
+  assert.equal(await page.locator('.page#'+id).count(),1,'Missing section '+id);
+  assert(await page.locator('#tabs button[data-p="'+id+'"]').count()>0,'Missing navigation '+id);
+ }
+ const nav=await page.evaluate(()=>performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd||0);
+ console.log('SB_TRUST_BROWSER_OK '+viewport.width+'px; disclosure, navigation inventory, no horizontal overflow; local DCL '+Math.round(nav)+'ms (not Lighthouse)');
+ for(const name of ['trust','privacy','about','terms']){
+  await page.locator('footer .sb-trust-links a[href="/'+name+'.html"]').click();await page.waitForURL(url+name+'.html');await page.locator('main h1').waitFor({state:'visible'});
+  if(name==='trust')assert.equal(await page.locator('#sb-exe-sha').textContent(),hash);
+  const w=await page.evaluate(()=>({w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(w.scroll<=w.w+2,'Info page overflow');
+  await page.locator('header a[href="/"]').first().click();await page.waitForURL(url);
+ }
+}
+for(const id of ['games','free','deals','upcoming'])assert.equal(await page.locator('#'+id+' .sb-trust-source a[href="https://store.steampowered.com/"]').count(),1);
+console.log('SB_TRUST_LINKS_OK all four pages, hash, Steam attribution and 14 section links verified at 390/820/1440px');
+}finally{if(browser)await browser.close();server.close();}})().catch(e=>{console.error('SB_TRUST_TEST_FAILED',e);process.exitCode=1;});
