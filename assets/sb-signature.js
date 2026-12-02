@@ -30,7 +30,7 @@ const defs=[
  {id:'tv',items:[['tv','جميع القنوات','All channels','channel','all'],...[
  ['أخبار عربية','Arabic news','arabic'],['أخبار عالمية','World news','world'],['قنوات دينية','Religious channels','religion'],['أفلام','Films','films'],['مسلسلات','Series','series'],['أنمي','Anime','anime']
  ].map(([ar,eng,k])=>['tv',ar,eng,'channel',k])]},
- {id:'anime',items:[['anime','مكتبة الأنمي','Anime library','anime-type','all'],['anime','مشاهدة الأنمي','Watch anime','click','sb-aw-tab-watch']]},
+ {id:'anime',items:[['anime','مكتبة المشاهدة الرسمية','Official watch library','click','sb-aw-tab-watch'],['anime','معلومات الأنمي','Anime information','anime-type','all']]},
  {id:'movies',items:[['movies','مكتبة السينما','Cinema library']]},
  {id:'themes',items:[['themes','ثيمات الكمبيوتر','PC themes']]}
 ];
