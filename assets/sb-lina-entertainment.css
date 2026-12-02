@@ -1,0 +1,69 @@
+/* SAUDI BYTE media: charcoal surfaces, red accents, no forced image colors. */
+#anime #sb-anime-news,#anime #sb-anime-watch{
+  background:#0d0d10;border-color:#2a262b;box-shadow:0 16px 46px #0004
+}
+#anime .sa-anime-tools input,#anime .sa-anime-tools select,#anime .sb-aw-controls input,#anime .sb-aw-controls select,#anime .sb-aw-provider-row select,#anime .sb-category-line select{
+  background:#18171b!important;color:#f7f2f3!important;border-color:#3b3238!important
+}
+#anime [data-sb-anime-type],#anime [data-sb-anime-genre],#anime .sb-aw-tabs button{
+  background:#151418!important;border-color:#373137!important;color:#e7dce0!important
+}
+#anime [data-sb-anime-type].active,#anime [data-sb-anime-genre].active,#anime [data-sb-anime-type][aria-pressed=true],#anime [data-sb-anime-genre][aria-pressed=true],#anime .sb-aw-tabs button[aria-selected=true]{
+  background:#54151e!important;border-color:#f05060!important;color:white!important
+}
+#anime :is(.sa-anime-types,.sa-anime-genres,.sb-aw-tabs) button:focus-visible,#anime .sb-anime-overlay-detail:focus-visible{outline:2px solid #ff8692;outline-offset:2px}
+#anime .sa-anime-types,#anime .sa-anime-genres{margin-block:8px;gap:6px}
+#anime .sb-category-line[hidden]{display:none!important}
+#anime .sa-anime-genres{max-width:100%;min-width:0;padding:3px 1px;scrollbar-color:#682530 #141217}
+@media(max-width:700px){#anime .sa-anime-genres{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;padding:3px 2px 9px}#anime .sa-anime-genres button{flex:0 0 auto}}
+
+#anime .sa-anime-poster,#anime .sb-aw-art{background:#221518;border:1px solid #302329}
+#anime .sa-anime-cover-fallback{color:#c17d86}
+#anime .sa-anime-badge,#anime .sa-anime-rating{background:#780e20ed!important;color:#fff!important;box-shadow:0 1px 9px #0008}
+#anime .sa-anime-japanese,#anime .sa-anime-meta,#anime .sb-aw-card small{color:#b9acb2!important}
+#anime .sb-anime-overlay-detail{background:#860e20;border-color:#ff666e}
+#anime .sb3-inline button{background:#1b171a;border-color:#47313a;color:#f9e3e7}
+#anime .sb3-inline button[aria-pressed=true],#anime .sb-aw-card .btn-red{background:#98192a;border-color:#ff5265;color:#fff}
+#anime .sa-anime-card{border-radius:13px!important}
+#anime .sa-anime-card:focus-within .sa-anime-poster{border-color:#de6974}
+#anime .sa-anime-cover{transition:transform .24s ease}
+@media (hover:hover) and (pointer:fine){#anime .sa-anime-card:hover .sa-anime-cover{transform:scale(1.045)}}
+@media (prefers-reduced-motion:reduce){#anime .sa-anime-cover{transition:none}}
+#movies .sb3-cinema-home{background:#0a090c;border:1px solid #2d2027;padding:clamp(9px,1.5vw,20px)}
+#movies .sb3-cinema-home>.sb3-controls{margin:4px 0 12px}
+#movies .sb3-cinema-home>.sb3-controls input{min-width:min(100%,12rem)}
+#movies .sb3-cinema-home>.sb3-controls :is(button,select,input){border-radius:999px}
+#movies .sb3-cinema-home>.sb3-controls select{max-width:100%;min-width:0}
+#movies .sb3-feature{display:grid;grid-template-columns:minmax(0,1fr);isolation:isolate;border-radius:14px!important;background:radial-gradient(ellipse at 78% 38%,#751623 0,#250c14 48%,#0b090d 83%);padding:clamp(24px,5vw,70px)!important}
+#movies .sb3-feature .sb3-feature-art{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-2}
+#movies .sb3-feature .sb3-feature-art img{display:block;position:absolute;border:0;border-radius:0;max-height:none}
+#movies .sb3-feature .sb3-feature-atmosphere{inset:-15%;width:130%;height:130%;opacity:.36;object-fit:cover;object-position:center 28%;filter:blur(28px) brightness(.65) saturate(1.22)}
+#movies .sb3-feature .sb3-feature-character{top:0;right:0;width:66%;height:100%;object-fit:cover;object-position:53% 32%;opacity:.92;mask-image:linear-gradient(90deg,transparent,#000 32%),linear-gradient(0deg,transparent 0%,#000 35%);mask-composite:intersect}
+#movies .sb3-feature:after{z-index:-1!important;background:linear-gradient(90deg,#0a090cee 0%,#0a090cbd 31%,#10090c30 65%,#10090c14 100%),linear-gradient(0deg,#0a090c 0%,#0a090c10 41%,transparent 72%)!important}
+#movies .sb3-feature-copy{width:min(100%,40rem);max-width:62%;align-self:center;padding:0;z-index:1}
+#movies .sb3-feature-copy h2{max-width:100%;font-size:clamp(28px,5.3vw,75px)!important;line-height:1.08!important}
+#movies .sb3-feature-copy .sb3-feature-kicker{color:#ffa0ab;font-weight:800;letter-spacing:.15em;font-size:11px}
+#movies .sb3-feature-copy .sb3-feature-meta{color:#f8d6d9;font-weight:700}
+#movies .sb3-feature-copy .sb3-feature-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+#movies .sb3-feature-copy .sb3-controls{direction:ltr;justify-content:flex-start;flex-wrap:wrap}
+#movies .sb3-film-cta{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;border:1px solid #fb6a77;background:#ba1328;color:white;text-decoration:none;font-weight:750;font-size:13px}
+#movies .sb3-film-cta:hover{background:#d71c33}
+#movies .sb3-film-cta span{margin-inline-end:6px}
+#movies .sb3-cinema-top .sb3-cinema-rail{grid-auto-columns:clamp(132px,20%,218px);gap:clamp(8px,2vw,24px)}
+#movies .sb3-cinema-top h3{margin:0 0 4px!important}
+#movies .sb3-chart-source{font-size:12px;margin:0 0 5px;color:#cbbfc4}
+#movies .sb3-cinema-rank{direction:ltr;line-height:1;bottom:auto;top:clamp(100px,15vw,188px)!important;inset-block-start:clamp(100px,15vw,188px)!important;pointer-events:none;text-shadow:1px 3px 14px #0009}
+#movies .sb3-cinema-cover{width:100%;aspect-ratio:2/3;border-radius:11px;background:#24141c;border:1px solid #34252c}
+#movies .sb3-cinema-cover img{width:100%;height:100%;aspect-ratio:2/3}
+#movies .sb3-cinema-recent .sb3-cinema-cover,#movies .sb3-cinema-recent .sb3-cinema-cover img{aspect-ratio:16/9}
+#movies .sb3-cinema-cover .sb3-poster-placeholder{height:100%}
+@media(max-width:700px){
+  #movies .sb3-feature{min-height:clamp(350px,98vw,480px);padding:clamp(14px,4vw,24px)!important}
+  #movies .sb3-feature .sb3-feature-character{width:100%;object-position:67% 24%;mask-image:linear-gradient(0deg,transparent,#000 45%);mask-composite:add}
+  #movies .sb3-feature:after{background:linear-gradient(0deg,#0a090c 5%,#0a090ce6 30%,#0a090c24 74%)!important}
+  #movies .sb3-feature-copy{align-self:end;max-width:100%}
+  #movies .sb3-feature-copy .sb3-feature-desc{-webkit-line-clamp:2}
+  #movies .sb3-cinema-top .sb3-cinema-rail{grid-auto-columns:48%}
+}
+
+#movies .sb3-feature .sb3-feature-art img[hidden]{display:none!important}

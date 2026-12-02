@@ -1,0 +1,75 @@
+/* Saudi Byte Device Check: scoped preview UI; existing page/router remain untouched. */
+#health.sbl-health-active :is(.section-head,.sb3-health-layout,.sb3-tool-back,.sb-health-download,.sb-lab-category,.sb-home-return,.sb-sections-return){display:none!important}
+#health.sbl-health-active:not(.sbl-show-legacy):not(.sbl-show-profile) #sb-health-smart-tools{display:none!important}
+#health .sbl-device [hidden]{display:none!important}
+#health .sbl-device{
+  color:#f7eef0;--sbl-muted:#c6b9bf;--sbl-line:#443135;--sbl-red:#ff5d67;--sbl-bg:#151218;
+  background:linear-gradient(145deg,#18181b,#101013);border:1px solid #32292b;border-radius:18px;padding:clamp(12px,2vw,25px);
+  font-family:inherit;line-height:1.5;min-width:0;position:relative;isolation:isolate
+}
+#health .sbl-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end;margin-block-end:16px}
+#health .sbl-heading{font-size:clamp(20px,3vw,32px);margin-inline-end:auto;color:#fff}
+#health .sbl-dash{display:grid;grid-template-columns:minmax(0,2.05fr) minmax(245px,1fr);gap:16px}
+#health :is(.sbl-main,.sbl-side){display:grid;grid-auto-rows:max-content;gap:14px;min-width:0}
+#health :is(.sbl-card,.sbl-intro,.sbl-consent){min-width:0;border-radius:14px;border:1px solid var(--sbl-line);padding:clamp(13px,1.8vw,20px);overflow-wrap:anywhere}
+#health .sbl-card{background:linear-gradient(155deg,#211c1e,#171618)}
+#health .sbl-card h3,#health .sbl-consent h3{font-size:clamp(15px,1.5vw,19px);margin:0 0 10px;color:#fff}
+#health .sbl-device p{color:var(--sbl-muted);font-size:14px;margin:7px 0;line-height:1.65}
+#health .sbl-intro{min-height:214px;position:relative;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(105px,.56fr);gap:10px;background:radial-gradient(ellipse at 30% 100%,#4b1219 0%,transparent 65%),linear-gradient(130deg,#361318,#1c1517)}
+#health .sbl-intro h3{font-size:clamp(20px,2.8vw,34px);line-height:1.25;margin:4px 0 8px;color:#fff}
+#health .sbl-kicker{color:#ff828a;font-size:11px;letter-spacing:.09em;font-weight:800;display:inline-block;direction:ltr}
+#health .sbl-state{font-weight:bold;color:#fff!important}
+#health .sbl-icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#health .sbl-hero-art{min-width:0;display:grid;place-items:center;background:radial-gradient(circle,#b629344d,transparent 72%);min-height:130px}
+#health .sbl-hero-art .sbl-icon{width:clamp(68px,10vw,134px);height:clamp(68px,10vw,134px);color:#ff6776;fill:#53202982;stroke-width:1.1;filter:drop-shadow(0 0 18px #f84856)}
+#health .sbl-pills{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:14px}
+#health .sbl-pills span{border-radius:9px;border:1px solid #714048;background:#231215;color:#f8dae1;padding:6px 9px;font-size:12px}
+#health .sbl-consent{border-color:#a6434d;box-shadow:0 0 0 1px #63272e inset;background:#35171c}
+#health .sbl-consent .sbl-btn{margin-block-start:6px;margin-inline-end:7px}
+#health .sbl-btn{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:44px;font:inherit;line-height:1.3;border:1px solid #6c494e;border-radius:9px;background:#292226;color:#fff;padding:8px 13px;cursor:pointer;white-space:normal;text-align:start}
+#health .sbl-btn:hover{background:#40272b;border-color:#ff707c}
+#health .sbl-btn:focus-visible{outline:2px solid #ffdfe5;outline-offset:2px}
+#health .sbl-primary{background:#b21530;border-color:#ff5e73;font-weight:800}
+#health .sbl-primary:hover{background:#cc2141}
+#health .sbl-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-block-end:4px}
+#health .sbl-tile{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:120px;overflow-wrap:anywhere;padding:10px;background:#191719}
+#health .sbl-tile strong{font-size:13px;color:#fff}#health .sbl-tile small{font-size:11px;color:#d3c0cb}
+#health .sbl-tile svg{color:var(--sbl-red);width:25px;height:25px}
+#health .sbl-tile[aria-pressed=true]{border-color:#ff7685;background:#391c20}
+#health .sbl-minor{margin-block-start:7px}
+#health .sbl-measures{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:12px}
+#health .sbl-meter{border:6px solid #614347;box-shadow:0 0 0 2px #211719 inset;border-radius:50%;width:110px;aspect-ratio:1;display:grid;place-items:center;font-size:38px;font-weight:800;color:#e3bbc8;margin:10px auto}
+#health .sbl-rows{margin:0}
+#health .sbl-rows>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px 12px;padding:8px 0;border-block-end:1px solid #44373a;font-size:13px}
+#health .sbl-rows dt{color:#decbd6}
+#health .sbl-rows dd{color:#fff;font-weight:700;margin:0;unicode-bidi:plaintext;text-align:end}
+#health .sbl-events{display:grid;gap:10px;padding:0;list-style:none}
+#health .sbl-events li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:13px}
+#health .sbl-events svg{color:#ff6470}#health .sbl-events time{font-size:11px;color:#d7b7c5}
+#health .sbl-detail{margin-block-start:14px;scroll-margin-top:84px}
+#health .sbl-detail progress{display:block;width:min(100%,480px);accent-color:#ff6778;margin:9px 0 13px}
+#health .sbl-rail{position:absolute;inset-inline-start:12px;inset-block-start:65px;z-index:2;background:#251c1e;border:1px solid #8d4f55;border-radius:12px;padding:10px;display:grid;gap:6px;max-width:calc(100% - 24px);box-shadow:0 12px 35px #0009}
+@media(max-width:850px){#health .sbl-dash{grid-template-columns:minmax(0,1fr)}#health .sbl-side{grid-template-columns:repeat(2,minmax(0,1fr))}#health .sbl-side>*:last-child{grid-column:1/-1}}
+@media(max-width:620px){#health .sbl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#health .sbl-tile{min-height:100px}#health .sbl-intro{grid-template-columns:minmax(0,1fr) minmax(60px,.27fr);min-height:170px}#health .sbl-measures{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:390px){#health .sbl-side{grid-template-columns:minmax(0,1fr)}#health .sbl-top .sbl-heading{flex-basis:100%}#health .sbl-hero-art{min-height:auto}}
+/* The site's desktop sections rail slides out without affecting other sections. */
+@media(min-width:1025px){
+ body.sbl-health-page .shell>.sidebar{transition:transform .22s ease,visibility .22s ease!important}
+ [dir=rtl] body.sbl-health-page:not(.sbl-site-open) .shell>.sidebar{transform:translateX(105%)!important}
+ [dir=ltr] body.sbl-health-page:not(.sbl-site-open) .shell>.sidebar{transform:translateX(-105%)!important}
+ body.sbl-health-page:not(.sbl-site-open) .shell>.sidebar{visibility:hidden;pointer-events:none}
+ body.sbl-health-page:not(.sbl-site-open) .shell>.main{margin-inline:0!important;width:100%!important}
+}
+@media(max-width:1024px){
+ body.sbl-health-page:not(.sbl-site-open) .shell>.sidebar{height:0!important;min-height:0!important;padding:0!important}
+ body.sbl-health-page:not(.sbl-site-open) .shell>.sidebar>:not(#sb-menu-state):not(#tabs):not(.sb-drawer-back){display:none!important}
+}
+
+/* Keep the screenshot’s physical column order even in Arabic; only text flows RTL. */
+@media(min-width:851px){
+ #health .sbl-dash,#health .sbl-intro{direction:ltr}
+ #health .sbl-device[dir=rtl] :is(.sbl-main,.sbl-side,.sbl-hero-copy){direction:rtl}
+}
+
+#health.sbl-health-active:not(.sbl-show-advanced) #sb-protection-tools{display:none!important}
+#health .sbl-extra{display:flex;gap:6px;flex-wrap:wrap;margin-block-start:10px}
