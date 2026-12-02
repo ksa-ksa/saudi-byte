@@ -280,6 +280,15 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/assets/admin/:file",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "functions": {
@@ -291,7 +300,7 @@
   },
   "buildCommand": "node scripts/build-release.cjs",
   "outputDirectory": "public",
-  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|preview:preview-admin-isolation-20261202) exit 1;; *) exit 0;; esac",
+  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in production:*|preview:preview-admin-mfa-20261202) exit 1;; *) exit 0;; esac",
   "rewrites": [
     {
       "source": "/admin",
