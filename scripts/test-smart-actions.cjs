@@ -7,7 +7,7 @@ assert.deepEqual(a.parse('افحصي سرعة النت'),{section:'health',tool:
 assert.deepEqual(a.parse('أبي أشوف ناروتو'),{section:'anime',q:'Naruto',mode:'watch'});
 assert.deepEqual(a.parse('شغلي قناة العربية'),{section:'tv',q:'العربية'});
 assert.deepEqual(a.parse('ابحثي عن برنامج VLC'),{section:'apps',q:'VLC'});
-assert.equal(a.parse('كيف افحص جهازي؟'),null);
+assert.deepEqual(a.parse('open free games'),{section:'free'});assert.deepEqual(a.parse('show me deals under 25 SAR'),{section:'deals',max:25});assert.equal(a.parse('كيف افحص جهازي؟'),null);
 assert.equal(a.parse('افتح لوحة التحكم'),null);
 assert.equal(a.validate({section:'admin'}),null);
 assert.equal(a.validate({section:'tv',q:'<script>'}),null);

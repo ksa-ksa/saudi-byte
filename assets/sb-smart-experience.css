@@ -115,3 +115,5 @@
 @media print{body.sb3-print #lab>.sb3-tool-back{display:none!important}}
 
 #sb-smart-action-status{margin:8px 0 14px;border-inline-start:3px solid #e62938;font-size:13px;overflow-wrap:anywhere}.sb3 button:focus-visible{outline:2px solid #ff6b78;outline-offset:2px}
+
+.sb3-news-list{display:grid;gap:8px}.sb3-news-list article{display:grid;gap:5px}.sb3-news-list small{color:#aaa}.sb3-game-news{display:grid;gap:5px;margin:8px 0}.sb3-game-news p{overflow-wrap:anywhere}#sb-anime-related-seasons{display:grid;gap:8px;margin:12px 0}#sb-anime-related-seasons .btn{white-space:normal;text-align:start}#sb3-steam-charts .sb3-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
