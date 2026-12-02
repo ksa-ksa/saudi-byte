@@ -61,24 +61,32 @@ function badgeFor(b,k){if(!b||!badgeKeys[k]||b.querySelector('.sb-signature-chip
 for(const control of groupControls)badgeFor(control.title,control.g.id);
 for(const b of home.querySelectorAll('[data-sb-tile]'))badgeFor(b,b.dataset.sbTile);
 const hero=home.querySelector('.hero-copy');const edition=node('span','sb-signature-edition','SIGNATURE EDITION');hero?.prepend(edition);
-const panel=node('section','sb-signature-panel');panel.setAttribute('aria-labelledby','sb-signature-title');
-const head=node('div','sb-signature-head'), heading=node('h2','','');heading.id='sb-signature-title';const hint=node('p','','');head.append(heading,hint);
+const panel=node('dialog','sb-signature-panel sb-command-dialog');panel.id='sb-command-dialog';panel.setAttribute('aria-labelledby','sb-signature-title');
+const commandToggle=$('sb-command-toggle');
+const closeCommand=()=>{if(panel.open)panel.close()};
+const closeBtn=button('sb-command-close','×',closeCommand);
+closeBtn.setAttribute('aria-label',t('إغلاق مركز التحكم','Close command center'));
+commandToggle?.addEventListener('click',()=>{if(panel.open){closeCommand();return}panel.showModal();commandToggle.setAttribute('aria-expanded','true');closeBtn.focus()});
+panel.addEventListener('close',()=>{commandToggle?.setAttribute('aria-expanded','false');if(panel.dataset.navigating!=='1')commandToggle?.focus({preventScroll:true});delete panel.dataset.navigating});
+panel.addEventListener('click',e=>{if(e.target!==panel)return;const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeCommand()});
+function commandNavigate(fn){panel.dataset.navigating='1';closeCommand();fn()}
+const head=node('div','sb-signature-head'), heading=node('h2','','');heading.id='sb-signature-title';const hint=node('p','','');head.append(heading,closeBtn,hint);
 const grid=node('div','sb-signature-grid'), tools=node('div','sb-signature-tools'), status=node('div','sb-signature-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
 const conn=node('span'), catalog=node('span');status.append(conn,catalog);
 const perf=button('','',()=>{const on=!root.classList.contains('sb-signature-lite');root.classList.toggle('sb-signature-lite',on);write('lite',on);refresh()});
-const resume=button('','',()=>{const k=read('last','');if(k)go(k)});
-const all=button('','',()=>{const m=$('sb-menu-state');if(m&&matchMedia('(max-width:1024px)').matches){m.checked=true;return}tabs.scrollIntoView({block:'nearest'});find('home')?.focus()});
+const resume=button('','',()=>{const k=read('last','');if(k)commandNavigate(()=>go(k))});
+const all=button('','',()=>commandNavigate(()=>{const m=$('sb-menu-state');if(m&&matchMedia('(max-width:1024px)').matches){m.checked=true;return}tabs.scrollIntoView({block:'nearest'});find('home')?.focus()}));
 tools.append(perf,resume,all);panel.append(head,grid,tools,status);
-const anchor=home.querySelector('.sb-premiere-bar')||home.querySelector('.hero');anchor?.after(panel);
+document.body.append(panel);
 root.classList.toggle('sb-signature-lite',!!read('lite',false));
 const use=read('usage',{});let catalogState='';
-function refresh(){heading.textContent=t('مركز التحكم','COMMAND CENTER');hint.textContent=t('اختصاراتك في مكان واحد','Your shortcuts, one place');perf.textContent=t('وضع الأداء','Performance mode');perf.setAttribute('aria-pressed',String(root.classList.contains('sb-signature-lite')));const last=read('last','');resume.textContent=last&&find(last)?t('استكمال: ','Resume: ')+nameOf(find(last)):t('استكمال التصفح','Resume browsing');resume.disabled=!last||!find(last);all.textContent=t('جميع الأقسام','All sections');conn.textContent=navigator.onLine?t('اتصال المتصفح متاح','Browser online'):t('غير متصل','Offline');conn.dataset.online=String(navigator.onLine);catalog.textContent=catalogState||t('حالة الخدمات تُعرض عند فتح القسم','Service status appears when opened');
+function refresh(){const commandLabel=t('مركز التحكم','Command center');commandToggle?.setAttribute('aria-label',commandLabel);commandToggle?.setAttribute('title',commandLabel);closeBtn.setAttribute('aria-label',t('إغلاق مركز التحكم','Close command center'));heading.textContent=t('مركز التحكم','COMMAND CENTER');hint.textContent=t('اختصاراتك في مكان واحد','Your shortcuts, one place');perf.textContent=t('وضع الأداء','Performance mode');perf.setAttribute('aria-pressed',String(root.classList.contains('sb-signature-lite')));const last=read('last','');resume.textContent=last&&find(last)?t('استكمال: ','Resume: ')+nameOf(find(last)):t('استكمال التصفح','Resume browsing');resume.disabled=!last||!find(last);all.textContent=t('جميع الأقسام','All sections');conn.textContent=navigator.onLine?t('اتصال المتصفح متاح','Browser online'):t('غير متصل','Offline');conn.dataset.online=String(navigator.onLine);catalog.textContent=catalogState||t('حالة الخدمات تُعرض عند فتح القسم','Service status appears when opened');
 for(const {label,members} of groupControls){if(label)label.textContent=t(label.dataset.ar,label.dataset.en);for(const b of members)b.textContent=t(b.dataset.ar,b.dataset.en)}
 for(const chip of document.querySelectorAll('[data-signature-key]')){const [ar,eng]=badgeKeys[chip.dataset.signatureKey];chip.textContent=t(ar,eng)}
 grid.replaceChildren();
 const keys=[...new Set([...Object.keys(use).sort((a,b)=>Number(use[b])-Number(use[a])), 'games','apps','sb-builder','health','lab','tv'])].filter(k=>k!=='home'&&find(k)).slice(0,5);
-for(const k of keys){const b=button('sb-signature-card',nameOf(find(k)),()=>{if(!openMenu(k,true))go(k)});b.append(node('small','',t('فتح القسم','Open section')));grid.append(b)}
-const lina=button('sb-signature-card','Lina AI',()=>document.querySelector('a.sb-head-ai')?.click());lina.append(node('small','',t('محادثة صوتية وكتابية','Voice & text')));grid.append(lina);
+for(const k of keys){const b=button('sb-signature-card',nameOf(find(k)),()=>commandNavigate(()=>{if(!openMenu(k,true))go(k)}));b.append(node('small','',t('فتح القسم','Open section')));grid.append(b)}
+const lina=button('sb-signature-card','Lina AI',()=>commandNavigate(()=>document.querySelector('a.sb-head-ai')?.click()));lina.append(node('small','',t('محادثة صوتية وكتابية','Voice & text')));grid.append(lina);
 }
 window.addEventListener('sb-page-opened',e=>{const k=e.detail?.shortcut||e.detail?.id;if(k==='home')for(const x of groupControls)x.title.classList.remove('sb-signature-parent-active');if(k&&k!=='home'&&find(k)){use[k]=(Number(use[k])||0)+1;write('usage',use);write('last',k);const selected=groupControls.find(x=>x.g.id===k)||groupControls.find(x=>x.g.items.some(i=>i[0]===k));for(const x of groupControls){x.title.classList.toggle('sb-signature-parent-active',x===selected);if(x===selected)setOpen(x,true);for(const child of x.members)child.classList.toggle('sb-signature-child-active',x===selected&&child.dataset.signatureTarget===k&&!child.dataset.signatureFilter)}}refresh()});
 window.addEventListener('online',refresh);window.addEventListener('offline',refresh);

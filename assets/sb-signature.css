@@ -79,3 +79,22 @@ body .sidebar #tabs .sb-signature-subitem:hover,body .sidebar #tabs .sb-signatur
 body .sidebar #tabs .sb-signature-parent .sb-signature-chip{margin-inline-start:0}
 html.sb-signature-lite .sb-signature-submenu,html.sb-signature-lite .sb-signature-chevron{transition:none!important}
 @media(prefers-reduced-motion:reduce){body .sidebar #tabs .sb-signature-submenu,body .sidebar #tabs .sb-signature-chevron{transition:none!important}}
+
+/* Command center: independent top-bar button and right-side modal. */
+body .sb-header-tools #sb-command-toggle{display:inline-flex!important;flex:0 0 auto;align-items:center;justify-content:center;color:#fff;min-width:36px;order:4}
+body .sb-header-tools #sb-command-toggle[aria-expanded=true]{border-color:#ef3944!important;background:#311318!important}
+body .sb-header-tools #sb-command-toggle svg{width:20px;height:20px;flex:none}
+body .sb-command-dialog{position:fixed;inset:0 0 0 auto;margin:0!important;width:min(420px,100vw);max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;padding:20px 16px calc(20px + env(safe-area-inset-bottom));border:0;border-left:1px solid #7f2931;border-radius:16px 0 0 16px;background:#101012;color:#fff;box-shadow:-16px 0 60px #0009;overflow:auto;overscroll-behavior:contain;align-content:start;z-index:20000;direction:inherit}
+body .sb-command-dialog:not([open]){display:none!important}
+body .sb-command-dialog[open]{display:grid!important;animation:sb-command-enter 220ms ease-out both}
+body .sb-command-dialog::backdrop{background:rgba(0,0,0,.65)}
+.sb-command-dialog .sb-signature-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.sb-command-dialog .sb-signature-head p{grid-column:1/-1}
+.sb-command-close{width:44px;height:44px;border:1px solid #444;border-radius:10px;background:#202024;color:white;font-size:24px;cursor:pointer}
+.sb-command-dialog .sb-signature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sb-command-dialog .sb-signature-card{min-height:76px}
+.sb-command-dialog .sb-signature-status{border-top:1px solid #303034;padding-top:12px}
+body:has(.sb-command-dialog[open]){overflow:hidden}
+@keyframes sb-command-enter{from{transform:translateX(100%);opacity:.6}to{transform:none;opacity:1}}
+@media(max-width:1024px){body .sb-header-tools #sb-command-toggle{min-width:34px;padding:6px;min-height:36px}body .sb-header-tools #sb-command-toggle svg{width:18px;height:18px}}
+@media(prefers-reduced-motion:reduce){body .sb-command-dialog[open]{animation:none!important}}
