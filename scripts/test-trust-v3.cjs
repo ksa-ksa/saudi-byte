@@ -24,7 +24,7 @@ for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:144
  }
  // The new dashboards must initialize at every supported viewport.
  await page.locator('#health .sb3-health-layout').waitFor({state:'attached'});
- assert.equal(await page.locator('#health .sb3-health-layout .sb3-action').count(),6);
+ assert.equal(await page.locator('#health .sb3-health-layout .sb3-action').count(),10);
  assert.equal(await page.locator('#movies .sb3-feature').count(),1); assert.equal(await page.locator('#health .sb3-health-toolhub').count(),0); assert.equal(await page.locator('#movies .sb3-cinema-rail').count(),2);
  assert.equal(await page.locator('#anime #sb-anime-news .sb3-panel').count(),1);
  assert.equal(await page.locator('#health .sb3-ring').count(),2); for(const gauge of await page.locator('#health .sb3-ring').all())assert.equal(await gauge.textContent(),'—');
@@ -32,14 +32,42 @@ for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:144
  await page.locator('#health.show').waitFor({state:'visible'});
  await page.locator('#health .sb3-health-layout').waitFor({state:'visible'});
  assert.equal(await page.locator('#health #sb-builder,#health #sb-upgrade,#health #sb-compare').count(),0);
- for(const id of ['sb-protection-health','sb-pc','sb-compat','sb-speed','sb-safe-guide']){
+ for(const id of ['sb-protection-health','sb-pc','sb-compat','sb-speed','sb-safe-guide','sb-browser-privacy','sb-vulnerability-review','sb-file-check','sb-app-updates']){
   await page.evaluate(id=>window.sbChooseLabTool(id),id);
   await page.locator('#health #'+id).waitFor({state:'visible'});
   assert.equal(await page.locator('#health .sb3-health-layout').isVisible(),false);
-  for(const other of ['sb-protection-health','sb-pc','sb-compat','sb-speed','sb-safe-guide'])if(other!==id)assert.equal(await page.locator('#health #'+other).isVisible(),false);
+  for(const other of ['sb-protection-health','sb-pc','sb-compat','sb-speed','sb-safe-guide','sb-browser-privacy','sb-vulnerability-review','sb-file-check','sb-app-updates'])if(other!==id)assert.equal(await page.locator('#health #'+other).isVisible(),false);
  }
  await page.evaluate(()=>window.sbChooseLabTool('dashboard'));
  assert(await page.locator('#health .sb3-health-layout').isVisible());
+ if(viewport.width===390)page.on('dialog',d=>d.accept());
+ await page.locator('[data-health-tool="quick"]').click();
+ await page.waitForFunction(()=>/قراءة الجهاز|Device reading/.test(document.querySelector('#health .sb3-history')?.textContent||''));
+ await page.locator('[data-health-tool="sb-browser-privacy"]').click();
+ await page.locator('#sb-browser-privacy-result .sb3-health-line').first().waitFor({state:'visible'});
+ assert.equal(await page.locator('#sb-browser-privacy-result .sb3-health-line').count(),7);
+ await page.evaluate(()=>window.sbChooseLabTool('dashboard'));
+ await page.locator('[data-health-tool="sb-vulnerability-review"]').click();
+ assert.equal(await page.locator('#sb-vulnerability-review-result .sb3-health-line').count(),4);
+ await page.evaluate(()=>window.sbChooseLabTool('sb-file-check'));
+ await page.locator('#sb-health-file').setInputFiles({name:'test.txt',mimeType:'text/plain',buffer:Buffer.from('abc')});
+ await page.locator('#sb-file-check-result code').waitFor({state:'visible'});
+ assert.equal(await page.locator('#sb-file-check-result code').textContent(),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+ await page.evaluate(()=>window.sbChooseLabTool('sb-protection-health'));
+ assert(await page.locator('#safe-health-check').isVisible());
+ await page.locator('#safe-health-check').click();
+ assert((await page.locator('#sb-protection-health-result').textContent()).length>20);
+ await page.evaluate(()=>window.sbChooseLabTool('sb-pc'));
+ assert(await page.locator('#p-check').isVisible());
+ await page.locator('#p-check').click();
+ assert((await page.locator('#sb-pc-result').textContent()).length>20);
+ if(viewport.width===390)await page.route('**/api/sb-speed-sample?*',r=>r.fulfill({status:200,contentType:'application/octet-stream',body:Buffer.alloc(1048576,5)}));
+ await page.evaluate(()=>window.sbChooseLabTool('dashboard'));
+ await page.locator('[data-health-tool="sb-speed"]').click();
+ await page.waitForFunction(()=>document.querySelector('#sb-speed-result')?.textContent?.includes('Mbps'));
+ assert(await page.locator('#safe-speed-start').isVisible());
+ await page.evaluate(()=>window.sbChooseLabTool('dashboard'));
+ console.log('SB_HEALTH_ACTIONS_OK '+viewport.width+'px: quick, privacy, browser security, SHA-256, checklist, device read, speed (mock samples)');
  const hw=await page.evaluate(()=>({w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(hw.scroll<=hw.w+2,'Health horizontal overflow');
  await page.locator('#tabs button[data-p="lab"]:not([data-sb-lab-shortcut])').first().evaluate(e=>e.click());
  await page.locator('#lab.show #sb-upgrade').waitFor({state:'visible'});
