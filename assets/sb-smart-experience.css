@@ -46,3 +46,5 @@
 @media(max-width:340px){.sb3-health-layout,.sb3-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.sb3 *{transition:none!important;animation:none!important}}
 @media print{body.sb3-print .sidebar,body.sb3-print .topbar,body.sb3-print footer,body.sb3-print .sb-mobile-bottom,body.sb3-print #lab>*:not(#sb-smart-tools),body.sb3-print #sb-smart-tools>*:not(#sb-builder){display:none!important}body.sb3-print .main{margin:0!important}body.sb3-print #sb-builder{display:block!important;background:white!important;color:black!important}body.sb3-print #sb-builder *{color:black!important;background:white!important}}
+
+#anime .sb3-panel>.sb3-grid{display:grid!important;grid-auto-flow:column;grid-auto-columns:clamp(112px,18vw,160px);grid-template-columns:none!important;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:inline proximity;padding-bottom:7px}#anime .sb3-panel>.sb3-grid>.sb3-poster{scroll-snap-align:start}#anime .sb3-panel>.sb3-grid>.sb3-poster img{aspect-ratio:2/3}#tv>.sb3{margin:12px 0}.sb3 [hidden]{display:none!important}

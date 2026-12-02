@@ -22,6 +22,12 @@ for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:144
   assert.equal(await page.locator('.page#'+id).count(),1,'Missing section '+id);
   assert(await page.locator('#tabs button[data-p="'+id+'"]').count()>0,'Missing navigation '+id);
  }
+ // The new dashboards must initialize at every supported viewport.
+ await page.locator('#health .sb3-health-layout').waitFor({state:'attached'});
+ assert.equal(await page.locator('#health .sb3-health-layout .sb3-action').count(),5);
+ assert.equal(await page.locator('#movies .sb3-feature').count(),1);
+ assert.equal(await page.locator('#anime #sb-anime-news .sb3-panel').count(),1);
+ assert.equal(await page.locator('#health .sb3-ring').textContent(),'—');
  const nav=await page.evaluate(()=>performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd||0);
  console.log('SB_TRUST_BROWSER_OK '+viewport.width+'px; persistent benefits, navigation inventory, no horizontal overflow; local DCL '+Math.round(nav)+'ms (not Lighthouse)');
  for(const name of ['trust','privacy','about','terms']){
