@@ -98,3 +98,11 @@ body:has(.sb-command-dialog[open]){overflow:hidden}
 @keyframes sb-command-enter{from{transform:translateX(100%);opacity:.6}to{transform:none;opacity:1}}
 @media(max-width:1024px){body .sb-header-tools #sb-command-toggle{min-width:34px;padding:6px;min-height:36px}body .sb-header-tools #sb-command-toggle svg{width:18px;height:18px}}
 @media(prefers-reduced-motion:reduce){body .sb-command-dialog[open]{animation:none!important}}
+
+/* Always-visible home benefits; no discovery toggle or promotional cards. */
+#home #sb-home-benefits{display:block!important;position:static;margin:18px 0 0;padding:0;min-width:0}
+#home #sb-home-benefits .sb-benefits{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));margin:0!important;width:100%;min-width:0}
+#home #sb-home-benefits .sb-benefit strong{color:#fff!important}
+#home #sb-home-benefits .sb-benefit small{color:#b5b5b5!important}
+@media(max-width:1024px){#home #sb-home-benefits .sb-benefits{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px!important}#home #sb-home-benefits .sb-benefit{border:0;min-width:0}}
+@media(max-width:340px){#home #sb-home-benefits .sb-benefits{grid-template-columns:1fr}}

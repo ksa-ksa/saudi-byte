@@ -10,16 +10,20 @@ const file='SAUDI-BYTE-PC-Care-Beta-Setup.exe',hash=require('node:crypto').creat
 for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:1440,height:900}]){
  await page.setViewportSize(viewport);await page.goto(url,{waitUntil:'domcontentloaded'});
  await page.locator('#sb-premiere-open').waitFor({state:'visible'});
- assert.equal(await page.locator('#sb-more-discovery').evaluate(e=>e.open),false);
- await page.locator('#sb-more-discovery summary').click();assert(await page.locator('#sb-more-discovery').evaluate(e=>e.open));
- await page.locator('#sb-more-discovery summary').click();assert.equal(await page.locator('#sb-more-discovery').evaluate(e=>e.open),false);
+ await page.locator('#sb-home-benefits').waitFor({state:'visible'});
+ assert.equal(await page.locator('#sb-home-benefits .sb-benefit').count(),4);
+ assert.equal(await page.locator('#sb-more-discovery,#home .feature-strip,#home .launch-grid').count(),0);
+ for(const text of ['العربية والإنجليزية','متوافق مع الجوال','تحديثات مستمرة','مصادر موثوقة'])assert(await page.locator('#sb-home-benefits').getByText(text,{exact:true}).isVisible());
+ assert.equal(await page.locator('#sb-home-benefits summary').count(),0);
+ const cols=await page.locator('#sb-home-benefits .sb-benefits').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length);
+ assert.equal(cols,viewport.width<=1024?2:4);
  const width=await page.evaluate(()=>({w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(width.scroll<=width.w+2,'Horizontal overflow at '+viewport.width);
  for(const id of ['games','apps','mods','themes','movies','free','deals','upcoming','guides','lab','health','trending','tv','anime']){
   assert.equal(await page.locator('.page#'+id).count(),1,'Missing section '+id);
   assert(await page.locator('#tabs button[data-p="'+id+'"]').count()>0,'Missing navigation '+id);
  }
  const nav=await page.evaluate(()=>performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd||0);
- console.log('SB_TRUST_BROWSER_OK '+viewport.width+'px; disclosure, navigation inventory, no horizontal overflow; local DCL '+Math.round(nav)+'ms (not Lighthouse)');
+ console.log('SB_TRUST_BROWSER_OK '+viewport.width+'px; persistent benefits, navigation inventory, no horizontal overflow; local DCL '+Math.round(nav)+'ms (not Lighthouse)');
  for(const name of ['trust','privacy','about','terms']){
   await page.locator('footer .sb-trust-links a[href="/'+name+'.html"]').click();await page.waitForURL(url+name+'.html');await page.locator('main h1').waitFor({state:'visible'});
   if(name==='trust'){
