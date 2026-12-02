@@ -1,0 +1,52 @@
+/* Alternative portal skin. Existing catalogs, section routes and data remain unchanged. */
+:root .main .content{--portal-surface:#111113;--portal-line:#302b2e}
+body .content #home.sb-portal-ready .sb-mobile-home{display:none!important}
+body .content #home.sb-portal-ready .hero{display:flex!important;align-items:center;justify-content:flex-start;isolation:isolate;position:relative;min-height:clamp(330px,40vw,510px)!important;border:1px solid #50272e!important;border-radius:22px!important;background:#130a0d!important;overflow:hidden;padding:clamp(24px,4vw,58px)!important;margin:4px 0 13px!important;box-shadow:0 20px 70px #0006!important}
+body .content #home.sb-portal-ready .hero::before{content:'';display:block!important;position:absolute!important;inset:0!important;height:auto!important;width:auto!important;transform:none!important;z-index:-2!important;background:linear-gradient(270deg,#0e0a0de8 4%,#110a0ec9 33%,#11090e36 64%,transparent),url('/assets/phase81-hero.jpg') center/cover no-repeat!important;opacity:1!important;mask-image:none!important}
+body .content #home.sb-portal-ready .hero::after{content:'';position:absolute!important;inset:0!important;z-index:-1!important;background:linear-gradient(0deg,#0d0a0e82,transparent 52%)!important;pointer-events:none}
+html[lang=en] body .content #home.sb-portal-ready .hero::before{background:linear-gradient(90deg,#0d090ce9 7%,#10090eb9 34%,transparent 67%),url('/assets/phase81-hero.jpg') center/cover no-repeat!important}
+body .content #home.sb-portal-ready .hero .hero-copy{position:relative!important;inset:auto!important;max-width:min(100%,540px)!important;width:auto!important;margin:0!important;text-align:start!important;transform:none!important;z-index:2!important}
+body .content #home.sb-portal-ready .hero .sb-mobile-hero-art,body .content #home.sb-portal-ready .hero .sb-signature-edition{display:none!important}
+body .content #home.sb-portal-ready .hero .eyebrow{font-weight:900!important;letter-spacing:.14em!important;color:#ff9da6!important;opacity:1!important}
+body .content #home.sb-portal-ready .hero h1{display:block!important;font-size:clamp(38px,5vw,74px)!important;margin:16px 0 9px!important;line-height:1.12!important;letter-spacing:-.045em!important;font-weight:900!important;color:#fff!important}
+body .content #home.sb-portal-ready .hero h1 span{display:block!important;color:#ff5362!important}
+body .content #home.sb-portal-ready .hero p{display:block!important;font-size:clamp(14px,1.35vw,18px)!important;color:#e9dbe1!important;margin:14px 0!important;max-width:36rem!important}
+.sb-portal-hero-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:21px;align-items:center}
+.sb-portal-primary,.sb-portal-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:43px;padding:8px 16px;border:1px solid #de5360;border-radius:10px;color:#fff!important;background:#ab1426;font-weight:800;font-size:13px;text-decoration:none!important}
+.sb-portal-secondary{border-color:#8d6772;background:#171317dd}.sb-portal-primary:hover,.sb-portal-secondary:hover{border-color:#ffb3be;background:#891525}
+body .content #home.sb-portal-ready .sb-premiere-bar{justify-content:flex-start!important;margin:8px 0 12px!important;padding:0!important}
+.sb-portal-index{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 23px}
+.sb-portal-jump{display:flex;align-items:center;justify-content:center;min-height:40px;text-align:center;font-size:12px;font-weight:bold;color:#f1e5ea!important;border:1px solid #3b3138;border-radius:10px;background:#19171a;padding:6px 7px;text-decoration:none!important}
+.sb-portal-jump:hover{border-color:#b85665;background:#2c171d}
+.sb-portal-group{scroll-margin-top:95px;padding:0 0 20px;margin:0 0 16px;border-block-end:1px solid #302930}
+.sb-portal-group-title{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:3px 0 11px}
+.sb-portal-group-title>div{display:flex;align-items:center;gap:9px}.sb-portal-group-title h2{font-size:clamp(20px,2.7vw,34px);font-weight:900;margin:0;color:white}.sb-portal-number{border:1px solid #713641;background:#391721;color:#ffacb5;border-radius:7px;padding:4px 7px;font:900 11px/1.3 Arial}
+.sb-portal-aux{color:#b58b97;font:700 10px Arial;letter-spacing:.15em}
+.sb-portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sb-portal-card{isolation:isolate;position:relative;overflow:hidden;min-width:0;min-height:183px;border:1px solid #3b3037;border-radius:15px;background:radial-gradient(ellipse at 14% 30%,#481e2a,#171519 65%);padding:14px;color:#fff;text-align:start;display:flex;align-items:end;justify-content:space-between;transition:border-color .2s,background .2s}
+.sb-portal-card:hover,.sb-portal-card:focus-visible{border-color:#f26a78;background-color:#291219}.sb-portal-card:focus-visible,.sb-portal-jump:focus-visible{outline:2px solid #fc8997;outline-offset:2px}
+.sb-portal-card .sb-portal-art.sb-mobile-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;aspect-ratio:auto!important;background-size:cover!important;opacity:.43!important;z-index:-2;filter:saturate(.86)!important;transform:none!important}
+.sb-portal-card[data-portal-art=health] .sb-portal-art{display:none!important}
+.sb-portal-card::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#100d12 1%,#100c10ad 35%,#110d100a 85%);z-index:-1}
+.sb-portal-card-copy{display:flex;min-width:0;max-width:90%;flex-direction:column;gap:3px;align-items:start}
+.sb-portal-card-copy strong{font-size:clamp(15px,1.6vw,22px);font-weight:900;line-height:1.25;overflow-wrap:anywhere}.sb-portal-card-copy>span:last-child{font-size:11px;font-weight:500;color:#dbccd4}
+.sb-portal-icon{display:grid;place-items:center;width:31px;height:31px;margin-bottom:3px;border-radius:7px;background:#25161dec;color:#fff;border:1px solid #834551}.sb-portal-icon svg{height:18px;width:18px}
+.sb-portal-arrow{font-size:17px;color:#ff8997;align-self:end;padding:0 0 2px 0}
+body .content .page:not(#home)>.section-head{border-inline-start:4px solid #cf2439;padding-inline-start:12px}
+@media(max-width:680px){
+ body .content #home.sb-portal-ready .hero{min-height:370px!important;align-items:end!important;padding:17px 15px 22px!important;border-radius:16px!important}
+ body .content #home.sb-portal-ready .hero::before{background:linear-gradient(0deg,#120a0ff5 7%,#100a0eda 40%,#100a0e24 86%),url('/assets/phase81-hero.jpg') 40% center/cover no-repeat!important}
+ body .content #home.sb-portal-ready .hero h1{font-size:clamp(32px,9vw,48px)!important}
+ body .content #home.sb-portal-ready .hero p{font-size:13px!important}
+ .sb-portal-hero-actions{margin-top:13px}.sb-portal-primary,.sb-portal-secondary{font-size:12px;min-height:38px;padding:6px 10px}
+ .sb-portal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sb-portal-card{padding:9px;min-height:132px}.sb-portal-card-copy>span:last-child{font-size:10px}.sb-portal-aux{display:none}
+ .sb-portal-jump{font-size:10px;padding:5px 3px}
+}
+@media(prefers-reduced-motion:reduce){.sb-portal-card{transition:none}}
+
+@media(min-width:980px){
+ #sb-portal-group-01 .sb-portal-grid,#sb-portal-group-03 .sb-portal-grid{grid-template-columns:1.35fr 1fr 1fr}
+ #sb-portal-group-02 .sb-portal-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #sb-portal-group-02 .sb-portal-card{grid-column:span 2}
+ #sb-portal-group-02 .sb-portal-card:nth-child(-n+2){grid-column:span 3;min-height:222px}
+}
