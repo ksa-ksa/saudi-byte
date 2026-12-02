@@ -113,3 +113,5 @@
 #anime #sb-anime-watch>.section-head{display:none!important}
 #anime .sb-aw-tabs{margin:12px 0}
 @media print{body.sb3-print #lab>.sb3-tool-back{display:none!important}}
+
+#sb-smart-action-status{margin:8px 0 14px;border-inline-start:3px solid #e62938;font-size:13px;overflow-wrap:anywhere}.sb3 button:focus-visible{outline:2px solid #ff6b78;outline-offset:2px}

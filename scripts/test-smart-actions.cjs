@@ -1,0 +1,16 @@
+'use strict';const assert=require('node:assert/strict'),a=require('../assets/sb-smart-actions.js');
+assert.deepEqual(a.parse('افتحي ألعاب مجانية'),{section:'free'});
+assert.deepEqual(a.parse('جيبي عروض أقل من ٥٠ ريال'),{section:'deals',max:50});
+assert.deepEqual(a.parse('ابني لي تجميعة بـ5000 ريال'),{section:'lab',tool:'sb-builder',budget:5000});
+assert.deepEqual(a.parse('هل جهازي يشغل GTA V؟'),{section:'health',tool:'sb-compat',q:'GTA V'});
+assert.deepEqual(a.parse('افحصي سرعة النت'),{section:'health',tool:'sb-speed',start:true});
+assert.deepEqual(a.parse('أبي أشوف ناروتو'),{section:'anime',q:'Naruto',mode:'watch'});
+assert.deepEqual(a.parse('شغلي قناة العربية'),{section:'tv',q:'العربية'});
+assert.deepEqual(a.parse('ابحثي عن برنامج VLC'),{section:'apps',q:'VLC'});
+assert.equal(a.parse('كيف افحص جهازي؟'),null);
+assert.equal(a.parse('افتح لوحة التحكم'),null);
+assert.equal(a.validate({section:'admin'}),null);
+assert.equal(a.validate({section:'tv',q:'<script>'}),null);
+assert.equal(a.validate({section:'health',tool:'sb-builder'}),null);
+assert.deepEqual(a.decode(a.href({section:'apps',q:'VLC'}).slice(1)),{section:'apps',q:'VLC'});
+console.log('SB_SMART_ACTIONS_OK allowed routes, Arabic and English commands, input validation');
