@@ -27,7 +27,15 @@ for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:144
  assert.equal(await page.locator('#health .sb3-health-layout .sb3-action').count(),11);
  assert.equal(await page.locator('#movies .sb3-feature').count(),1); assert.equal(await page.locator('#health .sb3-health-toolhub').count(),1); assert.equal(await page.locator('#movies .sb3-cinema-rail').count(),2);
  assert.equal(await page.locator('#anime #sb-anime-news .sb3-panel').count(),1);
- assert.equal(await page.locator('#health .sb3-ring').textContent(),'—');
+ assert.equal(await page.locator('#health .sb3-ring').count(),2); for(const gauge of await page.locator('#health .sb3-ring').all())assert.equal(await gauge.textContent(),'—');
+ await page.locator('#tabs button[data-p="health"]').first().evaluate(e=>e.click());
+ await page.locator('#health.show').waitFor({state:'visible'});
+ await page.locator('#health .sb3-health-shared #sb-builder').waitFor({state:'visible'});
+ for(const id of ['sb-pc','sb-compat','sb-protection-health','sb-speed','sb-upgrade','sb-fix','sb-compare','sb-hardware-compare','sb-builder','sb-safe-guide'])assert(await page.locator('#health #'+id).isVisible(),'Tool not visible: '+id);
+ const hw=await page.evaluate(()=>({w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(hw.scroll<=hw.w+2,'Health horizontal overflow');
+ await page.locator('#tabs button[data-p="home"]').first().evaluate(e=>e.click());
+ await page.locator('#home.show').waitFor({state:'visible'});
+ await page.locator('#lab #sb-builder').waitFor({state:'attached'});
  const nav=await page.evaluate(()=>performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd||0);
  console.log('SB_TRUST_BROWSER_OK '+viewport.width+'px; persistent benefits, navigation inventory, no horizontal overflow; local DCL '+Math.round(nav)+'ms (not Lighthouse)');
  for(const name of ['trust','privacy','about','terms']){
