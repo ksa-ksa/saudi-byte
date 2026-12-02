@@ -62,3 +62,20 @@ html.sb-signature-lite{scroll-behavior:auto!important}
 html.sb-signature-lite *,html.sb-signature-lite *::before,html.sb-signature-lite *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 html.sb-signature-lite .content :is(.card,.launch,.feature,.sb-promo,.sb-mobile-tile,.sa-anime-card):hover{transform:none!important;box-shadow:none!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}body .content :is(.card,.launch,.feature,.sb-promo,.sb-mobile-tile,.sb-mobile-feature,.sa-anime-card):hover{transform:none!important;box-shadow:none!important}}
+
+/* Real inline accordion: original route buttons remain private navigation proxies. */
+body .sidebar #tabs .sb-signature-nav-proxy{display:none!important}
+body .sidebar #tabs .sb-signature-parent{flex:0 0 auto;min-width:0;width:100%;color:#fff!important;white-space:normal!important;text-align:start;justify-content:flex-start;gap:9px!important}
+body .sidebar #tabs .sb-signature-parent:after,body .sidebar #tabs .sb-signature-subitem:after{display:none!important;content:none!important}
+body .sidebar #tabs .sb-signature-parent .nav-ico{color:#ff4c57;flex-shrink:0}
+body .sidebar #tabs .sb-signature-parent .sb-signature-chevron{margin-inline-start:auto;flex-shrink:0;color:#ff747b;font-size:18px;font-weight:800;transition:transform 220ms ease!important}
+body .sidebar #tabs .sb-signature-parent[aria-expanded=true] .sb-signature-chevron{transform:rotate(180deg)}
+body .sidebar #tabs .sb-signature-parent-active,body .sidebar #tabs .sb-signature-parent[aria-expanded=true]{background:#291216!important;border-color:#a8323b!important}
+body .sidebar #tabs .sb-signature-submenu{display:grid!important;grid-template-rows:0fr;opacity:0;min-height:0;flex:0 0 auto;overflow:hidden;transition:grid-template-rows 220ms ease,opacity 180ms ease!important;margin-block:-3px}
+body .sidebar #tabs .sb-signature-submenu.is-open{grid-template-rows:1fr;opacity:1;margin-block:0}
+body .sidebar #tabs .sb-signature-submenu-inner{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:5px;padding-inline-start:12px;border-inline-start:1px solid #8b242b;margin-inline-start:13px}
+body .sidebar #tabs .sb-signature-subitem{width:100%!important;min-height:39px!important;flex:0 0 auto;justify-content:flex-start;text-align:start!important;white-space:normal!important;line-height:1.4!important;font-size:13px!important;color:#fff!important;border:1px solid #303035!important;background:#141416!important;box-shadow:none!important;border-radius:8px!important;padding:8px 10px!important}
+body .sidebar #tabs .sb-signature-subitem:hover,body .sidebar #tabs .sb-signature-child-active{border-color:#e1414b!important;background:#2b1418!important}
+body .sidebar #tabs .sb-signature-parent .sb-signature-chip{margin-inline-start:0}
+html.sb-signature-lite .sb-signature-submenu,html.sb-signature-lite .sb-signature-chevron{transition:none!important}
+@media(prefers-reduced-motion:reduce){body .sidebar #tabs .sb-signature-submenu,body .sidebar #tabs .sb-signature-chevron{transition:none!important}}
