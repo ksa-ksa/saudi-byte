@@ -21,7 +21,7 @@
         },
         {
           "key": "Content-Security-Policy-Report-Only",
-          "value": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+          "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; connect-src 'self' https://cdn.jsdelivr.net https://proxy.cors.dev https://store.steampowered.com https://graphql.anilist.co https://fsctbkyzgckbuxejiaxe.supabase.co wss://fsctbkyzgckbuxejiaxe.supabase.co; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com; report-uri /api/csp-report"
         }
       ]
     },
@@ -161,7 +161,7 @@
         },
         {
           "key": "Content-Security-Policy-Report-Only",
-          "value": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+          "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; connect-src 'self' blob:; frame-src 'self' about:; report-uri /api/csp-report"
         }
       ]
     },
