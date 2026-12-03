@@ -57,9 +57,16 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
   for(const name of ['trust','privacy','terms','about']){const r=await page.goto(base+'/'+name+'.html',{waitUntil:'domcontentloaded'});assert.equal(r.status(),200);await page.locator('main h1').waitFor();}
   const html=await fs.readFile(path.join(root,'index.html'),'utf8');assert.match(html,/<meta name="robots" content="index,follow/);assert.match(html,/<meta property="og:image" content="https:\/\/saudi-byte\.vercel\.app\//);
   await page.goto(base+'/ai-assistant.html?lang=ar',{waitUntil:'domcontentloaded'});assert.equal(await page.locator('html').getAttribute('lang'),'ar');
-  await page.locator('#lite-privacy-open').click();assert.match(await page.locator('#privacy').textContent(),/Groq/);assert.match(await page.locator('#lite-consent-agree').textContent(),/أوافق/);
+  // The desktop privacy control is intentionally in the visible More menu.
+  await page.locator('#lite-menu > summary').click();await page.locator('#lite-privacy-menu').click();
+  await page.locator('#lite-privacy-dialog[open]').waitFor({state:'visible'});
+  assert.match(await page.locator('#privacy').textContent(),/Groq/);assert.match(await page.locator('#lite-consent-agree').textContent(),/أوافق/);
   assert.equal(await page.locator('#sb-lina-policy-link').getAttribute('href'),'/privacy.html');
-  console.log('SB_AUDIT_PASS generated public pages and Lina Arabic privacy UI');
+  await page.locator('#lite-consent-decline').click();assert.equal(await page.locator('#cloud').isChecked(),false);
+  await page.locator('#lite-menu > summary').click();await page.locator('#lite-privacy-menu').click();await page.locator('#lite-consent-agree').click();assert.equal(await page.locator('#cloud').isChecked(),true);
+  await page.locator('#lite-menu > summary').click();await page.locator('#lite-privacy-menu').click();await page.locator('#lite-consent-revoke').click();assert.equal(await page.locator('#cloud').isChecked(),false);
+  await page.setViewportSize({width:390,height:844});await page.goto(base+'/ai-assistant.html?lang=ar',{waitUntil:'domcontentloaded'});await page.locator('#lite-privacy-dialog[open]').waitFor({state:'visible'});await page.locator('#lite-consent-decline').click();assert.equal(await page.locator('#cloud').isChecked(),false);
+  console.log('SB_AUDIT_PASS generated public pages and Lina Arabic privacy UI, consent and revocation on desktop and mobile');
   await context.close();
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
