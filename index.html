@@ -99,7 +99,7 @@
 @media (max-width: 1024px){
 html,body{max-width:100%;overflow-x:clip}
 #tabs{position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;;width:min(85vw,340px)!important;max-height:none!important;height:100vh;height:100dvh;margin:0!important;padding:16px 12px 32px;box-sizing:border-box;background:#171717;border-left:1px solid #454545;z-index:10001;display:flex!important;flex-direction:column!important;gap:8px;overflow-y:auto!important;transform:translateX(105%);visibility:hidden;transition:transform .25s ease,visibility .25s;overscroll-behavior:contain}
-#sb-menu-state:checked ~ #tabs{display:flex!important;transform:translateX(0);visibility:visible}
+#sb-menu-state:checked ~ #tabs{display:flex!important;transform:translateX(0);visibility:visible;transition:transform .25s ease}
 #tabs button{flex-shrink:0;text-align:right;direction:rtl;justify-content:flex-start}
 #tabs .sb-drawer-close{display:block;min-height:44px;color:white;cursor:pointer;padding:12px;border-bottom:1px solid #454545}
 #sb-menu-state:checked ~ .sb-drawer-back{display:block;position:fixed;inset:0;background:#0009;z-index:10000;cursor:pointer}
