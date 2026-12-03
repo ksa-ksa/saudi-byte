@@ -63,3 +63,7 @@ pausePcCare();
  assert(fs.readFileSync(path.join(out,'admin.html'),'utf8').includes('id="sb-page-contact"'));
  console.log('SB_CONTACT_BUILD_OK');
 }
+
+// Final post-generation regression checks with the production CSP, isolated network fixtures.
+for(const file of ["assets/sb-cinematic-home.js","assets/sb-ai-navigation.js","assets/sb-ai-beta.js","assets/sb-ai-lite.js","api/csp-report.js"])run(["--check",file]);
+run(["scripts/test-scan-audit.cjs"]);
