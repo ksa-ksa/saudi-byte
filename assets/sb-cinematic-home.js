@@ -17,15 +17,15 @@ for(const page of document.querySelectorAll('.page:not(#home)'))for(const card o
 push('tool','Lina AI','لينا مساعد ذكي assistant voice chat',()=>document.querySelector('a.sb-head-ai')?.click());
 return rows}
 const kindNames={section:['الأقسام','Sections'],game:['الألعاب','Games'],app:['البرامج','Software'],mod:['المودات','Mods'],tool:['الأدوات','Tools'],media:['المحتوى','Media']};
-function renderSearch(allowRemote=true){const raw=query.value.trim(),q=norm(raw);results.replaceChildren();if(!q){results.hidden=true;searchEpoch++;clearTimeout(searchTimer);searchRemoteKey='';return;}
+function renderSearch(allowRemote=false){const raw=query.value.trim(),q=norm(raw);results.replaceChildren();if(!q){results.hidden=true;searchEpoch++;clearTimeout(searchTimer);searchRemoteKey='';searchRemote=[];searchPending=false;searchFailed=false;return;}
 const rows=searchCatalog();if(searchRemoteKey===q)rows.push(...searchRemote);
 const seen=new Set(), ranked=rows.map(r=>({...r,s:Math.max(score(q,r.name),score(q,r.extra))})).filter(r=>r.s>0).sort((a,b)=>b.s-a.s).filter(r=>{const k=r.kind+':'+norm(r.name);if(seen.has(k))return false;seen.add(k);return true}).slice(0,24);
 for(const kind of Object.keys(kindNames)){const group=ranked.filter(x=>x.kind===kind);if(!group.length)continue;const label=document.createElement('div');label.className='sb-signature-search-kind';label.textContent=kindNames[kind][en()?1:0];results.append(label);for(const r of group){const item=document.createElement('button');item.type='button';item.textContent=r.name;item.addEventListener('click',()=>{const action=r.action;query.value='';results.hidden=true;searchEpoch++;clearTimeout(searchTimer);document.body.classList.remove('sb-mobile-search-open');action()});results.append(item)}}
-if(!ranked.length||searchPending||searchFailed){const p=document.createElement('p');p.textContent=searchPending?(en()?'Searching Steam…':'جارٍ البحث في Steam…'):searchFailed?(en()?'Steam results unavailable. Local matches shown.':'تعذر البحث في Steam، تظهر النتائج المحلية.'):(en()?'No local matches.':'لا توجد نتائج محلية مطابقة.');results.append(p)}results.hidden=false;
-if(allowRemote&&q.length>=2&&searchRemoteKey!==q){searchRemoteKey=q;searchRemote=[];searchPending=true;searchFailed=false;const epoch=++searchEpoch;clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{try{const u='https://store.steampowered.com/api/storesearch/?term='+encodeURIComponent(raw)+'&l='+(en()?'english':'arabic')+'&cc=sa';const data=await steamFetchUrl(u);if(epoch!==searchEpoch||norm(query.value)!==q)return;searchRemote=(data.items||[]).filter(x=>x.type==='app'&&x.name).slice(0,10).map(x=>({kind:'game',name:x.name,extra:raw,action:()=>{const b=labels().find(b=>b.dataset.p==='games');const input=$('gameSearch');if(input)input.value=x.name;b?.click();if(input){input.dispatchEvent(new Event('input',{bubbles:true}));$('gameSearchBtn')?.click()}}}));}catch{if(epoch!==searchEpoch)return;searchFailed=true}finally{if(epoch===searchEpoch&&norm(query.value)===q){searchPending=false;renderSearch(false)}}},400)}
+if(!ranked.length||searchPending||searchFailed){const p=document.createElement('p');p.textContent=searchPending?(en()?'Searching Steam…':'جارٍ البحث في Steam…'):searchFailed?(en()?'Steam results unavailable. Local matches shown.':'تعذر البحث في Steam، تظهر النتائج المحلية.'):(en()?'No local matches.':'لا توجد نتائج محلية مطابقة.');results.append(p)}const remoteButton=document.createElement('button');remoteButton.type='button';remoteButton.dataset.sbSteamSearch='1';remoteButton.textContent=en()?'Search Steam (external)':'البحث في Steam (خارجي)';remoteButton.disabled=q.length<2||searchPending;remoteButton.addEventListener('click',()=>renderSearch(true));results.append(remoteButton);results.hidden=false;
+if(allowRemote&&q.length>=2&&!searchPending&&(searchRemoteKey!==q||searchFailed)){searchRemoteKey=q;searchRemote=[];searchPending=true;searchFailed=false;remoteButton.disabled=true;remoteButton.textContent=en()?'Searching Steam…':'جارٍ البحث في Steam…';const epoch=++searchEpoch;clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{try{const u='https://store.steampowered.com/api/storesearch/?term='+encodeURIComponent(raw)+'&l='+(en()?'english':'arabic')+'&cc=sa';const data=await steamFetchUrl(u);if(epoch!==searchEpoch||norm(query.value)!==q)return;searchRemote=(data.items||[]).filter(x=>x.type==='app'&&x.name).slice(0,10).map(x=>({kind:'game',name:x.name,extra:raw,action:()=>{const b=labels().find(b=>b.dataset.p==='games');const input=$('gameSearch');if(input)input.value=x.name;b?.click();if(input){$('gameSearchBtn')?.click()}}}));}catch{if(epoch!==searchEpoch)return;searchFailed=true}finally{if(epoch===searchEpoch&&norm(query.value)===q){searchPending=false;renderSearch(false)}}},400)}
 }
 
-query.addEventListener('input',()=>renderSearch());query.addEventListener('focus',()=>renderSearch());query.addEventListener('keydown',e=>{if(e.key==='Escape')results.hidden=true;else if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click();}});
+query.addEventListener('input',()=>{searchEpoch++;clearTimeout(searchTimer);searchRemote=[];searchRemoteKey='';searchPending=false;searchFailed=false;renderSearch();});query.addEventListener('focus',()=>renderSearch());query.addEventListener('keydown',e=>{if(e.key==='Escape')results.hidden=true;else if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click();}});
 noticeToggle?.addEventListener('click',()=>{notice.hidden=!notice.hidden;noticeToggle.setAttribute('aria-expanded',String(!notice.hidden));});
 glow?.addEventListener('click',()=>{const on=document.body.classList.toggle('sb-low-glow');glow.setAttribute('aria-pressed',String(on));});
 document.addEventListener('click',e=>{if(!e.target.closest('.sb-search,.sb-search-results'))results.hidden=true;if(notice&&!e.target.closest('.sb-header-notice,.sb-notice-toggle')){notice.hidden=true;noticeToggle.setAttribute('aria-expanded','false');}});
@@ -37,4 +37,37 @@ document.addEventListener('click',e=>{if(!e.target.closest('.sb-search,.sb-searc
 query.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter')document.body.classList.remove('sb-mobile-search-open');});
 
 new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});translate();
+/* Mobile drawer: preserve the existing visual menu; isolate keyboard and AT focus. */
+const drawerState=$('sb-menu-state'),drawerToggle=$('sb-menu-toggle'),drawerClose=tabs.querySelector('.sb-drawer-close'),mobile=matchMedia('(max-width: 1024px)');
+let drawerOpen=false,drawerOpener=null;const inerted=new Set();
+const menuSelector='#sb-menu-toggle,[data-sb-menu-open],[data-sb-tile="menu"]';
+const focusable=()=>[...tabs.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),[tabindex="0"]')].filter(el=>!el.closest('[inert],[hidden]')&&el.tabIndex>=0&&el.getClientRects().length);
+function syncDrawer(){
+ const open=mobile.matches&&drawerState.checked;
+ document.querySelectorAll(menuSelector).forEach(el=>{el.setAttribute('aria-controls','tabs');el.setAttribute('aria-expanded',String(open));});
+ if(open===drawerOpen)return;
+ drawerOpen=open;
+ if(open){
+  for(let node=tabs;node&&node!==document.body;node=node.parentElement){for(const sibling of node.parentElement?.children||[]){if(sibling===node||sibling.classList.contains('sb-drawer-back')||sibling.inert||/^(SCRIPT|STYLE|LINK)$/.test(sibling.tagName))continue;sibling.inert=true;inerted.add(sibling);}}
+  tabs.setAttribute('role','dialog');tabs.setAttribute('aria-modal','true');tabs.setAttribute('aria-label',en()?'Sections':'الأقسام');
+  (drawerClose||focusable()[0])?.focus({preventScroll:true});
+ }else{
+  for(const el of inerted)el.inert=false;inerted.clear();
+  tabs.removeAttribute('role');tabs.removeAttribute('aria-modal');tabs.removeAttribute('aria-label');
+  const target=drawerOpener?.getClientRects().length?drawerOpener:drawerToggle;
+  if(target?.getClientRects().length)target.focus({preventScroll:true});
+  drawerOpener=null;
+ }
+}
+if(drawerState&&drawerToggle){
+ drawerToggle.addEventListener('click',()=>{drawerState.checked=!drawerState.checked;syncDrawer();});
+ drawerClose?.addEventListener('click',()=>{drawerState.checked=false;syncDrawer();});
+ tabs.parentElement.querySelector('.sb-drawer-back')?.addEventListener('click',e=>{e.preventDefault();drawerState.checked=false;syncDrawer();});
+ drawerState.addEventListener('change',syncDrawer);
+ document.addEventListener('click',e=>{const trigger=e.target.closest(menuSelector+',#home [data-sb-tile],#home [data-sb-nav]');if(trigger&&!drawerOpen)drawerOpener=trigger;queueMicrotask(syncDrawer);},true);
+ document.addEventListener('keydown',e=>{if(!drawerOpen)return;if(e.key==='Escape'){e.preventDefault();drawerState.checked=false;syncDrawer();}else if(e.key==='Tab'){const items=focusable();const first=items[0],last=items.at(-1);if(!first){e.preventDefault();return;}if(!tabs.contains(document.activeElement)||(e.shiftKey&&document.activeElement===first)||(!e.shiftKey&&document.activeElement===last)){e.preventDefault();(e.shiftKey?last:first).focus();}}},true);
+ mobile.addEventListener('change',()=>{drawerState.checked=false;syncDrawer();});
+ window.addEventListener('sb-page-opened',syncDrawer);syncDrawer();
+}
+
 })();
