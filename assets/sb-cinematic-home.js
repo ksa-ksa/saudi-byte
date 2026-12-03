@@ -50,7 +50,8 @@ function syncDrawer(){
  if(open){
   for(let node=tabs;node&&node!==document.body;node=node.parentElement){for(const sibling of node.parentElement?.children||[]){if(sibling===node||sibling.classList.contains('sb-drawer-back')||sibling.inert||/^(SCRIPT|STYLE|LINK)$/.test(sibling.tagName))continue;sibling.inert=true;inerted.add(sibling);}}
   tabs.setAttribute('role','dialog');tabs.setAttribute('aria-modal','true');tabs.setAttribute('aria-label',en()?'Sections':'الأقسام');
-  (drawerClose||focusable()[0])?.focus({preventScroll:true});
+  const focusDrawer=()=>{if(!drawerOpen||tabs.contains(document.activeElement))return;const target=focusable()[0]||drawerClose;target?.focus({preventScroll:true});};
+  focusDrawer();requestAnimationFrame(focusDrawer);setTimeout(focusDrawer,280);
  }else{
   for(const el of inerted)el.inert=false;inerted.clear();
   tabs.removeAttribute('role');tabs.removeAttribute('aria-modal');tabs.removeAttribute('aria-label');
