@@ -17,4 +17,43 @@ document.addEventListener('click',e=>{if(!e.target.closest('.sb-search,.sb-searc
 query.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter')document.body.classList.remove('sb-mobile-search-open');});
 
 new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});translate();
+/* Accessible mobile drawer: preserve existing layout and checkbox CSS. */
+const drawerState=$('sb-menu-state'),drawerToggle=$('sb-menu-toggle'),drawerClose=tabs.querySelector('.sb-drawer-close'),mobile=matchMedia('(max-width: 1024px)');
+let drawerOpen=false,drawerOpener=null;const inerted=new Set();
+const menuSelector='#sb-menu-toggle,[data-sb-menu-open],[data-sb-tile="menu"]';
+const focusable=()=>[...tabs.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),[tabindex="0"]')].filter(el=>el.getClientRects().length);
+function syncDrawer(){
+ const open=mobile.matches&&drawerState.checked;
+ document.querySelectorAll(menuSelector).forEach(el=>{el.setAttribute('aria-controls','tabs');el.setAttribute('aria-expanded',String(open));});
+ if(open===drawerOpen)return;
+ drawerOpen=open;
+ if(open){
+  for(let node=tabs;node&&node!==document.body;node=node.parentElement){for(const sibling of node.parentElement?.children||[]){if(sibling===node||sibling.classList.contains('sb-drawer-back')||sibling.inert||/^(SCRIPT|STYLE|LINK)$/.test(sibling.tagName))continue;sibling.inert=true;inerted.add(sibling);}}
+  tabs.setAttribute('role','dialog');tabs.setAttribute('aria-modal','true');tabs.setAttribute('aria-label',en()?'Sections':'الأقسام');
+  (drawerClose||focusable()[0])?.focus({preventScroll:true});
+ }else{
+  for(const el of inerted)el.inert=false;inerted.clear();
+  tabs.removeAttribute('role');tabs.removeAttribute('aria-modal');tabs.removeAttribute('aria-label');
+  const target=drawerOpener?.getClientRects().length?drawerOpener:drawerToggle;
+  if(target?.getClientRects().length)target.focus({preventScroll:true});
+  drawerOpener=null;
+ }
+}
+if(drawerState&&drawerToggle){
+ drawerToggle.addEventListener('click',()=>{drawerState.checked=!drawerState.checked;syncDrawer();});
+ drawerClose?.addEventListener('click',()=>{drawerState.checked=false;syncDrawer();});
+ drawerState.addEventListener('change',syncDrawer);
+ document.addEventListener('click',e=>{const trigger=e.target.closest(menuSelector);if(trigger&&!drawerOpen)drawerOpener=trigger;queueMicrotask(syncDrawer);},true);
+ document.addEventListener('keydown',e=>{if(!drawerOpen)return;if(e.key==='Escape'){e.preventDefault();drawerState.checked=false;syncDrawer();}else if(e.key==='Tab'){const items=focusable();const first=items[0],last=items.at(-1);if(!first){e.preventDefault();return;}if(!tabs.contains(document.activeElement)||(e.shiftKey&&document.activeElement===first)||(!e.shiftKey&&document.activeElement===last)){e.preventDefault();(e.shiftKey?last:first).focus();}}},true);
+ mobile.addEventListener('change',()=>{drawerState.checked=false;syncDrawer();});
+ window.addEventListener('sb-page-opened',syncDrawer);syncDrawer();
+}
+/* Shareable section URLs, including browser back/forward. */
+const routeButtons=labels();
+function routeTarget(){const p=new URL(location.href).searchParams;const id=p.get('sb-section')||'home',shortcut=p.get('sb-tool');return routeButtons.find(b=>b.dataset.p===id&&(b.dataset.sbLabShortcut||null)===shortcut)||routeButtons.find(b=>b.dataset.p===id&&!b.dataset.sbLabShortcut)||routeButtons.find(b=>b.dataset.p==='home');}
+function restoreRoute(){const b=routeTarget();if(b)b.click();}
+window.addEventListener('sb-page-opened',e=>{const id=e.detail?.id;if(!routeButtons.some(b=>b.dataset.p===id))return;const url=new URL(location.href);if(id==='home')url.searchParams.delete('sb-section');else url.searchParams.set('sb-section',id);if(id==='lab'&&e.detail.shortcut==='sb-builder')url.searchParams.set('sb-tool','sb-builder');else url.searchParams.delete('sb-tool');if(url.href!==location.href)history.pushState(null,'',url);});
+window.addEventListener('popstate',restoreRoute);
+if(new URL(location.href).searchParams.has('sb-section'))restoreRoute();
+
 })();
