@@ -17,7 +17,7 @@ document.addEventListener("click",event=>{
  const el=event.target instanceof Element?event.target.closest("[data-sb-nav],[data-sb-menu-open],[data-sb-refresh],[data-sb-anime-type],[data-sb-anime-genre],[data-sb-anime-open],[data-sb-anime-close]"):null;
  if(!el)return;
  if(el.hasAttribute("data-sb-nav")){const id=el.dataset.sbNav;if(["home","games","apps","mods","themes","movies","free","deals","upcoming","guides","lab","health","trending","tv","anime"].includes(id))goPage(id);}
- else if(el.hasAttribute("data-sb-menu-open"))document.getElementById("sb-menu-state").checked=true;
+ else if(el.hasAttribute("data-sb-menu-open")){const state=document.getElementById("sb-menu-state");state.checked=true;state.dispatchEvent(new Event("change"));}
  else if(el.hasAttribute("data-sb-refresh")){if(["free","deals","upcoming"].includes(el.dataset.sbRefresh))loadSteamCollection(el.dataset.sbRefresh,true);}
  else if(el.hasAttribute("data-sb-anime-type"))window.saAnimeSetType?.(el.dataset.sbAnimeType,el);
  else if(el.hasAttribute("data-sb-anime-genre"))window.saAnimeSetGenre?.(el.dataset.sbAnimeGenre,el);
