@@ -72,7 +72,7 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
    throw err;
   }
  }
- const cloudTotals=(events=cloudEvents)=>events.reduce((t,e)=>{t.total++;if(e.event_type==="visit")t.visits++;if(e.event_type==="view")t.views++;if(e.event_type==="download")t.downloads++;return t},{total:0,visits:0,views:0,downloads:0});
+ const cloudTotals=(events=cloudEvents)=>events.reduce((t,e)=>{t.total++;if(e.event_type==="visit")t.visits++;if(e.event_type==="view")t.views++;if(e.event_type==="download_link")t.downloads++;if(e.event_type==="source_link")t.sources++;if(e.event_type==="download")t.legacy++;return t},{total:0,visits:0,views:0,downloads:0,sources:0,legacy:0});
  function sbCountryCounts(events){const counts=new Map();for(const e of events){if(e.event_type!=="visit")continue;const c=typeof e.country_code==="string"&&/^[A-Z]{2}$/.test(e.country_code)?e.country_code:"";counts.set(c,(counts.get(c)||0)+1)}return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));}
  function sbCountryName(code){if(!code)return "غير محددة";try{return new Intl.DisplayNames(["ar"],{type:"region"}).of(code)||code}catch{return code}}
  function sbRenderCountries(events,kpiId,listId){const rows=sbCountryCounts(events),known=rows.filter(r=>r[0]),total=rows.reduce((n,r)=>n+r[1],0),kpi=$a(kpiId);kpi.textContent="الدول: "+fmtN(known.length)+(known.length?" | الأعلى: "+sbCountryName(known[0][0]):"");if(!listId)return;const host=$a(listId);host.replaceChildren();if(!total){host.textContent="لا توجد زيارات في الفترة المحددة.";return}for(const [code,count] of rows){const row=document.createElement("div"),label=document.createElement("span"),value=document.createElement("strong"),track=document.createElement("div"),bar=document.createElement("span");row.className="sb-country-row";label.textContent=sbCountryName(code)+(code?" ("+code+")":"");value.textContent=fmtN(count)+" · "+Math.round(count/total*100)+"%";track.className="sb-country-track";bar.style.width=(count/total*100)+"%";track.append(bar);row.append(label,value,track);host.append(row)}}
@@ -81,10 +81,10 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
   $a("sb-p7-overview-scope").textContent="أحدث "+fmtN(cloudEvents.length)+" حدث"+(cloudCount!==null?" من "+fmtN(cloudCount):"")+"؛ ليست بالضرورة جميع الأحداث.";
   $a("sb-count-apps").textContent=fmtN(totals.visits);sbRenderCountries(cloudEvents,"sb-country-overview");
   $a("sb-count-custom").textContent=fmtN(totals.views);
-  $a("sb-count-views").textContent=fmtN(totals.downloads);
+  $a("sb-count-views").textContent=fmtN(totals.downloads+totals.sources+totals.legacy);
   $a("sb-count-downs").textContent=fmtN(totals.total);
   const recent=cloudEvents.slice(0,6);
-  sbHtmlTarget($a("sb-recent")).html=recent.length?recent.map(e=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid #292929;padding:8px 0"><span>${esc(e.item_key||"site")}</span><span>${e.event_type==="visit"?"زيارة":e.event_type==="view"?"مشاهدة":"نقرة رابط"} · ${new Date(e.created_at).toLocaleString("ar-SA")}</span></div>`).join(""):"لا توجد أحداث سحابية بعد.";
+  sbHtmlTarget($a("sb-recent")).html=recent.length?recent.map(e=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid #292929;padding:8px 0"><span>${esc(e.item_key||"site")}</span><span>${e.event_type==="visit"?"زيارة":e.event_type==="view"?"مشاهدة":e.event_type==="source_link"?"زيارة مصدر":e.event_type==="download_link"?"نقرة تنزيل":"نقرة قديمة غير مصنفة"} · ${new Date(e.created_at).toLocaleString("ar-SA")}</span></div>`).join(""):"لا توجد أحداث سحابية بعد.";
  }
  function renderContent(){
   const all=readItems(), host=$a("sb-content-table");
@@ -117,17 +117,17 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
   const periodEvents=cloudEvents.filter(e=>new Date(e.created_at)>=since);
   const items=readItems(), byId=new Map(items.map(x=>[String(x.id),x.n])), grouped=Object.create(null);
   adminGames.forEach(x=>byId.set(String(x.id),x.name));
-  periodEvents.forEach(e=>{const id=String(e.item_key||"site");if(!grouped[id])grouped[id]={views:0,downs:0};if(e.event_type==="view")grouped[id].views++;if(e.event_type==="download")grouped[id].downs++;});
-  const rows=Object.entries(grouped).map(([id,v])=>({id,name:byId.get(id)||id,views:v.views,downs:v.downs,total:v.views+v.downs})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total);
+  periodEvents.forEach(e=>{const id=String(e.item_key||"site");if(!grouped[id])grouped[id]={views:0,downs:0,sources:0,legacy:0};if(e.event_type==="view")grouped[id].views++;if(e.event_type==="download_link")grouped[id].downs++;if(e.event_type==="source_link")grouped[id].sources++;if(e.event_type==="download")grouped[id].legacy++;});
+  const rows=Object.entries(grouped).map(([id,v])=>({id,name:byId.get(id)||id,views:v.views,downs:v.downs,sources:v.sources,legacy:v.legacy,total:v.views+v.downs+v.sources+v.legacy})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total);
   reportRows=rows;
   if(cloudLoadedAt&&!$a("sb-p7-csv").disabled){const incomplete=cloudCount===null||cloudCount>cloudEvents.length; $a("sb-p7-scope").textContent="آخر تحميل: "+cloudLoadedAt.toLocaleString("ar-SA")+" | "+fmtN(periodEvents.length)+" حدث خلال "+statsRange+" أيام"+(incomplete?" | النتائج قد تكون جزئية (أحدث "+fmtN(cloudEvents.length)+" حدث محمّل).":" | جميع الأحداث المتاحة عند التحميل.");}
   const topHost=$a("sb-top-items");
-  sbHtmlTarget(topHost).html=rows.length?'<div class="sb-top-list">'+rows.slice(0,5).map((x,i)=>'<div class="sb-top-item"><span class="sb-top-rank">'+(i+1)+'</span><div><div class="sb-top-name">'+esc(x.name)+'</div><div class="sb-top-meta">'+fmtN(x.views)+' مشاهدة · '+fmtN(x.downs)+' نقرة</div></div><strong class="sb-top-total">'+fmtN(x.total)+'</strong></div>').join("")+'</div>':'<div class="sb-empty">لا توجد تفاعلات كافية لعرض ترتيب العناصر بعد.</div>';
-  sbHtmlTarget($a("sb-stats-table")).html=`<table><thead><tr><th>العنصر</th><th>مشاهدات التفاصيل</th><th>نقرات الروابط</th></tr></thead><tbody>${rows.slice(0,100).map(x=>`<tr><td>${esc(x.name)}</td><td>${fmtN(x.views)}</td><td>${fmtN(x.downs)}</td></tr>`).join("")}</tbody></table>`;
+  sbHtmlTarget(topHost).html=rows.length?'<div class="sb-top-list">'+rows.slice(0,5).map((x,i)=>'<div class="sb-top-item"><span class="sb-top-rank">'+(i+1)+'</span><div><div class="sb-top-name">'+esc(x.name)+'</div><div class="sb-top-meta">'+fmtN(x.views)+' مشاهدة · '+fmtN(x.downs)+' تنزيل · '+fmtN(x.sources)+' مصدر · '+fmtN(x.legacy)+' غير مصنف</div></div><strong class="sb-top-total">'+fmtN(x.total)+'</strong></div>').join("")+'</div>':'<div class="sb-empty">لا توجد تفاعلات كافية لعرض ترتيب العناصر بعد.</div>';
+  sbHtmlTarget($a("sb-stats-table")).html=`<table><thead><tr><th>العنصر</th><th>مشاهدات التفاصيل</th><th>نقرات التنزيل</th><th>زيارات المصدر</th><th>نقرات قديمة غير مصنفة</th></tr></thead><tbody>${rows.slice(0,100).map(x=>`<tr><td>${esc(x.name)}</td><td>${fmtN(x.views)}</td><td>${fmtN(x.downs)}</td><td>${fmtN(x.sources)}</td><td>${fmtN(x.legacy)}</td></tr>`).join("")}</tbody></table>`;
   const totals=cloudTotals(periodEvents);
   $a("sb-analytics-visits").textContent=fmtN(totals.visits);sbRenderCountries(periodEvents,"sb-country-kpi","sb-country-list");
   $a("sb-analytics-views").textContent=fmtN(totals.views);
-  $a("sb-analytics-clicks").textContent=fmtN(totals.downloads);
+  $a("sb-analytics-clicks").textContent=fmtN(totals.downloads+totals.sources+totals.legacy);$a("sb-analytics-clicks").title="تنزيل: "+fmtN(totals.downloads)+" | مصدر: "+fmtN(totals.sources)+" | غير مصنف: "+fmtN(totals.legacy);
   const today=new Date();today.setHours(0,0,0,0);
   const days=Array.from({length:statsRange},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-statsRange+1+i);return {date:d,count:0};});
   const dayMap=new Map(days.map(d=>[d.date.toDateString(),d]));
@@ -150,7 +150,7 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
    if(!cloudLoadedAt||$a("sb-p7-csv").disabled)return;
    const cell=value=>{let v=String(value??"");if(/^[\s]*[=+@\-\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
    const meta=["الفترة بالأيام",statsRange,"وقت التحميل",cloudLoadedAt.toISOString(),"الأحداث المحملة",cloudEvents.length,"إجمالي الأحداث المتاحة",cloudCount??"غير معروف"];
-   const csv=[meta,["العنصر","مشاهدات التفاصيل","نقرات الروابط"],...reportRows.map(x=>[x.name,x.views,x.downs])].map(row=>row.map(cell).join(",")).join("\r\n");
+   const csv=[meta,["العنصر","مشاهدات التفاصيل","نقرات التنزيل","زيارات المصدر","نقرات قديمة غير مصنفة"],...reportRows.map(x=>[x.name,x.views,x.downs,x.sources,x.legacy])].map(row=>row.map(cell).join(",")).join("\r\n");
    const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
    const a=document.createElement("a");a.href=url;a.download="saudi-byte-analytics-"+statsRange+"d.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(err){$a("sb-p7-scope").textContent="تعذر تصدير التقرير؛ تحقق من جلسة المدير.";}
