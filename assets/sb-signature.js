@@ -45,7 +45,7 @@ function selectChild(item){const [key,ar,eng,filter,value]=item;const target=ori
  target.click();
 }
 function setOpen(control,open){control.title.setAttribute('aria-expanded',String(open));control.panel.setAttribute('aria-hidden',String(!open));control.panel.inert=!open;control.panel.classList.toggle('is-open',open);for(const b of control.members)b.tabIndex=open?0:-1;}
-function openMenu(k,focus=false){const control=groupControls.find(x=>x.g.id===k);if(!control)return false;for(const other of groupControls)setOpen(other,other===control);const drawer=$('sb-menu-state');if(drawer&&matchMedia('(max-width:1024px)').matches)drawer.checked=true;if(focus){control.title.focus({preventScroll:true});control.title.scrollIntoView({block:'nearest',behavior:'auto'})}return true}
+function openMenu(k,focus=false){const control=groupControls.find(x=>x.g.id===k);if(!control)return false;for(const other of groupControls)setOpen(other,other===control);const drawer=$('sb-menu-state');if(drawer&&matchMedia('(max-width:1024px)').matches){drawer.checked=true;drawer.dispatchEvent(new Event('change'));}if(focus){control.title.focus({preventScroll:true});control.title.scrollIntoView({block:'nearest',behavior:'auto'})}return true}
 window.sbSignatureOpenMenu=openMenu;
 const nestedOnly=new Set(['free','upcoming','mods','trending']);
 for(const g of defs){const original=originalButtons.get(g.id);if(!original)continue;const title=original.cloneNode(true);title.removeAttribute('data-p');title.removeAttribute('data-sb-lab-shortcut');title.removeAttribute('id');title.classList.remove('active');title.classList.add('sb-signature-parent');title.dataset.signatureParent=g.id;title.type='button';title.setAttribute('aria-expanded','false');const label=title.querySelector('[data-ar]');const arrow=node('span','sb-signature-chevron','⌄');arrow.setAttribute('aria-hidden','true');title.append(arrow);
@@ -75,7 +75,7 @@ const grid=node('div','sb-signature-grid'), tools=node('div','sb-signature-tools
 const conn=node('span'), catalog=node('span');status.append(conn,catalog);
 const perf=button('','',()=>{const on=!root.classList.contains('sb-signature-lite');root.classList.toggle('sb-signature-lite',on);write('lite',on);refresh()});
 const resume=button('','',()=>{const k=read('last','');if(k)commandNavigate(()=>go(k))});
-const all=button('','',()=>commandNavigate(()=>{const m=$('sb-menu-state');if(m&&matchMedia('(max-width:1024px)').matches){m.checked=true;return}tabs.scrollIntoView({block:'nearest'});find('home')?.focus()}));
+const all=button('','',()=>commandNavigate(()=>{const m=$('sb-menu-state');if(m&&matchMedia('(max-width:1024px)').matches){m.checked=true;m.dispatchEvent(new Event('change'));return}tabs.scrollIntoView({block:'nearest'});find('home')?.focus()}));
 tools.append(perf,resume,all);panel.append(head,grid,tools,status);
 document.body.append(panel);
 root.classList.toggle('sb-signature-lite',!!read('lite',false));
