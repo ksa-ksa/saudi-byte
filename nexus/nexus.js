@@ -1000,7 +1000,7 @@ import {attachOmniTools} from './omni-tools.js';
         if(!words)continue;
         const resp=await fetch('/api/sb-ai-voice',{
           method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),
-          body:JSON.stringify({text:words,dialect:language==='ar'?'ar-SA':'en-US',voice:language==='ar'?'Aoede':'Kore',engine:'omni-groq',consent:true})
+          body:JSON.stringify({text:words,dialect:language==='ar'?'ar-SA':'en-US',voice:language==='ar'?'Aoede':'Kore',engine:language==='ar'?'omni-groq':'kokoro',consent:true})
         });
         if(!resp.ok||resp.headers.get('content-type')?.split(';')[0]!=='audio/wav')throw Error('cloud_voice');
         const blob=await resp.blob();
@@ -1145,7 +1145,7 @@ import {attachOmniTools} from './omni-tools.js';
     const useCloud=Boolean(!get('lina-private').checked&&capabilities?.transcription&&navigator.mediaDevices?.getUserMedia&&globalThis.MediaRecorder);
     if(!useCloud&&!recognizer){stopVoice('هذا المتصفح لا يدعم التعرف الصوتي هنا. يمكنك الكتابة.');return;}
     const message=useCloud
-      ? 'هل تسمح باستخدام الميكروفون وإرسال المقاطع المنطوقة للتفريغ والنص وسياق المحادثة لمزوّد لينا؟ إذا لم يتوفر صوت محلي، يُرسل نص الرد للمزوّد لنطقه.'
+      ? 'هل تسمح باستخدام الميكروفون وإرسال المقاطع المنطوقة للتفريغ والنص وسياق المحادثة لمزوّد لينا؟ إذا لم يتوفر صوت محلي، يُرسل نص الرد إلى خدمة النطق.'
       : 'قد يعالج المتصفح صوتك عبر خدمة التعرف التابعة له. هل تسمح بالجلسة؟';
     if(!confirm(message)){stopVoice();return;}
     if(useCloud)consent.checked=true;

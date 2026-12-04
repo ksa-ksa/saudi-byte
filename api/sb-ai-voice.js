@@ -32,7 +32,10 @@ module.exports=async(req,res)=>{
  }
  for(const [k,v] of limits)if(v.end<now)limits.delete(k);const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0];const v=limits.get(ip)||{n:0,end:now+60000};if(total>=60||limits.size>1000)return quota(res,'site_voice_limit',Math.max(1,Math.ceil((reset-now)/1000)));
  if(v.n>=8)return quota(res,'voice_limit',Math.max(1,Math.ceil((v.end-now)/1000)));v.n++;total++;limits.set(ip,v);
- if(b.engine==='omni-groq')return omniVoice(b,isArabic,res);
+ if(b.engine==='omni-groq'){
+  if(!isArabic)return fail(res,400,'invalid_request');
+  return omniSaudiVoice(b,res);
+ }
  if(b.engine==='kokoro'){
   if(isArabic||b.text.length>900)return fail(res,400,'invalid_request');
   try{
@@ -62,7 +65,7 @@ module.exports=async(req,res)=>{
  console.info('SB_TTS success','gemini');res.setHeader('X-SB-Voice-Provider','gemini');res.setHeader('Content-Type','audio/wav');return res.status(200).send(audio);
  }catch{return fail(res,502,'provider_unavailable');}
 };
-async function omniVoice(body,arabic,res){
+async function omniSaudiVoice(body,res){
  const key=process.env.SB_GROQ_API_KEY?.trim();
  if(process.env.VERCEL_ENV!=='preview'||!key)return fail(res,503,'not_configured');
  const input=body.text.trim();
@@ -73,8 +76,7 @@ async function omniVoice(body,arabic,res){
   const response=await fetch('https://api.groq.com/openai/v1/audio/speech',{
    method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
    body:JSON.stringify({
-    model:arabic?'canopylabs/orpheus-arabic-saudi':'canopylabs/orpheus-v1-english',
-    voice:arabic?'noura':'hannah',input,response_format:'wav'
+    model:'canopylabs/orpheus-arabic-saudi',voice:'noura',input,response_format:'wav'
    }),signal:AbortSignal.any([client.signal,AbortSignal.timeout(15000)])
   });
   if(response.status===429)return quota(res,'provider_quota',Math.max(5,Math.min(600,Number(response.headers.get('retry-after'))||60)));
