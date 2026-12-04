@@ -13,7 +13,7 @@ const isProduction = process.env.VERCEL_ENV === 'production';
 
 fs.rmSync(artifacts,{recursive:true,force:true});
 fs.mkdirSync(path.join(artifacts,'extension'),{recursive:true});
-for(const asset of ['eclipse.webp','eclipse-mobile.webp','sb.svg','nexus.css'])fs.copyFileSync(path.join(root,'nexus',asset),path.join(artifacts,asset));
+for(const asset of ['eclipse.webp','eclipse-mobile.webp','sb.svg','nexus.css','reference-layout.css','brand-reference.svg','crown-reference.svg','hero-reference-wide.svg','hero-reference-mobile.svg'])fs.copyFileSync(path.join(root,'nexus',asset),path.join(artifacts,asset));
 buildSync({entryPoints:[path.join(root,'nexus/nexus.js')],outfile:path.join(artifacts,'nexus.js'),bundle:true,minify:true,target:'es2022'});
 fs.copyFileSync(path.join(root,'nexus','extension.html'),path.join(artifacts,'extension','index.html'));
 execFileSync('zip',['-q',path.join(artifacts,'extension','saudi-byte-nexus.zip'),'manifest.json','popup.html','popup.css','popup.js'],{cwd:path.join(root,'extension')});
