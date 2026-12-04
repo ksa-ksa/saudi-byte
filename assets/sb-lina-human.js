@@ -9,7 +9,7 @@
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),sq=x=>x*x;
  function field(x,y,cx,cy,rx,ry,angle=-.22){const dx=x-cx,dy=y-cy,co=Math.cos(angle),si=Math.sin(angle),u=dx*co+dy*si,v=-dx*si+dy*co;return {u,v,g:Math.exp(-2.5*(sq(u/rx)+sq(v/ry))),co,si};}
  function setup(){
-  if(ctx||!activated||powerOff()||!photo.complete||!photo.naturalWidth)return;
+  if(ctx||!activated||!photo.complete||!photo.naturalWidth)return;
   try{
    ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true});if(!ctx)throw Error('Canvas unavailable');
    ctx.drawImage(photo,0,0,N,N);source=ctx.getImageData(0,0,N,N);frame=ctx.createImageData(N,N);

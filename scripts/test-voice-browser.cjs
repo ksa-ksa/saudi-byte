@@ -42,6 +42,7 @@ if(originalViewport)await ui.setViewportSize(originalViewport);
 report.composerResponsiveTested=true;
 
 if(await ui.locator('.one-persona.lina-motion-ready').count())throw Error('Portrait initialized before interaction');
+await ui.locator('.one-persona .lina-face-wrap').scrollIntoViewIfNeeded();
 await ui.locator('.one-persona').evaluate(el=>el.dispatchEvent(new Event('pointerdown')));
 await poll(()=>ui.evaluate(()=>document.querySelector('.one-persona')?.classList.contains('lina-motion-ready')&&!document.getElementById('lina-face').hidden),15000);
 await ui.locator('#lina-power-save').check();
