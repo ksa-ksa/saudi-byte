@@ -6,6 +6,7 @@ const http=require('node:http');
 const path=require('node:path');
 const {test}=require('node:test');
 const {chromium}=require('playwright-core');
+const {parseAttachment}=require('../lib/omni-attachment.cjs');
 const root=process.env.NEXUS_TEST_ROOT||path.join(__dirname,'..','public');
 const config=require('../vercel.json');
 const type={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.zip':'application/zip','.xml':'application/xml'};
@@ -187,6 +188,18 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     const workspace=page.waitForEvent('download');
     await page.locator('#workspace-export').click();
     assert.equal((await workspace).suggestedFilename(),'nexus-workspace.json');
+    for(const [button,extension,mime] of [
+      ['word','docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+      ['excel','xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+    ]){
+      const event=page.waitForEvent('download');
+      await page.locator('#workspace-'+button).click();
+      const file=await event;
+      assert.equal(file.suggestedFilename(),'nexus-workspace.'+extension);
+      const data=fs.readFileSync(await file.path()).toString('base64');
+      const extracted=await parseAttachment({mime,data},AbortSignal.timeout(4000));
+      assert.match(extracted.text,/تحقق من التقرير/);
+    }
     await page.locator('#workspace-undo').click();
     assert.equal(await page.locator('#workspace-items li').count(),0);
 

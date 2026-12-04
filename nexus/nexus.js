@@ -478,7 +478,7 @@ import {attachOmniTools} from './omni-tools.js';
     remember();
   }
   get('forget').onclick=()=>{if(omniTask?.state==='running')omniTask.stop.click();turns=[];previousTurns=undefined;chat.replaceChildren();get('remember').checked=false;get('attachment').value='';get('attachment-note').value='';releasePreview();releaseImages();try{localStorage.removeItem(memoryKey);}catch{}};
-  fetch('/api/nexus?kind=capabilities',{signal:AbortSignal.timeout(5500)}).then(r=>r.ok?r.json():null).then(value=>{
+  const cloudStatus=fetch('/api/nexus?kind=capabilities',{signal:AbortSignal.timeout(5500)}).then(r=>r.ok?r.json():null).then(value=>{
     capabilities=value;
     get('cloud').disabled=!value?.assistant;
     get('cloud-note').textContent=value?.assistant?'المزوّد مهيّأ. الطلبات والمرفقات المختارة تُرسل بموافقتك.':'المعاينة تعمل بالأدوات المحلية. مزوّد المحادثة العامة غير مهيّأ.';
@@ -943,8 +943,12 @@ import {attachOmniTools} from './omni-tools.js';
     liveOrb.setAttribute('aria-hidden','true');
   }
   async function voiceTranscribe(file,signal){
+    if(!get('cloud').checked)throw Error('cloud_consent_revoked');
     const mime=file.type;
-    const result=await request('/api/sb-ai-transcribe',signal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:await base64(file),mime,consent:true,language:get('voice-language').value.startsWith('ar')?'ar':'en'})});
+    const audio=await base64(file);
+    signal.throwIfAborted();
+    if(!get('cloud').checked)throw Error('cloud_consent_revoked');
+    const result=await request('/api/sb-ai-transcribe',signal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio,mime,consent:true,language:get('voice-language').value.startsWith('ar')?'ar':'en'})});
     return typeof result.text==='string'?result.text.trim():'';
   }
   const transport=createVoiceTransport({
@@ -1076,9 +1080,18 @@ import {attachOmniTools} from './omni-tools.js';
   }
   async function activateVoice(){
     if(voiceOn){interruptVoice();return;}
-    const useCloud=Boolean(capabilities?.transcription&&get('cloud').checked&&navigator.mediaDevices?.getUserMedia&&globalThis.MediaRecorder);
+    const attempt=++voiceEpoch;
+    get('lina-state').textContent='أتحقق من مسار الصوت…';
+    await cloudStatus;
+    if(attempt!==voiceEpoch||!get('lina').open)return;
+    const consent=get('cloud');
+    const useCloud=Boolean(!get('lina-private').checked&&capabilities?.transcription&&navigator.mediaDevices?.getUserMedia&&globalThis.MediaRecorder);
     if(!useCloud&&!recognizer){stopVoice('هذا المتصفح لا يدعم التعرف الصوتي هنا. يمكنك الكتابة.');return;}
-    if(!confirm(useCloud?'هل تسمح بالميكروفون وإرسال المقاطع المنطوقة إلى مزوّد تفريغ الصوت؟':'قد يعالج المتصفح صوتك عبر خدمة التعرف التابعة له. هل تسمح بالجلسة؟'))return;
+    const message=useCloud
+      ? 'هل تسمح باستخدام الميكروفون وإرسال المقاطع المنطوقة للتفريغ ثم إرسال النص وسياق المحادثة لمزوّد لينا؟'
+      : 'قد يعالج المتصفح صوتك عبر خدمة التعرف التابعة له. هل تسمح بالجلسة؟';
+    if(!confirm(message)){stopVoice();return;}
+    if(useCloud)consent.checked=true;
     const current=++voiceEpoch;
     voiceOn=true;cloudVoice=useCloud;
     get('voice-start').textContent='قاطع وتحدث';
@@ -1100,6 +1113,11 @@ import {attachOmniTools} from './omni-tools.js';
     if(!voiceOn)void activateVoice();
   }
   get('voice-start').onclick=()=>{void activateVoice();};
+  get('cloud').addEventListener('change',()=>{
+    if(get('cloud').checked)return;
+    if(omniTask?.state==='running')omniTask.stop.click();
+    if(voiceOn)stopVoice('أُوقف الصوت والإرسال إلى المزوّد بعد إلغاء الموافقة.');
+  });
   get('lina-cut').onclick=interruptVoice;
   get('lina-mute').onclick=()=>{
     if(!voiceOn)return;

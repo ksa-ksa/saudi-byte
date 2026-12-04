@@ -93,7 +93,21 @@ export function attachOmniTools({get,node,download,request,start,external}){
     records=snapshots.pop();persist();editing=null;get('workspace-form').reset();paint();
   };
   get('workspace-export').onclick=()=>download(JSON.stringify({exportedAt:new Date().toISOString(),items:records},null,2),'nexus-workspace.json','application/json');
-  get('workspace-report').onclick=()=>download(records.map(row=>kinds[row.kind]+' — '+row.title+'\n'+row.date+'\n'+row.detail).join('\n\n'),'nexus-workspace-report.txt');
+  const report=()=>records.map(row=>kinds[row.kind]+' — '+row.title+'\n'+row.date+'\n'+row.detail).join('\n\n');
+  get('workspace-report').onclick=()=>download(report(),'nexus-workspace-report.txt');
+  get('workspace-word').onclick=async()=>{
+    try{
+      const {wordDocument}=await import('./omni-office.js');
+      download(wordDocument(report()),'nexus-workspace.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    }catch{status.textContent='تعذّر تصدير ملف Word.';}
+  };
+  get('workspace-excel').onclick=async()=>{
+    try{
+      const {spreadsheet}=await import('./omni-office.js');
+      const rows=records.map(row=>[kinds[row.kind],row.title,row.detail,row.date,row.kind==='task'?(row.completed?'مكتملة':'مفتوحة'):'']);
+      download(spreadsheet([['النوع','العنوان','التفاصيل','التاريخ','الحالة'],...rows]),'nexus-workspace.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }catch{status.textContent='تعذّر تصدير ملف Excel.';}
+  };
   get('workspace-calendar').onclick=()=>{
     if(records.some(row=>row.date))download(calendar(records),'nexus-routines.ics','text/calendar');
     else status.textContent='أضف تاريخًا إلى عنصر أولًا.';
