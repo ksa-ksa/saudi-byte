@@ -1,5 +1,7 @@
 'use strict';
 const providerCooldown=new Map();
+const groqDefaultModel='openai/gpt-oss-20b';
+let groqDefaultUntil=0;
 const limits=new Map();const probeUntil=new Map();
 const fail=(res,status,error)=>{console.warn('SB_AI',error);return res.status(status).json({error});};
 module.exports=async function(req,res){
@@ -97,7 +99,7 @@ module.exports=async function(req,res){
 
  const fallbackInstruction=instruction+(fresh.length?' Live search records were supplied by the server. Use them and never claim you fetched full articles.':' This fallback has NO live browsing or file access. Disclose this for current questions. Do not invent sources.');
  const messages=[{role:'system',content:fallbackInstruction},...contents.map(x=>({role:x.role==='model'?'assistant':'user',content:x.parts.map(part=>part.text).filter(Boolean).join('\n\n')}))];
- if(!newsTopic&&!inline&&process.env.SB_GROQ_API_KEY)providers.push({name:'groq',run:signal=>compatibleChat('https://api.groq.com/openai/v1/chat/completions',process.env.SB_GROQ_API_KEY,process.env.SB_GROQ_MODEL||'llama-3.3-70b-versatile',messages,signal,effort)});
+ if(!newsTopic&&!inline&&process.env.SB_GROQ_API_KEY)providers.push({name:'groq',run:signal=>groqChat(messages,signal,effort)});
  if(!newsTopic&&!inline&&process.env.SB_OPENROUTER_API_KEY)providers.push({name:'openrouter',run:signal=>compatibleChat('https://openrouter.ai/api/v1/chat/completions',process.env.SB_OPENROUTER_API_KEY,process.env.SB_OPENROUTER_MODEL||'openrouter/free',messages,signal,effort)});
  const applicable=probeProvider==='auto'?providers:providers.filter(p=>p.name===probeProvider);
  if(!applicable.length)return fail(res,503,'not_configured');
@@ -134,10 +136,24 @@ function reviewEffort(question,past){const q=question.trim();if(/^(?:هلا|مر
 function reviewConfig(model,effort){const deep=effort==='deep',quick=effort==='quick';const config={maxOutputTokens:deep?4608:quick?750:2000};if(/^gemini-2\.5-(?:flash(?:-lite)?|pro)(?:$|-(?:preview|[0-9]))/i.test(model)){const budget=deep?2048:quick?128:640;config.thinkingConfig={thinkingBudget:budget,includeThoughts:false};}else if(/^gemini-3(?:\.\d+)?-(?:flash(?:-lite)?|pro)(?:$|-(?:preview|[0-9]))/i.test(model)){const pro=/\bpro\b/i.test(model);config.thinkingConfig={thinkingLevel:deep?'HIGH':quick||pro?'LOW':'MEDIUM',includeThoughts:false};if(deep)config.maxOutputTokens=8192;}return config}
 
 function providerError(status){return Object.assign(Error('provider'),{status,code:status===429?'provider_quota':status===401||status===403?'provider_auth':status===404?'provider_model':'provider_unavailable'});}
+async function groqChat(messages,signal,effort){
+ const url='https://api.groq.com/openai/v1/chat/completions';
+ const key=process.env.SB_GROQ_API_KEY;
+ const configured=process.env.SB_GROQ_MODEL?.trim()||groqDefaultModel;
+ const model=Date.now()<groqDefaultUntil?groqDefaultModel:configured;
+ try{return await compatibleChat(url,key,model,messages,signal,effort);}
+ catch(error){
+  if(error.status!==404||model===groqDefaultModel||signal.aborted)throw error;
+  const result=await compatibleChat(url,key,groqDefaultModel,messages,signal,effort);
+  groqDefaultUntil=Date.now()+300000;
+  return result;
+ }
+}
 async function compatibleChat(url,key,model,messages,signal,effort){
  const router=new URL(url).hostname==='openrouter.ai';
  const payload={model,messages,max_tokens:effort==='quick'?(router?1200:600):effort==='deep'?2300:(router?1800:1400),temperature:.4,stream:false};
  if(router)payload.reasoning={effort:'low',exclude:true};
+ if(!router&&model===groqDefaultModel){payload.reasoning_effort=effort==='deep'?'medium':'low';payload.max_tokens=effort==='quick'?1200:payload.max_tokens;}
  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key.trim()},body:JSON.stringify(payload),signal});
  const data=await r.json().catch(()=>({}));
  if(!r.ok||data.error)throw providerError(r.ok?Number(data.error?.code)||502:r.status);

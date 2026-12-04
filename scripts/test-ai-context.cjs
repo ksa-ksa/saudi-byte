@@ -94,6 +94,7 @@ async function request(question=req.body.question){
  sandbox.process.env.SB_AI_API_KEY='fixture';
  sandbox.process.env.SB_AI_MODEL='gemini-2.5-flash';
  sandbox.process.env.SB_GROQ_API_KEY='fixture';
+ sandbox.process.env.SB_GROQ_MODEL='retired-fixture';
  const history=Array.from({length:22},(_,i)=>({role:i%2?'assistant':'user',text:'x'.repeat(1200)}));
  history.push({role:'user',text:'ميزانيتي ١٢٠٠ ريال وأبي ألعب بدقة 1080p.'});
  const query='طيب وش تنصحني بالكرت؟';
@@ -102,7 +103,7 @@ async function request(question=req.body.question){
   await sandbox.module.exports({...req,headers:{...req.headers,'x-vercel-forwarded-for':'fixture-ar'},body:{question:query,lang:'ar',history,attachment}},res);
   return res;
  }
- let calls=[],geminiPayload;
+ let calls=[],geminiPayload;const groqModels=[];
  sandbox.fetch=async (input,options)=>{
   const host=new URL(input).hostname;
   calls.push(host);
@@ -112,11 +113,14 @@ async function request(question=req.body.question){
    return {ok:false,status:503,json:async()=>({})};
   }
   assert.equal(host,'api.groq.com');
+  groqModels.push(data.model);
+  if(data.model==='retired-fixture')return {ok:false,status:404,json:async()=>({})};
   assert(data.messages.at(-1).content.endsWith(query));
   for(let i=1;i<data.messages.length;i++)assert.notEqual(data.messages[i].role,data.messages[i-1].role);
   return {ok:true,json:async()=>({choices:[{message:{content:'خلّ ميزانيتك ١٢٠٠ ريال وركّز على أداء 1080p.'}}]})};
  };
  assert.equal((await arabicRequest()).body.provider,'groq');
+ assert.deepEqual(groqModels,['retired-fixture','openai/gpt-oss-20b']);
  assert.match(geminiPayload.systemInstruction.parts[0].text,/Saudi wording/);
  const turns=geminiPayload.contents.flatMap(turn=>turn.parts).map(part=>part.text);
  assert.equal(turns.pop(),query);
