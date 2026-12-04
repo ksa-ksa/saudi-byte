@@ -17,6 +17,7 @@
  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"سعودي بايت","alternateName":"SAUDI BYTE","url":"https://saudi-byte.vercel.app/","inLanguage":"ar"}</script>
  <link rel="stylesheet" href="/nexus/nexus.css?v=cinematic-02">
  <link rel="stylesheet" href="/nexus/reference-layout.css?v=reference-final-01">
+ <link rel="stylesheet" href="/nexus/omni.css">
  <script src="/nexus/nexus.js" defer></script>
 </head>
 <body>
@@ -62,7 +63,7 @@
      <ul><li>إرشاد الألعاب والأداء</li><li>حل الأعطال والمشاكل</li><li>فحص الجهاز والتحديثات</li><li>توصيات وترقيات مناسبة</li></ul>
     </div>
     <button type="button" class="orb" data-panel="lina" aria-label="افتح لينا OMNI"><svg viewBox="0 0 184 65" aria-hidden="true"><path d="M0 32H18l3 7 4-14 5 20 5-25 5 17 5-10 5 22 6-35 6 45 6-49 6 39 7-34 7 51 7-60 7 51 7-32 6 16 6-11 6 19 5-24 5 15 6-9 6 14 5-16 5 9h19"/></svg></button>
-    <button type="button" class="red" data-panel="lina"><svg><use href="#i-mic"/></svg>تحدث مع لينا</button>
+    <button type="button" class="red" data-panel="lina" data-live-entry><svg><use href="#i-mic"/></svg>تحدث مع لينا</button>
    </article>
   </section>
   <nav class="quick" aria-label="أقسام سعودي بايت">
@@ -87,21 +88,101 @@
 
  <dialog id="menu" aria-labelledby="menu-name"><header><h2 id="menu-name">أقسام سعودي بايت</h2><button type="button" data-close aria-label="إغلاق">×</button></header><div id="section-links" class="dialog-links"></div></dialog>
  <dialog id="tasks" aria-labelledby="tasks-name"><header><h2 id="tasks-name">الإشعارات والمهام</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p id="task-message" role="status">لا توجد مهام في هذه الجلسة.</p><div id="task-list"></div></dialog>
- <dialog id="health" aria-labelledby="health-name"><header><h2 id="health-name">مركز صحة الجهاز</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>يعرض الفحص ما يتيحه المتصفح فعليًا. عدد الخيوط المتاحة والسعة التقريبية لا يمثلان نسبة استهلاك الجهاز. قياس التخزين يخص هذا الموقع.</p><div class="actions"><button type="button" class="red" id="scan-again">ابدأ الفحص</button><a href="/classic.html?sb-section=health">أدوات صحة الجهاز الحالية</a></div><pre id="health-result" aria-live="polite"></pre></dialog>
- <dialog id="blackbox" aria-labelledby="box-name"><header><h2 id="box-name">BLACK BOX BYTE</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>اختر سجلًا نصيًا حتى 8 ميغابايت. يُقرأ محليًا، ويعرض الأسطر المطابقة فقط.</p><form id="blackbox-form"><label>ملف السجل<input id="log-file" required type="file" accept=".log,.txt,.json,.csv"></label><label>رشّح بفاصلة عمودية <input id="log-filter" value="error|fatal|crash|exception" required maxlength="120"></label><button class="red">حلّل الملف</button></form><pre id="log-result" aria-live="polite"></pre><button type="button" id="export-log" hidden>نزّل التقرير</button></dialog>
- <dialog id="radar" aria-labelledby="radar-name"><header><h2 id="radar-name">GLOBAL RADAR</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>البيانات من صفحات الحالة الرسمية. تظهر الخدمة المتعذّرة على حدة.</p><button type="button" class="red" id="refresh-radar">حدّث الحالة</button><ul id="radar-results"></ul></dialog>
- <dialog id="search" aria-labelledby="search-name"><header><h2 id="search-name">البحث بالمصادر</h2><button type="button" data-close aria-label="إغلاق">×</button></header><form id="search-form"><label>عبارة البحث<input id="search-query" required maxlength="120"></label><p>يُرسل نص البحث إلى ويكيبيديا بعد الضغط على «ابحث».</p><button class="red">ابحث</button></form><ul id="search-results"></ul></dialog>
+ <dialog id="health" aria-labelledby="health-name"><header><h2 id="health-name">مركز صحة الجهاز</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>يعرض الفحص ما يتيحه المتصفح فعليًا. عدد الخيوط المتاحة والسعة التقريبية لا يمثلان نسبة استهلاك الجهاز. قياس التخزين يخص هذا الموقع.</p><div class="actions"><button type="button" class="red" id="scan-again">ابدأ الفحص</button><a href="/classic.html?sb-section=health">أدوات صحة الجهاز الحالية</a></div><pre id="health-result" aria-live="polite"></pre><button type="button" id="health-to-lina">أرسل ملخص الفحص إلى لينا محليًا</button></dialog>
+ <dialog id="blackbox" aria-labelledby="box-name"><header><h2 id="box-name">BLACK BOX BYTE</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>اختر سجلًا نصيًا حتى 8 ميغابايت. يُقرأ محليًا، ويعرض الأسطر المطابقة فقط.</p><form id="blackbox-form"><label>ملف السجل<input id="log-file" required type="file" accept=".log,.txt,.json,.csv"></label><label>رشّح بفاصلة عمودية <input id="log-filter" value="error|fatal|crash|exception" required maxlength="120"></label><button class="red">حلّل الملف</button></form><pre id="log-result" aria-live="polite"></pre><button type="button" id="export-log" hidden>نزّل التقرير</button><button type="button" id="blackbox-to-lina">أرفق التقرير في لينا</button></dialog>
+ <dialog id="radar" aria-labelledby="radar-name"><header><h2 id="radar-name">GLOBAL RADAR</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>البيانات من صفحات الحالة الرسمية. تظهر الخدمة المتعذّرة على حدة.</p><button type="button" class="red" id="refresh-radar">حدّث الحالة</button><label class="toggle"><input type="checkbox" id="radar-watch"> تابع الحالة كل 60 ثانية ما دامت الصفحة مفتوحة</label><ul id="radar-results"></ul></dialog>
+ <dialog id="search" aria-labelledby="search-name"><header><h2 id="search-name">البحث بالمصادر</h2><button type="button" data-close aria-label="إغلاق">×</button></header><form id="search-form"><label>عبارة البحث<input id="search-query" required maxlength="120"></label><label class="toggle"><input type="checkbox" id="omni-research"> البحث الموسّع في ويكيبيديا وCrossref وOpen Library</label><p>تُرسل عبارة البحث إلى المصادر المختارة عند الضغط على «ابحث».</p><button class="red">ابحث</button></form><ul id="search-results"></ul><button id="omni-export-search" type="button" hidden>نزّل تقرير المصادر</button></dialog>
+ <dialog id="omni-tools" class="omni-local" aria-labelledby="omni-tools-title">
+   <header><h2 id="omni-tools-title">أدوات لينا OMNI</h2><button type="button" data-close aria-label="إغلاق">×</button></header>
+   <details open><summary>مساحة العمل والروتين</summary>
+     <form id="workspace-form"><label>النوع<select id="workspace-kind"><option value="note">ملاحظة</option><option value="task">مهمة</option><option value="routine">روتين</option></select></label>
+       <label>العنوان<input id="workspace-title" required maxlength="100"></label>
+       <label>التفاصيل<textarea id="workspace-detail" rows="4" maxlength="1600"></textarea></label>
+       <label>التاريخ اختياري<input id="workspace-date" type="date"></label>
+       <button class="red">احفظ العنصر</button>
+       <button type="button" id="workspace-reset">عنصر جديد</button>
+     </form>
+     <p id="workspace-status" role="status">الحفظ محلي في هذا المتصفح.</p>
+     <ul id="workspace-items"></ul>
+     <button type="button" id="workspace-undo">تراجع عن آخر تعديل</button>
+     <button type="button" id="workspace-export">صدّر JSON</button>
+     <button type="button" id="workspace-report">صدّر تقريرًا نصيًا</button>
+     <button type="button" id="workspace-calendar">صدّر المواعيد للتقويم</button>
+   </details>
+   <details><summary>GUARDIAN · قراءة عنوان الرابط</summary>
+     <form id="guardian-form"><label>الرابط<input id="guardian-url" type="url" maxlength="1500" required></label><button class="red">افحص صيغة الرابط</button></form>
+     <output id="guardian-result" aria-live="polite"></output>
+   </details>
+   <details><summary>RESCUE · فرز رسالة عطل</summary>
+     <form id="rescue-form"><label>رسالة العطل أو نتيجة الفحص<textarea id="rescue-message" rows="4" maxlength="1800" required></textarea></label><button class="red">راجع الأدلة</button></form>
+     <output id="rescue-result" aria-live="polite"></output>
+   </details>
+   <details><summary>GAME COACH · قراءة قياس الإطارات</summary>
+     <form id="game-coach-form">
+       <label>FPS المقاس<input id="coach-fps" type="number" min="1" step="any" required></label>
+       <label>معدل الشاشة Hz<input id="coach-hz" type="number" min="1" step="any" required></label>
+       <button class="red">احسب الفجوة</button>
+     </form><output id="coach-result" aria-live="polite"></output>
+   </details>
+   <details><summary>TEACHER · تمارين حسابية</summary>
+     <form id="teacher-form"><label>المستوى<select id="teacher-level"><option value="quick">أساسي</option><option value="standard">قياسي</option></select></label>
+       <button type="button" id="teacher-new">تمرين جديد</button>
+       <output id="teacher-question" aria-live="polite"></output>
+       <label>إجابتك<input id="teacher-answer" type="number" step="1" required></label>
+       <button class="red">تحقّق من الإجابة</button>
+     </form><output id="teacher-feedback" aria-live="polite"></output>
+   </details>
+   <details><summary>DIGITAL TWIN · مقارنة ترقية</summary>
+     <form id="twin-form">
+       <label>نتيجة الاختبار الحالي<input name="before" type="number" step="any" min="1" required></label>
+       <label>نتيجة اختبار القطعة المقترحة بنفس المقياس<input name="after" type="number" step="any" min="0" required></label>
+       <label>مقبس المعالج المقترح<input name="socket" required maxlength="24"></label>
+       <label>مقبس اللوحة الحالية<input name="board" required maxlength="24"></label>
+       <label>الميزانية بالريال<input name="budget" type="number" min="0" step="any" required></label>
+       <label>سعر القطعة بالريال<input name="price" type="number" min="0" step="any" required></label>
+       <button class="red">قارن المدخلات</button>
+     </form><output id="twin-result" aria-live="polite"></output>
+   </details>
+   <details><summary>SMART SHOPPER · Steam السعودية</summary>
+     <form id="shopper-form"><label>اسم اللعبة<input id="shopper-query" required minlength="2" maxlength="120"></label><p>ترسل العبارة لمتجر Steam. يظهر السعر بالريال عندما يورده المتجر.</p><button class="red">استعلم عن السعر</button></form>
+     <ul id="shopper-results"></ul>
+   </details>
+ </dialog>
  <dialog id="workbench" aria-labelledby="code-name"><header><h2 id="code-name">محرر الأكواد والملفات</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>اكتب JSON أو الصق نصًا برمجيًا. تعرض الأداة فحص البنية لـ JSON وإحصاءات النص، دون تشغيل الكود.</p><form id="code-form"><label>النوع<select id="code-type"><option value="json">JSON</option><option value="text">نص أو كود</option></select></label><label>المحتوى<textarea id="code-input" rows="8" maxlength="100000" required spellcheck="false" dir="ltr"></textarea></label><button class="red">افحص المحتوى</button></form><pre id="code-result" aria-live="polite"></pre><button type="button" id="export-code" hidden>نزّل الناتج</button></dialog>
 <dialog id="lina" aria-labelledby="lina-name"><header><h2 id="lina-name" lang="en">LINA <em>OMNI</em></h2><button type="button" data-close aria-label="إغلاق">×</button></header>
+  <section class="lina-stage" aria-label="جلسة لينا الصوتية">
+    <div class="live-orb" aria-hidden="true"><svg viewBox="0 0 184 65"><path d="M0 32H184"/></svg></div>
+    <div class="lina-controls">
+      <button type="button" id="lina-cut">قاطع الرد</button>
+      <button type="button" id="lina-mute" aria-pressed="false">كتم الميكروفون</button>
+      <button type="button" id="lina-float" aria-pressed="false">تصغير</button>
+      <button type="button" id="lina-expand" aria-pressed="false">ملء النافذة</button>
+      <button type="button" id="lina-end">إنهاء الصوت</button>
+    </div>
+  </section>
   <p id="lina-state" role="status">جاهزة للكتابة. الميكروفون مغلق.</p>
-  <div class="actions"><button type="button" id="voice-start"><svg><use href="#i-mic"/></svg>جلسة صوتية</button><button type="button" id="voice-stop" disabled>إيقاف الصوت</button><label>لغة الصوت <select id="voice-language"><option value="ar-SA">العربية</option><option value="en-US">English</option></select></label></div>
+  <div class="actions lina-text-controls"><button type="button" id="voice-start"><svg><use href="#i-mic"/></svg>جلسة صوتية</button><button type="button" id="voice-stop" disabled>إيقاف الصوت</button><label>لغة الصوت <select id="voice-language"><option value="ar-SA">العربية</option><option value="en-US">English</option></select></label></div>
   <div id="chat" role="log" aria-live="polite"></div>
   <form id="chat-form"><label>رسالتك<input id="chat-input" required maxlength="1500" autocomplete="off" placeholder="مثال: افتحي فحص الجهاز ثم ابحثي بالويب عن Wi-Fi"></label><button class="red">أرسل</button></form>
-  <details><summary>الملفات والذاكرة وإعدادات لينا</summary>
+  <details class="lina-preferences"><summary>الملفات والذاكرة وإعدادات لينا</summary>
+    <label>الوضع <select id="lina-mode"><option value="fast">FAST</option><option value="deep">DEEP</option><option value="live">LIVE</option><option value="vision">VISION</option><option value="search">SEARCH</option><option value="creative">CREATIVE</option><option value="code">CODE</option><option value="agent">AGENT</option><option value="memory">MEMORY</option><option value="research">RESEARCH</option><option value="translate">الترجمة إلى اللغة المختارة</option></select></label>
+    <label>لغة الترجمة <select id="lina-translate"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option></select></label>
+    <label>الأسلوب <select id="lina-tone"><option value="friendly">ودّي</option><option value="concise">مختصر</option><option value="detailed">مفصّل</option></select></label>
+    <label>الميكروفون <select id="lina-device"><option value="">افتراضي</option></select></label>
+    <label>صوت لينا المحلي <select id="lina-output"><option value="">تلقائي</option></select></label>
+    <label class="toggle"><input type="checkbox" id="lina-barge"> المقاطعة الصوتية مع سماعات الرأس (عند توفر تفريغ الصوت)</label>
+    <label class="toggle"><input type="checkbox" id="lina-private"> محادثة خاصة لهذه الجلسة</label>
+    <label class="toggle"><input type="checkbox" id="lina-local-model"> استخدم نموذج المتصفح المحلي إن كان مثبتًا</label>
+    <button type="button" id="lina-memory">عرض وتعديل المحادثة المحفوظة</button>
+    <div id="lina-memory-panel" hidden>
+      <label>سجل المحادثة بصيغة JSON<textarea id="lina-memory-value" rows="8" maxlength="14000" spellcheck="false" dir="auto"></textarea></label>
+      <button type="button" id="lina-memory-save">احفظ التعديل</button>
+    </div>
+    <div class="actions"><button type="button" id="lina-camera">التقط من الكاميرا</button><button type="button" id="lina-screen">التقط من الشاشة</button><button type="button" id="lina-clear-attachment">أزل المرفق</button></div>
     <label class="toggle"><input type="checkbox" id="remember"> احفظ آخر المحادثات في هذا المتصفح</label><button type="button" id="forget">امسح المحادثة والذاكرة</button>
     <label class="toggle"><input type="checkbox" id="cloud" disabled> أوافق على إرسال الطلب وسياقه والمرفق المختار إلى مزوّد الذكاء الاصطناعي</label>
     <p id="cloud-note">جارٍ التحقق من اتصال المزوّد…</p>
-    <label>اختر ملفًا <input type="file" id="attachment" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,audio/*,video/*,.txt,.json,.js,.py,.md,.log"></label>
+    <label>اختر ملفًا <input type="file" id="attachment" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,audio/*,video/*,.docx,.xlsx,.txt,.json,.js,.py,.md,.log"></label>
     <output id="attachment-note"></output><div id="attachment-preview"></div>
   </details>
  </dialog>

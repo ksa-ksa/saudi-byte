@@ -166,6 +166,42 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     assert.equal(await page.evaluate(()=>localStorage.getItem('nexus-omni-chat-1')),null);
     await page.locator('#lina [data-close]').click();
 
+    allowVoice=true;
+    await page.locator('[data-live-entry]').click();
+    await page.locator('#lina.lina-live').waitFor();
+    await page.locator('#lina-state').filter({hasText:'أستمع لك'}).waitFor();
+    await page.locator('#lina-mute').click();
+    assert.equal(await page.locator('#lina-mute').getAttribute('aria-pressed'),'true');
+    await page.locator('#lina-float').click();
+    assert.equal(await page.locator('#lina-float').getAttribute('aria-pressed'),'true');
+    await page.locator('#lina-float').click();
+    await page.locator('#lina-end').click();
+    assert(await page.locator('#voice-stop').isDisabled());
+    if(await page.locator('#lina').isVisible())await page.locator('#lina [data-close]').click();
+
+    await page.evaluate(()=>document.querySelector('[data-panel="omni-tools"]').click());
+    await page.locator('#workspace-kind').selectOption('task');
+    await page.locator('#workspace-title').fill('تحقق من التقرير');
+    await page.locator('#workspace-form').getByRole('button',{name:'احفظ العنصر'}).click();
+    await page.locator('#workspace-items').getByText(/تحقق من التقرير/).waitFor();
+    const workspace=page.waitForEvent('download');
+    await page.locator('#workspace-export').click();
+    assert.equal((await workspace).suggestedFilename(),'nexus-workspace.json');
+    await page.locator('#workspace-undo').click();
+    assert.equal(await page.locator('#workspace-items li').count(),0);
+
+    await page.getByText('GUARDIAN · قراءة عنوان الرابط',{exact:true}).click();
+    await page.locator('#guardian-url').fill('https://misleading.example@actual.example/');
+    await page.locator('#guardian-form').getByRole('button').click();
+    assert.match(await page.locator('#guardian-result').textContent(),/actual\.example/);
+    await page.getByText('TEACHER · تمارين حسابية',{exact:true}).click();
+    await page.locator('#teacher-new').click();
+    const factors=(await page.locator('#teacher-question').textContent()).match(/\d+/g).map(Number);
+    await page.locator('#teacher-answer').fill(String(factors[0]*factors[1]));
+    await page.locator('#teacher-form').getByRole('button',{name:'تحقّق من الإجابة'}).click();
+    assert.match(await page.locator('#teacher-feedback').textContent(),/إجابة صحيحة/);
+    await page.locator('#omni-tools [data-close]').click();
+
     const searchError=await page.request.get(base+'/api/nexus?kind=search');
     assert.equal(searchError.status(),400);
     const origin=await page.request.post(base+'/api/sb-ai-beta',{headers:{Origin:'https://unrelated.example'},data:{question:'Hello',lang:'en'}});

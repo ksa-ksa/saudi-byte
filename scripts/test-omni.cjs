@@ -2,6 +2,7 @@
 
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
+const {strToU8,zipSync}=require('fflate');
 const {parseAttachment,capabilities,groqVisionModel}=require('../lib/omni-attachment.cjs');
 
 function fixturePdf() {
@@ -35,6 +36,17 @@ test('Omni validates attachments and extracts bounded text',async()=>{
   const pdf=await parseAttachment({mime:'application/pdf',data:fixturePdf()},signal);
   assert.match(pdf.text,/Nexus archive has 57 records/);
   assert.equal(pdf.truncated,false);
+  const office=(mime,files)=>parseAttachment({mime,data:Buffer.from(zipSync(
+    Object.fromEntries(Object.entries(files).map(([name,value])=>[name,strToU8(value)]))
+  )).toString('base64')},signal);
+  const word='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const sheet='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  assert.equal((await office(word,{'word/document.xml':'<w:p><w:r><w:t>سعودي &amp; بايت</w:t></w:r></w:p>'})).text,'سعودي & بايت');
+  assert.match((await office(sheet,{
+    'xl/sharedStrings.xml':'<sst><si><t>ميزانية</t></si></sst>',
+    'xl/worksheets/sheet1.xml':'<worksheet><row><c r="A1" t="s"><v>0</v></c><c r="B1"><v>450</v></c></row></worksheet>'
+  })).text,/A1: ميزانية \| B1: 450/);
+  await assert.rejects(office(word,{'word/document.xml':' '.repeat(1600001)}),/office_limit/);
 });
 
 test('Omni scopes modality, consent and cloud routing',async()=>{

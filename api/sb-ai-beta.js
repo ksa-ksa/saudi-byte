@@ -66,7 +66,7 @@ module.exports=async function(req,res){
    try{uploaded=await require('../lib/omni-attachment.cjs').parseAttachment(attachment,closed.signal);}
    catch(error){
     if(closed.signal.aborted)return;
-    return fail(res,400,error.message==='pdf_no_text'?'pdf_no_text':'invalid_attachment');
+    return fail(res,400,['pdf_no_text','office_no_text','office_limit'].includes(error.message)?error.message:'invalid_attachment');
    }
    if(uploaded.image)inline={inlineData:{mimeType:uploaded.image.mime,data:uploaded.image.data}};
   }else{
@@ -79,7 +79,16 @@ module.exports=async function(req,res){
  instruction+=arabic?' Reply in clear Arabic. For conversational Saudi prompts use natural Saudi wording without caricature. Resolve words such as وش (what), أبي (I want), and يمدي (is it possible) from context. Use Modern Standard Arabic if requested and retain hardware names and numbers.':' Reply in clear natural English unless translating text at the visitor’s request.';
  if(b.voice===true)instruction+=' Begin with the answer. Use short speakable sentences and plain punctuation. Avoid tables or reading links aloud. Keep essential safety details and requested depth.';
  const model=(process.env.SB_AI_MODEL||'').trim().replace(/^models\//,'');
- const effort=probe?'quick':reviewEffort(b.question,past);
+ const mode=omni&&['fast','deep','live','vision','creative','code','agent','translate'].includes(b.omniProfile?.mode)?b.omniProfile.mode:'';
+ const effort=probe||mode==='fast'||mode==='live'?'quick':['deep','code'].includes(mode)?'deep':reviewEffort(b.question,past);
+ if(omni){
+  const styles={friendly:'Be warm, natural and lightly playful when appropriate.',concise:'Keep the answer short and actionable.',detailed:'Give a structured, detailed explanation with practical examples.'};
+  const languages={ar:'Arabic',en:'English',fr:'French',es:'Spanish'};
+  if(Object.hasOwn(styles,b.omniProfile?.tone))instruction+=' '+styles[b.omniProfile.tone];
+  if(mode==='translate'&&Object.hasOwn(languages,b.omniProfile?.target))instruction+=' Translate the supplied material into '+languages[b.omniProfile.target]+'. Preserve meaning, code identifiers and the format of the original where appropriate.';
+  if(mode==='code')instruction+=' Explain the code and give a runnable example if appropriate. Never claim you compiled or executed it.';
+  if(mode==='agent')instruction+=' For actions outside the site, give a plan. Never claim to have executed actions.';
+ }
  const [media,fresh]=await Promise.all([
   probe||attachment?[]:getLiteMedia(routing.normalized,b.lang).catch(()=>[]),
   !newsTopic&&!probe&&!attachment&&(['search','deals'].includes(routing.kind)||(wantsWeb&&routing.kind==='chat'))

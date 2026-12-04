@@ -17,6 +17,51 @@ async function upstream(url, signal) {
   return response.json();
 }
 
+const researchLimits=new Map();
+function allowResearch(req) {
+  const now=Date.now();
+  for(const [key,value] of researchLimits)if(value.until<=now)researchLimits.delete(key);
+  const key=String(req.headers?.['x-vercel-forwarded-for']||req.headers?.['x-forwarded-for']||'unknown').split(',')[0].slice(0,90);
+  const state=researchLimits.get(key)||{until:now+60000,count:0};
+  if(researchLimits.size>=1200||state.count>=8)return false;
+  state.count++;
+  researchLimits.set(key,state);
+  return true;
+}
+function queryURL(endpoint,params){
+  const url=new URL(endpoint);
+  url.search=new URLSearchParams(params);
+  return url;
+}
+function year(value){return Number.isInteger(value)&&value>=0&&value<10000?String(value):'';}
+async function research(query){
+  const lang=/\p{Script=Arabic}/u.test(query)?'ar':'en';
+  const wiki='https://'+lang+'.wikipedia.org';
+  const jobs=[
+    ['Wikipedia',queryURL(wiki+'/w/api.php',{action:'query',list:'search',srsearch:query,srlimit:'4',format:'json'}),data=>{
+      if(!Array.isArray(data.query?.search))throw Error('format');
+      return data.query.search.map(row=>({title:row.title,url:wiki+'/wiki/'+encodeURIComponent(String(row.title).replaceAll(' ','_'))}));
+    }],
+    ['Crossref',queryURL('https://api.crossref.org/works',{query,rows:'4',select:'title,DOI,published'}),data=>{
+      if(!Array.isArray(data.message?.items))throw Error('format');
+      return data.message.items.map(row=>({title:row.title?.[0],url:typeof row.DOI==='string'?'https://doi.org/'+row.DOI.split('/').map(encodeURIComponent).join('/'):'',date:year(row.published?.['date-parts']?.[0]?.[0])}));
+    }],
+    ['Open Library',queryURL('https://openlibrary.org/search.json',{q:query,limit:'3',fields:'key,title,first_publish_year'}),data=>{
+      if(!Array.isArray(data.docs))throw Error('format');
+      return data.docs.map(row=>({title:row.title,url:/^\/works\/OL\d+W$/.test(row.key)?'https://openlibrary.org'+row.key:'',date:year(row.first_publish_year)}));
+    }]
+  ];
+  const results=await Promise.all(jobs.map(async([name,url,read])=>{
+    try{
+      const items=read(await upstream(url,AbortSignal.timeout(6500))).filter(row=>typeof row.title==='string'&&row.url).map(row=>({...row,title:row.title.slice(0,210),source:name}));
+      return {name,ok:true,items};
+    }catch{return {name,ok:false,items:[]};}
+  }));
+  const unique=new Map();
+  for(const row of results.flatMap(source=>source.items))if(!unique.has(row.url))unique.set(row.url,row);
+  return {sources:results.map(({name,ok})=>({name,ok})),items:[...unique.values()],checkedAt:new Date().toISOString()};
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') {
@@ -26,7 +71,8 @@ module.exports = async (req, res) => {
   const {kind, q} = req.query || {};
   if (kind === 'ping') return res.json({ok: true});
   if (kind === 'capabilities') {
-    return res.json(capabilities(process.env));
+    const image=process.env.SB_IMAGE_ENABLED==='true'&&[process.env.SB_CF_ACCOUNT_ID,process.env.SB_CF_AI_TOKEN,process.env.SB_AI_API_KEY,process.env.SB_AI_MODEL].every(value=>Boolean(value?.trim()));
+    return res.json({...capabilities(process.env),image});
   }
   if (kind === 'radar') {
     const items = await Promise.all(monitored.map(async ({name, origin}) => {
@@ -40,6 +86,12 @@ module.exports = async (req, res) => {
     }));
     if (items.some(item => item.status !== 'unavailable')) res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=180');
     return res.json({items, checkedAt: new Date().toISOString()});
+  }
+  if(kind==='research'){
+    if(typeof q!=='string'||!q.trim()||q.length>120)return res.status(400).json({error:'query'});
+    if(!allowResearch(req)){res.setHeader('Retry-After','60');return res.status(429).json({error:'rate_limit'});}
+    const data=await research(q.trim());
+    return res.status(data.sources.some(source=>source.ok)?200:502).json(data);
   }
   if (kind === 'search') {
     if (typeof q !== 'string' || !q.trim() || q.length > 120) return res.status(400).json({error: 'query'});

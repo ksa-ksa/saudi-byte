@@ -1,0 +1,27 @@
+.lina-stage {display:none; padding:12px 0; justify-items:center; gap:12px; text-align:center}
+#lina.lina-live .lina-stage {display:grid}
+#lina.lina-live {background:radial-gradient(ellipse at 50% 32%,#2a0713,#10090d 54%,#0a0709);border-color:#881829}
+.lina-stage .live-orb {width:clamp(116px,40vw,210px);height:auto;aspect-ratio:1;padding:0;cursor:default;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#1b0711,#080609 75%);border:2px solid #ff8391;box-shadow:0 0 28px #ef133c80,inset 0 0 18px #f5174a96}
+.lina-stage .live-orb svg {width:87%;height:57%;stroke-width:2;color:#ffdfe5;filter:drop-shadow(0 0 9px #ff2448)}
+.lina-stage .live-orb[data-voice="thinking"],.lina-stage .live-orb[data-voice="transcribing"] {border-color:#a54c84;box-shadow:0 0 25px #762e8899,inset 0 0 13px #fa79ba52}
+.lina-stage .live-orb[data-voice="muted"] {border-color:#67606b;box-shadow:none}
+.lina-stage .live-orb[data-signal] svg {animation:none}
+.lina-controls {display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.lina-controls button {min-height:37px;border:1px solid #693442;border-radius:8px}
+.lina-controls [aria-pressed="true"] {background:#8f1227}
+#lina.lina-live[open] {position:fixed;inset:auto 12px 12px auto;z-index:15;margin:0;width:min(100% - 24px,510px);max-height:calc(100dvh - 24px);overflow:auto}
+#lina.lina-live.lina-full[open] {inset:8px;margin:0;width:auto;max-width:none;height:auto;max-height:none}
+#lina.lina-live.lina-mini[open] {width:min(100% - 24px,410px)}
+#lina.lina-live.lina-mini .live-orb {width:66px}
+#lina.lina-live.lina-mini :is(#chat,#chat-form,.lina-preferences, .lina-text-controls) {display:none}
+.lina-preferences label {margin:6px 0}
+.omni-local select,.lina-preferences select,#lina-mode {color:#ffe9ed;background:#1c1016;border:1px solid #7f3749;border-radius:6px;padding:7px;max-width:100%}
+.omni-local textarea,#lina-memory-value {max-width:100%;width:100%}
+.omni-local li {margin-block:7px;overflow-wrap:anywhere}
+.omni-local output,.omni-local pre {white-space:pre-wrap;overflow-wrap:anywhere}
+.task button {margin-inline-start:6px}
+@media(prefers-reduced-motion:reduce){.lina-stage .live-orb svg{animation:none!important}}
+
+.lina-stage .live-orb[data-voice="speaking"] svg {animation:lina-playback-wave .65s ease-in-out alternate infinite}
+@keyframes lina-playback-wave {from{transform:scaleY(.55)}to{transform:scaleY(1.15)}}
+#chat .lina-generated-image {display:block;max-width:100%;height:auto}

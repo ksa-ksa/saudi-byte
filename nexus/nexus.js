@@ -1,5 +1,8 @@
 'use strict';
 
+import {createVoiceTransport} from './omni-voice.js';
+import {attachOmniTools} from './omni-tools.js';
+
 (() => {
   const get = id => document.getElementById(id);
   const node = (name, text, className) => {
@@ -33,7 +36,7 @@
 
   for (const [slug, title] of sections) get('section-links').append(link(title, classic(slug)));
   get('section-links').append(link('تطبيق الموقع للمتصفح', classic('home')), link('إضافة Chrome وEdge', '/nexus/extension/'));
-  for (const [id, label] of [['health','مركز صحة الجهاز'],['blackbox','BLACK BOX BYTE'],['radar','GLOBAL RADAR'],['lina','لينا OMNI'],['workbench','محرر الأكواد والملفات']]) {
+  for (const [id, label] of [['health','مركز صحة الجهاز'],['blackbox','BLACK BOX BYTE'],['radar','GLOBAL RADAR'],['lina','لينا OMNI'],['workbench','محرر الأكواد والملفات'],['omni-tools','أدوات لينا ومساحة العمل']]) {
     const b = node('button', label);
     b.type = 'button';
     b.dataset.panel = id;
@@ -47,12 +50,18 @@
   }
   document.addEventListener('click', event => {
     const item = event.target.closest('button');
+    if (item?.hasAttribute('data-live-entry')) { openLive(); return; }
     if (item?.dataset.panel) {
       const parent = item.closest('dialog');
       show(item.dataset.panel);
       if (parent && parent.id !== 'lina') parent.close();
     }
     if (item?.hasAttribute('data-close')) item.closest('dialog')?.close();
+    const section = event.target.closest('a[href^="/classic.html?sb-section="]');
+    if(voiceOn && section && !event.ctrlKey && !event.metaKey){
+      event.preventDefault();
+      window.open(section.href,'_blank','noopener,noreferrer');
+    }
   });
 
   const tasks = [];
@@ -64,7 +73,7 @@
   }
   function taskUI(task) {
     task.bar.value = task.percent;
-    task.status.textContent = task.percent + '% · ' + states[task.state];
+    task.status.textContent = task.percent + '% · ' + states[task.state] + (task.ended ? ' · '+Math.round((task.ended-task.began)/100)/10+' ث' : '');
     task.stop.disabled = task.state !== 'running';
     taskBadge();
   }
@@ -72,6 +81,7 @@
     const controller = new AbortController();
     const row = node('article', null, 'task');
     const task = {controller, row, state:'running', percent:0, bar:node('progress'), status:node('span'), stop:node('button','أوقف المهمة')};
+    task.began=performance.now();
     const {signal} = controller;
     task.bar.max = 100;
     task.bar.setAttribute('aria-label', title);
@@ -79,6 +89,7 @@
     task.stop.onclick = () => {
       controller.abort();
       task.state = 'stopped';
+      task.ended=performance.now();
       taskUI(task);
       get('task-message').textContent = 'أوقفت مهمة ' + title;
       failed?.(true);
@@ -95,15 +106,18 @@
       task.percent = Math.max(task.percent, Math.min(99, Math.floor(100 * complete / total)));
       taskUI(task);
     };
-    Promise.resolve().then(() => work({signal, progress})).then(() => {
+    task.settled=Promise.resolve().then(() => work({signal, progress})).then(() => {
       if (signal.aborted) return;
       task.state = 'done';
+      task.ended=performance.now();
       task.percent = 100;
       if(!get('tasks').open)unread++;
       get('task-message').textContent = 'اكتملت مهمة ' + title;
     }).catch(error => {
       if (signal.aborted) return;
       task.state = 'failed';
+      task.ended=performance.now();
+      row.append(node('span',String(error?.message||'تعذّر التنفيذ').slice(0,150)));
       if(!get('tasks').open)unread++;
       get('task-message').textContent = 'تعذّرت مهمة ' + title;
       failed?.(false,error);
@@ -123,7 +137,7 @@
   let activeScan;
   function scan() {
     show('health');
-    if (activeScan?.state === 'running') return;
+    if (activeScan?.state === 'running') return activeScan;
     const output = get('health-result');
     output.textContent = 'جارٍ الفحص…';
     get('gauge-value').textContent = '0%';
@@ -162,6 +176,7 @@
       output.textContent = stopped ? 'أوقفت الفحص.' : 'تعذّر الفحص.';
       get('gauge-label').textContent = output.textContent;
     });
+    return activeScan;
   }
   get('scan').onclick = scan;
   get('scan-again').onclick = scan;
@@ -257,7 +272,7 @@
   let radarJob, searchJob;
   const radarStatus = {none:'تعمل بصورة طبيعية',minor:'اضطراب جزئي',major:'اضطراب واسع',critical:'عطل حرج',maintenance:'صيانة',unavailable:'تعذّر الاتصال بالمصدر'};
   function updateRadar() {
-    if (radarJob?.state === 'running') return;
+    if (radarJob?.state === 'running') return radarJob;
     const list = get('radar-results');
     list.replaceChildren(node('li','جارٍ طلب الحالة…'));
     radarJob = start('تحديث الرادار',async ({signal,progress}) => {
@@ -278,21 +293,63 @@
       list.nextElementSibling.id='radar-time';
       list.nextElementSibling.textContent='آخر تحقق: ' + time;
     }, stopped => { if (stopped || list.children.length===1) list.replaceChildren(node('li',stopped?'أوقف تحديث الحالة.':'تعذّر تحميل الحالة.')); });
+    return radarJob;
   }
   get('refresh-radar').onclick = updateRadar;
+  let radarWatch, radarSnapshot='';
+  get('radar-watch').onchange=()=>{
+    clearInterval(radarWatch);
+    if(!get('radar-watch').checked)return;
+    radarWatch=setInterval(async()=>{
+      if(document.hidden||!get('radar').open)return;
+      const job=updateRadar();
+      if(!job)return;
+      await job.settled;
+      if(job.state!=='done')return;
+      const current=get('radar-results').textContent;
+      if(radarSnapshot&&radarSnapshot!==current){
+        unread++;
+        get('task-message').textContent='ترصد GLOBAL RADAR تغيّرًا في حالة إحدى الخدمات.';
+        taskBadge();
+      }
+      radarSnapshot=current;
+    },60000);
+  };
+  get('radar').addEventListener('close',()=>{
+    clearInterval(radarWatch);
+    get('radar-watch').checked=false;
+    radarSnapshot='';
+  });
+  attachOmniTools({get,node,download,request,start,external});
   get('search-form').onsubmit = event => {
     event.preventDefault();
     if (searchJob?.state === 'running') return;
     const q = get('search-query').value.trim();
     const list = get('search-results');
+    const exportSearch=get('omni-export-search');
     if (!q) return;
+    const research=get('omni-research').checked;
+    exportSearch.hidden=true;
     list.replaceChildren(node('li','جارٍ البحث…'));
-    searchJob = start('البحث في ويكيبيديا',async ({signal,progress}) => {
-      const data = await request('/api/nexus?kind=search&q='+encodeURIComponent(q),signal);
-      const items = data.items.map(external).filter(Boolean);
+    searchJob = start(research?'بحث في المصادر العامة':'البحث في ويكيبيديا',async ({signal,progress}) => {
+      const data = await request('/api/nexus?kind='+(research?'research':'search')+'&q='+encodeURIComponent(q),signal);
+      const items = data.items.map(row=>({row,a:external(row)})).filter(entry=>entry.a);
+      const sources=data.sources?.map(entry=>entry.name+' · '+(entry.ok?'أجاب':'تعذّر الوصول'))||['Wikipedia'];
       progress(1,2);
-      list.replaceChildren(...(items.length ? items.map(a => {const li=node('li');li.append(a);return li;}) : [node('li','لا توجد نتائج في المصدر لهذا الطلب.')]));
-    }, stopped => list.replaceChildren(node('li',stopped?'أوقف البحث.':'تعذّر البحث في المصدر.')));
+      const rows=items.map(({a,row})=>{
+        const li=node('li');li.append(a);
+        if(row.source)li.append(' · '+row.source+(row.date?' · '+row.date:''));
+        return li;
+      });
+      if(research)rows.push(node('li',sources.join(' | ')));
+      if(!items.length)rows.unshift(node('li','لا توجد نتائج من المصادر المتاحة لهذا الطلب.'));
+      list.replaceChildren(...rows);
+      exportSearch.hidden=!items.length;
+      exportSearch.onclick=()=>download(
+        ['بحث: '+q,'وقت الجلب: '+(data.checkedAt||new Date().toISOString()),'هذه النتائج عناوين وبيانات مصادر. افتح الروابط لمراجعة المحتوى الكامل.',...sources,...items.map(({row,a},i)=>(i+1)+'. '+a.textContent+' '+(row.date||'')+'\n'+a.href)].join('\n'),
+        'nexus-research.txt'
+      );
+    }, stopped => list.replaceChildren(node('li',stopped?'أوقف البحث.':'تعذّر البحث في المصادر.')));
   };
 
   const endpoints = {
@@ -387,23 +444,40 @@
     }
   } catch {}
   function remember() {
+    if(get('lina-private').checked)return;
     try {
-      if (get('remember').checked) localStorage.setItem(memoryKey,JSON.stringify(turns));
+      if(get('remember').checked)localStorage.setItem(memoryKey,JSON.stringify(turns));
       else localStorage.removeItem(memoryKey);
-    } catch {}
+    }catch{}
   }
   function renderTurn(role,text) {
     chat.append(node('p',text,role));
     chat.scrollTop=chat.scrollHeight;
   }
   for (const turn of turns) renderTurn(turn.role,turn.text);
-  get('remember').onchange=remember;
+  const preferencesKey='nexus-omni-preferences-v1';
+  const preferenceIds=['lina-tone','voice-language','lina-translate'];
+  function savePreferences(){
+    if(get('lina-private').checked)return;
+    try{
+      if(get('remember').checked)localStorage.setItem(preferencesKey,JSON.stringify(Object.fromEntries(preferenceIds.map(id=>[id,get(id).value]))));
+      else localStorage.removeItem(preferencesKey);
+    }catch{}
+  }
+  if(get('remember').checked){
+    try{
+      const preferences=JSON.parse(localStorage.getItem(preferencesKey)||'{}');
+      for(const id of preferenceIds)if([...get(id).options].some(option=>option.value===preferences[id]))get(id).value=preferences[id];
+    }catch{}
+  }
+  for(const id of preferenceIds)get(id).addEventListener('change',savePreferences);
+  get('remember').onchange=()=>{remember();savePreferences();};
   function addTurn(role,text) {
     renderTurn(role,text);
     turns=[...turns,{role,text:text.slice(0,1500)}].slice(-8);
     remember();
   }
-  get('forget').onclick=()=>{if(omniTask?.state==='running')omniTask.stop.click();turns=[];chat.replaceChildren();get('remember').checked=false;get('attachment').value='';get('attachment-note').value='';releasePreview();remember();};
+  get('forget').onclick=()=>{if(omniTask?.state==='running')omniTask.stop.click();turns=[];previousTurns=undefined;chat.replaceChildren();get('remember').checked=false;get('attachment').value='';get('attachment-note').value='';releasePreview();releaseImages();try{localStorage.removeItem(memoryKey);}catch{}};
   fetch('/api/nexus?kind=capabilities',{signal:AbortSignal.timeout(5500)}).then(r=>r.ok?r.json():null).then(value=>{
     capabilities=value;
     get('cloud').disabled=!value?.assistant;
@@ -418,6 +492,195 @@
     mediaFileUrl='';
   }
   window.addEventListener('pagehide',releasePreview);
+  let snapshotCapture, captureEpoch=0;
+  function clearCapture() {
+    captureEpoch++;
+    snapshotCapture?.getTracks().forEach(track=>track.stop());
+    snapshotCapture=undefined;
+  }
+  async function captureSnapshot(kind){
+    const method=kind==='screen'?'getDisplayMedia':'getUserMedia';
+    if(!navigator.mediaDevices?.[method]||!globalThis.DataTransfer){
+      get('attachment-note').value='هذا المتصفح لا يسمح بهذا الالتقاط. يمكنك اختيار صورة يدويًا.';
+      return;
+    }
+    const context=kind==='screen'?'الشاشة':'الكاميرا';
+    if(!confirm('التقاط صورة واحدة من '+context+'؟ تبقى محليًا إلى أن توافق على إرسالها.'))return;
+    clearCapture();
+    const session=captureEpoch;
+    const video=node('video');video.muted=true;video.playsInline=true;
+    try{
+      const stream=await navigator.mediaDevices[method]({video:true,audio:false});
+      if(session!==captureEpoch){stream.getTracks().forEach(track=>track.stop());return;}
+      snapshotCapture=stream;
+      const ready=waitMedia(video,'loadeddata',AbortSignal.timeout(8000));
+      video.srcObject=stream;
+      await ready;
+      if(session!==captureEpoch)return;
+      const canvas=node('canvas');
+      const scale=Math.min(1,1280/video.videoWidth);
+      canvas.width=Math.round(video.videoWidth*scale);
+      canvas.height=Math.round(video.videoHeight*scale);
+      canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+      const image=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.83));
+      if(session!==captureEpoch||!image)return;
+      const transfer=new DataTransfer();
+      transfer.items.add(new File([image],'nexus-snapshot.jpg',{type:'image/jpeg'}));
+      attachment.files=transfer.files;
+      attachment.dispatchEvent(new Event('change'));
+    }catch{
+      if(session===captureEpoch)get('attachment-note').value='لم تُلتقط الصورة. راجع الإذن أو اختر صورة يدويًا.';
+    }finally{
+      video.srcObject=null;
+      if(session===captureEpoch)clearCapture();
+    }
+  }
+  get('lina-camera').onclick=()=>{void captureSnapshot('camera');};
+  get('lina-screen').onclick=()=>{void captureSnapshot('screen');};
+  get('lina-clear-attachment').onclick=()=>{clearCapture();attachment.value='';attachment.dispatchEvent(new Event('change'));};
+  function attachLocalReport(text, dialog, name){
+    if(!text||!globalThis.DataTransfer)return;
+    const transfer=new DataTransfer();
+    transfer.items.add(new File([text.slice(0,20000)],name,{type:'text/plain'}));
+    attachment.files=transfer.files;
+    attachment.dispatchEvent(new Event('change'));
+    get(dialog).close();
+    show('lina');
+    get('lina-mode').value='vision';
+    get('chat-input').value='حللي التقرير واذكري القياسات الفعلية والخطوات الآمنة التالية.';
+  }
+  get('health-to-lina').onclick=()=>{if(activeScan?.state==='done')attachLocalReport(
+    get('health-result').textContent+'\n'+['cores','memory','gpu','storage'].map(id=>get(id).previousElementSibling.textContent+': '+get(id).textContent).join('\n'),
+    'health','browser-health.txt');};
+  get('blackbox-to-lina').onclick=()=>{if(!get('export-log').hidden)attachLocalReport(get('log-result').textContent,'blackbox','blackbox-report.txt');};
+
+
+  get('lina-memory').onclick=()=>{
+    const panel=get('lina-memory-panel');
+    if(get('lina-private').checked){panel.hidden=true;return;}
+    panel.hidden=!panel.hidden;
+    if(!panel.hidden)get('lina-memory-value').value=JSON.stringify(turns,null,2);
+  };
+  get('lina-memory-save').onclick=()=>{
+    try{
+      if(get('lina-private').checked)return;
+      const parsed=JSON.parse(get('lina-memory-value').value);
+      if(!Array.isArray(parsed)||parsed.length>8||!parsed.every(turn=>['user','assistant'].includes(turn?.role)&&typeof turn.text==='string'&&turn.text.length<=1500))throw Error();
+      turns=parsed.map(({role,text})=>({role,text}));
+      chat.replaceChildren();
+      releaseImages();
+      for(const turn of turns)renderTurn(turn.role,turn.text);
+      remember();
+      get('lina-memory-panel').hidden=true;
+    }catch{get('lina-state').textContent='سجل غير صالح. استخدم حتى 8 رسائل ولكل رسالة role وtext.';}
+  };
+  let previousTurns;
+  get('lina-private').onchange=()=>{
+    if(omniTask?.state==='running')omniTask.stop.click();
+    if(get('lina-private').checked){
+      previousTurns=turns.slice();
+      turns=[];
+      get('cloud').checked=false;
+      get('lina-memory-panel').hidden=true;
+      get('lina-clear-attachment').click();
+      if(voiceOn)stopVoice('المحادثة الخاصة جاهزة. أعد تشغيل الصوت إذا رغبت.');
+    }else{
+      turns=previousTurns||[];
+      previousTurns=undefined;
+    }
+    chat.replaceChildren();
+    releaseImages();
+    for(const turn of turns)renderTurn(turn.role,turn.text);
+  };
+  function addExport(text){
+    const button=node('button','نزّل الرد','lina-action');
+    button.type='button';
+    button.onclick=()=>download(text,'lina-response.txt');
+    chat.append(button);
+  }
+
+  function codeExport(text){
+    const blocks=[...text.matchAll(/\x60\x60\x60([a-z0-9+#-]*)[^\n]*\n([\s\S]*?)\x60\x60\x60/gi)].slice(0,12);
+    if(!blocks.length)return;
+    const button=node('button','نزّل ملفات الكود ZIP','lina-action');
+    button.type='button';
+    button.onclick=async()=>{
+      try{
+        const {zipSync,strToU8}=await import('fflate');
+        const extensions={js:'js',javascript:'js',ts:'ts',typescript:'ts',python:'py',py:'py',html:'html',css:'css',json:'json',sql:'sql',bash:'sh',sh:'sh'};
+        const entries=Object.fromEntries(blocks.map(([,language,code],index)=>{
+          const ext=Object.hasOwn(extensions,language.toLowerCase())?extensions[language.toLowerCase()]:'txt';
+          return ['part-'+(index+1)+'.'+ext,strToU8(code.slice(0,6000))];
+        }));
+        entries['README.txt']=strToU8('Extracted code snippets from Lina Omni. Review before executing.\n');
+        download(zipSync(entries),'nexus-code.zip','application/zip');
+      }catch{get('lina-state').textContent='لم يُجهّز الأرشيف. يمكنك تنزيل الرد النصي.';}
+    };
+    chat.append(button);
+  }
+  const imageURLs=new Set();
+  function releaseImages(){
+    for(const url of imageURLs)URL.revokeObjectURL(url);
+    imageURLs.clear();
+  }
+  window.addEventListener('pagehide',releaseImages);
+  function requestCreativeImage(question){
+    if(!capabilities?.image||!get('cloud').checked){
+      reply('توليد الصور يحتاج مزوّدًا مفعّلًا وموافقتك على الإرسال. لا يوجد توليد متاح هنا حاليًا.');
+      return;
+    }
+    if(!confirm('إرسال وصف الصورة إلى مزوّد التوليد؟ لا ترسل وصفًا يتضمن معلومات خاصة.'))return;
+    voiceWaiting=voiceOn;
+    if(voiceOn)setVoiceState('thinking');
+    omniTask=start('توليد صورة لينا',async({signal,progress})=>{
+      progress(1,2);
+      const response=await fetch('/api/sb-ai-image',{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(28000)]),headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:question,lang:'en',imageMode:true,consent:true})});
+      if(!response.ok||response.headers.get('content-type')?.split(';')[0]!=='image/jpeg')throw Error('image_provider');
+      const picture=await response.blob();
+      if(picture.size>3500000||picture.size<4)throw Error('image_size');
+      const url=URL.createObjectURL(picture);
+      imageURLs.add(url);
+      if(imageURLs.size>6){const first=imageURLs.values().next().value;URL.revokeObjectURL(first);imageURLs.delete(first);}
+      reply('اكتمل توليد الصورة. يمكنك تنزيلها.');
+      const img=node('img',null,'lina-generated-image');
+      img.src=url;img.alt='صورة مولدة من وصفك';
+      const save=node('button','نزّل الصورة');save.type='button';
+      save.onclick=()=>download(picture,'lina-generated.jpg','image/jpeg');
+      chat.append(img,save);
+    },stopped=>{
+      if(stopped){voiceWaiting=false;queueListening();return;}
+      reply('تعذّر توليد الصورة من المزوّد. يمكنك إعادة المحاولة لاحقًا.');
+    });
+  }
+
+  async function runLocalModel(question, history) {
+    const engine=globalThis.LanguageModel;
+    if(!engine?.create){
+      reply('المتصفح هنا لا يوفر نموذجًا محليًا للمحادثة العامة.');
+      return;
+    }
+    voiceWaiting=voiceOn;
+    if(voiceOn)setVoiceState('thinking');
+    omniTask=start('معالجة لينا المحلية',async({signal,progress})=>{
+      const availability=await engine.availability();
+      if(availability!=='available')throw Error('local_model_unavailable');
+      signal.throwIfAborted();
+      const session=await engine.create({signal,initialPrompts:[{role:'system',content:'You are Lina Omni. Answer directly in the language asked. Never claim that you accessed external data or executed actions.'}]});
+      try{
+        progress(1,2);
+        const context=history.slice(-5).map(turn=>turn.role+': '+turn.text.slice(0,500)).join('\n');
+        const answer=await session.prompt(context+'\nUser: '+question,{signal});
+        signal.throwIfAborted();
+        if(typeof answer!=='string'||!answer.trim())throw Error('empty response');
+        reply(answer);
+        addExport(answer);
+      }finally{session.destroy();}
+    },stopped=>{
+      if(stopped){voiceWaiting=false;queueListening();return;}
+      reply('لا يوجد نموذج متصفح مثبت وجاهز، أو تعذّر استدعاؤه. تظل أدوات الموقع متاحة.');
+    });
+  }
+
   attachment.onchange = async () => {
     const file = attachment.files[0], note = get('attachment-note');
     note.value = '';
@@ -498,6 +761,8 @@
     }
   }
   function selectedMime(file){
+    if(/\.docx$/i.test(file.name))return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if(/\.xlsx$/i.test(file.name))return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     return /\.(txt|json|js|py|md|log)$/i.test(file.name)?'text/plain':file.type.split(';')[0];
   }
   async function encodeAttachment(file,signal,language) {
@@ -508,15 +773,16 @@
       if(typeof result.text!=='string'||!result.text.trim())throw Error('no_transcription');
       return {mime:'text/plain',data:await base64(new Blob(['Audio transcription (possibly imperfect):\n'+result.text]))};
     }
-    if (!['text/plain','image/png','image/jpeg','image/webp','application/pdf'].includes(mime)) throw Error('attachment');
+    if (!['text/plain','image/png','image/jpeg','image/webp','application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].includes(mime)) throw Error('attachment');
     return {mime,data:await base64(file)};
   }
 
   function route(question) {
     const search = question.match(/^(?:ابحث(?:ي)?(?:\s+(?:بالويب|في الإنترنت))?\s+(?:عن\s+)?|search(?:\s+for)?\s+)(.+)$/iu);
     if(search) return {label:'راجع البحث وأرسله',run:()=>{get('search-query').value=search[1].slice(0,120);show('search');}};
-    if(/فحص (?:الجهاز|الاتصال)|صحة الجهاز|diagnostic/i.test(question))return {label:'افتح فحص الجهاز',run:()=>show('health')};
-    if(/(?:الرادار|رادار|radar|حالة الخدمات)/i.test(question))return {label:'افتح GLOBAL RADAR',run:()=>show('radar')};
+    if(/فحص (?:الجهاز|الاتصال)|صحة الجهاز|diagnostic/i.test(question))return {label:'افتح فحص الجهاز',run:()=>show('health'),execute:scan};
+    if(/(?:الرادار|رادار|radar|حالة الخدمات)/i.test(question))return {label:'افتح GLOBAL RADAR',run:()=>show('radar'),execute:updateRadar};
+    if(/workspace|رابط مشبوه|مساحة العمل|الروتين|قارن ترقية|أسعار ستيم|توافق القطع|تمارين حساب|رسالة العطل|معدل الإطارات/i.test(question))return {label:'افتح أدوات لينا',run:()=>show('omni-tools')};
     if(/(?:صندوق أسود|سجل الأعطال|black box|blackbox)/i.test(question))return {label:'افتح BLACK BOX BYTE',run:()=>show('blackbox')};
     if(/محرر الأكواد|(?:حلل|نسّق|نسق|افحص)\s+json|code editor/i.test(question))return {label:'افتح محرر الأكواد',run:()=>show('workbench')};
     if(/(?:المهام|الإشعارات|notifications)/i.test(question))return {label:'افتح قائمة المهام',run:()=>show('tasks')};
@@ -538,6 +804,7 @@
   async function send(raw) {
     const question=raw.trim().slice(0,1500);
     if (!question || omniTask?.state==='running') return;
+    const mode=get('lina-mode').value;
     const past=turns.slice();
     addTurn('user',question);
     const normalized=question.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
@@ -552,10 +819,46 @@
     if(actions.length) {
       reply('جهزت خطوات طلبك. اختر الإجراء لمراجعة المدخلات قبل التنفيذ.');
       actions.forEach(appendAction);
+      if(mode==='agent'&&actions.some(action=>action.execute)){
+        const approved=node('button','نفّذ خطوات الفحص المتاحة','lina-action');
+        approved.type='button';
+        approved.onclick=()=>{
+          if(!confirm('تنفيذ فحص الاتصال أو طلب حالة الخدمات؟'))return;
+          approved.disabled=true;
+          const plan=actions.filter(action=>action.execute);
+          start('خطوات لينا المعتمدة',async({signal,progress})=>{
+            for(const [index,action] of plan.entries()){
+              signal.throwIfAborted();
+              const child=action.execute();
+              if(!child)throw Error('لم تبدأ خطوة الفحص');
+              const stop=()=>{if(child.state==='running')child.stop.click();};
+              signal.addEventListener('abort',stop,{once:true});
+              try{await child.settled;}finally{signal.removeEventListener('abort',stop);}
+              signal.throwIfAborted();
+              if(child.state!=='done')throw Error('لم تكتمل خطوة الفحص');
+              progress(index+1,plan.length);
+            }
+          });
+        };
+        chat.append(approved);
+      }
       if (actions.length===1 && actions[0].run && /^افت(?:ح|حي)\s/u.test(question)) actions[0].run();
       return;
     }
+    if(mode==='memory'){get('lina-memory').click();return;}
+    if(mode==='creative'&&/^(?:ارسم|ولّد|ولد|أنشئ صورة|اصنع صورة|generate an image|draw|illustrate)/iu.test(question)){requestCreativeImage(question);return;}
+    if((mode==='search'||mode==='research')&&!attachment.files[0]){
+      get('search-query').value=question.slice(0,120);
+      get('omni-research').checked=mode==='research';
+      show('search');
+      reply('استعلمت عن موضوع البحث. اضغط زر البحث لإرسال العبارة إلى المصادر المعروضة.');
+      return;
+    }
     if(!get('cloud').checked || !capabilities?.assistant){
+      if(get('lina-local-model').checked && !attachment.files[0]){
+        await runLocalModel(question,past);
+        return;
+      }
       const metadata = attachment.files[0] && get('attachment-note').value;
       reply(metadata ? metadata + '\nالتحليل الدلالي يحتاج اتصالًا بمزوّد الذكاء الاصطناعي.' : 'أقدر أحسب، أفتح أقسام الموقع، وأجهز البحث أو التشخيص. جرّب «افتحي فحص الجهاز» أو «ابحثي عن Wi-Fi». المحادثة العامة تحتاج مزوّدًا مهيّأً.');
       return;
@@ -571,9 +874,10 @@
       :audio?'إرسال ملف الصوت للتفريغ ثم إرسال التفريغ إلى مزوّد المحادثة؟':'إرسال الملف المختار إلى مزوّد التحليل؟';
     if(file && !confirm(attachmentConsent)){queueListening();return;}
     voiceWaiting=voiceOn;
+    if(voiceOn)setVoiceState('thinking');
     omniTask=start('طلب لينا OMNI',async ({signal,progress})=>{
       const language=/\p{Script=Arabic}/u.test(question)?'ar':'en';
-      const payload={question,lang:language,history:past,voice:voiceOn,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:'omni',consent:true};
+      const payload={question,lang:language,history:past,voice:voiceOn,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:'omni',consent:true,omniProfile:{mode,tone:get('lina-tone').value,target:get('lina-translate').value}};
       if(file){
         payload.attachment=await encodeAttachment(file,signal,language);
         if(video)payload.question=('The image contains three sampled frames from one video, ordered top to bottom. Describe only visible evidence. No audio was sent. User question: '+question).slice(0,1500);
@@ -583,13 +887,14 @@
       progress(2,3);
       if(typeof data.answer!=='string'||!data.answer.trim())throw Error('empty response');
       reply(data.answer);
+      if(mode==='code'){addExport(data.answer);codeExport(data.answer);}
       for(const item of [...(data.sources||[]),...(data.media||[])].slice(0,8)) {
         const source=external(item);
         if(source)chat.append(source);
       }
     }, (stopped,error)=>{
       if(stopped){voiceWaiting=false;queueListening();return;}
-      const message={pdf_no_text:'لم أجد نصًا قابلاً للاستخراج. ملفات PDF المصوّرة تحتاج OCR.',media_decode:'تعذّر قراءة الفيديو أو ترميزه في هذا المتصفح.',invalid_audio:'صيغة الصوت أو حجمه غير مدعومين.',no_transcription:'لم يُعثر على كلام واضح في الملف.',provider_quota:'وصل المزوّد إلى حد الاستخدام مؤقتًا. جرّب بعد قليل.',blocked:'تعذّر إكمال هذا الطلب.'};
+      const message={office_no_text:'لم أجد نصًا قابلاً للقراءة في ملف Office.',office_limit:'يتجاوز محتوى ملف Office حد الاستخراج الآمن.',pdf_no_text:'لم أجد نصًا قابلاً للاستخراج. ملفات PDF المصوّرة تحتاج OCR.',media_decode:'تعذّر قراءة الفيديو أو ترميزه في هذا المتصفح.',invalid_audio:'صيغة الصوت أو حجمه غير مدعومين.',no_transcription:'لم يُعثر على كلام واضح في الملف.',provider_quota:'وصل المزوّد إلى حد الاستخدام مؤقتًا. جرّب بعد قليل.',blocked:'تعذّر إكمال هذا الطلب.'};
       if(!get('chat-input').value)get('chat-input').value=question;
       reply(message[error?.message]||'تعذّر رد المزوّد. بقي الطلب في حقل الكتابة لإعادة المحاولة.');
     });
@@ -603,9 +908,75 @@
   };
 
   const orb=document.querySelector('.orb');
+  const liveOrb=document.querySelector('.live-orb');
+  const waveform=liveOrb.querySelector('path');
+  let cloudVoice=false, muted=false, speaking=false, voiceEpoch=0;
+  const stateLabels={
+    waiting:'بانتظار إذن الميكروفون…',idle:'جاهزة للكتابة.',
+    listening:'أستمع لك…',thinking:'لينا تفكر…',
+    transcribing:'جارٍ تفريغ كلامك…',speaking:'لينا تتحدث…',
+    muted:'الميكروفون مكتوم.'
+  };
+  function setVoiceState(state){
+    liveOrb.dataset.voice=state;
+    if(state==='speaking'){
+      waveform.setAttribute('d','M0 32H35l6-7 6 16 6-23 6 30 6-19 6 8 6-23 6 35 7-28 7 20 6-14 6 5h57');
+      delete liveOrb.dataset.signal;
+    }else if(state==='muted'||state==='thinking'||state==='transcribing') {
+      waveform.setAttribute('d','M0 32H184');
+      delete liveOrb.dataset.signal;
+    }
+    get('lina-state').textContent=stateLabels[state];
+  }
+  function paintVoice(samples,rms) {
+    if(!samples){waveform.setAttribute('d','M0 32H184');delete liveOrb.dataset.signal;return;}
+    liveOrb.setAttribute('data-signal','');
+    let line='M0 32';
+    for(let index=1;index<60;index++){
+      const x=index*184/60;
+      const value=(samples[Math.floor(index*samples.length/60)]-128)/128;
+      const envelope=Math.sin(Math.PI*index/60);
+      const y=32+Math.max(-28,Math.min(28,value*95*envelope));
+      line+='L'+x.toFixed(1)+' '+y.toFixed(1);
+    }
+    waveform.setAttribute('d',line+'L184 32');
+    liveOrb.setAttribute('aria-hidden','true');
+  }
+  async function voiceTranscribe(file,signal){
+    const mime=file.type;
+    const result=await request('/api/sb-ai-transcribe',signal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:await base64(file),mime,consent:true,language:get('voice-language').value.startsWith('ar')?'ar':'en'})});
+    return typeof result.text==='string'?result.text.trim():'';
+  }
+  const transport=createVoiceTransport({
+    transcribe:voiceTranscribe,onText:text=>void send(text),onLevel:paintVoice,onState:setVoiceState,
+    onError:error=>{
+      get('lina-state').textContent='تعذّر التقاط الصوت أو تفريغه. يمكنك المتابعة كتابة.';
+      if(!['rate_limit','transcription_unavailable'].includes(error.message))stopVoice(get('lina-state').textContent);
+    },
+    canRecord:()=>!voiceOn||muted?'':voiceWaiting||speaking?(speaking&&get('lina-barge').checked?'interrupt':''):'listen',
+    onInterrupt:interruptVoice
+  });
+  async function listMicrophones(){
+    const target=get('lina-device'),previous=target.value;
+    const devices=await navigator.mediaDevices?.enumerateDevices().catch(()=>[])||[];
+    target.replaceChildren(new Option('افتراضي',''));
+    for(const device of devices.filter(item=>item.kind==='audioinput'&&item.deviceId&&item.deviceId!=='default')){
+      target.add(new Option(device.label||'ميكروفون '+target.options.length,device.deviceId));
+    }
+    if([...target.options].some(option=>option.value===previous))target.value=previous;
+  }
+  function listVoices(){
+    const target=get('lina-output'),previous=target.value;
+    target.replaceChildren(new Option('تلقائي',''));
+    for(const voice of window.speechSynthesis?.getVoices().filter(v=>v.localService)||[])target.add(new Option(voice.name+' · '+voice.lang,voice.voiceURI));
+    if([...target.options].some(option=>option.value===previous))target.value=previous;
+  }
+  window.speechSynthesis?.addEventListener('voiceschanged',listVoices);
+  listVoices();
   let playback=0, playbackWatchdog=0;
   function cancelPlayback() {
     playback++;
+    speaking=false;
     clearTimeout(playbackWatchdog);
     window.speechSynthesis?.cancel();
   }
@@ -614,7 +985,11 @@
     voiceWaiting=false;
     if(!voiceOn || !get('lina').open)return;
     cancelPlayback();
-    const voice=window.speechSynthesis?.getVoices().find(item=>item.localService&&item.lang.toLowerCase().startsWith(/\p{Script=Arabic}/u.test(text)?'ar':'en'));
+    const voices=window.speechSynthesis?.getVoices().filter(item=>item.localService)||[];
+    const language=/\p{Script=Arabic}/u.test(text)?'ar':'en';
+    const voice=voices.find(item=>item.voiceURI===get('lina-output').value&&item.lang.toLowerCase().startsWith(language))||
+      voices.find(item=>item.lang.toLowerCase().startsWith(language)&&/female|zira|samantha|layla|salma|hala/i.test(item.name))||
+      voices.find(item=>item.lang.toLowerCase().startsWith(language));
     if(!voice) {
       get('lina-state').textContent='الرد نصي. لا يتوفر صوت محلي لهذه اللغة.';
       queueListening(670);
@@ -626,7 +1001,7 @@
     function next() {
       if(!voiceOn||sequence!==playback)return;
       const chunk=chunks.shift();
-      if(!chunk){voiceWaiting=false;queueListening(260);return;}
+      if(!chunk){speaking=false;voiceWaiting=false;queueListening(260);return;}
       const utterance=new SpeechSynthesisUtterance(chunk.trim());
       utterance.voice=voice;
       utterance.lang=voice.lang;
@@ -641,15 +1016,18 @@
       window.speechSynthesis.speak(utterance);
     }
     orb.dataset.voice='speaking';
-    get('lina-state').textContent='لينا تتحدث. اضغط «قاطع وتحدث» للاستماع إليك.';
+    speaking=true;
+    setVoiceState('speaking');
     next();
   }
   function queueListening(delay=260) {
     clearTimeout(voiceTimer);
-    if(voiceOn && !voiceWaiting)voiceTimer=setTimeout(listen,delay);
+    if(!voiceOn || voiceWaiting || muted)return;
+    if(cloudVoice)setVoiceState('listening');
+    else voiceTimer=setTimeout(listen,delay);
   }
   function listen() {
-    if (!voiceOn || voiceWaiting || recognition || !get('lina').open) return;
+    if (!voiceOn || voiceWaiting || recognition || muted || cloudVoice || !get('lina').open) return;
     const current=new recognizer();
     recognition=current;
     current.lang=/^en/i.test(navigator.language)?'en-US':'ar-SA';
@@ -657,7 +1035,7 @@
     current.interimResults=false;
     current.continuous=false;
     let spoken=false;
-    current.onstart=()=>{orb.dataset.voice='listening';get('lina-state').textContent='أستمع لك…';};
+    current.onstart=()=>{orb.dataset.voice='listening';setVoiceState('listening');};
     current.onresult=event=>{
       const text=event.results[event.resultIndex]?.[0]?.transcript;
       if(!text || !voiceOn || recognition!==current || spoken)return;
@@ -676,7 +1054,11 @@
     try{current.start();}catch{stopVoice('تعذّر بدء التعرف الصوتي.');}
   }
   function stopVoice(message='الصوت متوقف. الميكروفون مغلق.') {
-    voiceOn=false; voiceWaiting=false; clearTimeout(voiceTimer);
+    voiceEpoch++;
+    voiceOn=false; voiceWaiting=false; muted=false;cloudVoice=false; clearTimeout(voiceTimer);
+    transport.stop();
+    get('lina-mute').setAttribute('aria-pressed','false');
+    get('lina-mute').textContent='كتم الميكروفون';
     delete orb.dataset.voice;
     const current=recognition;
     recognition=null;
@@ -686,21 +1068,71 @@
     get('voice-stop').disabled=true;
     get('lina-state').textContent=message;
   }
-  get('voice-start').onclick=()=>{
-    if(!recognizer){stopVoice('هذا المتصفح لا يدعم التعرف الصوتي. يمكنك الكتابة.');return;}
-    if(voiceOn){
-      if(omniTask?.state==='running')omniTask.stop.click();
-      cancelPlayback();
-      voiceWaiting=false;
-      queueListening(100);return;
-    }
-    if(!confirm('قد يعالج المتصفح صوتك عبر خدمة التعرف التابعة له. هل تسمح بجلسة صوتية إلى أن توقفها أو تغلق لينا؟'))return;
-    voiceOn=true;
+  function interruptVoice(){
+    if(omniTask?.state==='running')omniTask.stop.click();
+    cancelPlayback();
+    voiceWaiting=false;
+    queueListening(100);
+  }
+  async function activateVoice(){
+    if(voiceOn){interruptVoice();return;}
+    const useCloud=Boolean(capabilities?.transcription&&get('cloud').checked&&navigator.mediaDevices?.getUserMedia&&globalThis.MediaRecorder);
+    if(!useCloud&&!recognizer){stopVoice('هذا المتصفح لا يدعم التعرف الصوتي هنا. يمكنك الكتابة.');return;}
+    if(!confirm(useCloud?'هل تسمح بالميكروفون وإرسال المقاطع المنطوقة إلى مزوّد تفريغ الصوت؟':'قد يعالج المتصفح صوتك عبر خدمة التعرف التابعة له. هل تسمح بالجلسة؟'))return;
+    const current=++voiceEpoch;
+    voiceOn=true;cloudVoice=useCloud;
     get('voice-start').textContent='قاطع وتحدث';
     get('voice-stop').disabled=false;
-    listen();
+    if(useCloud){
+      setVoiceState('waiting');
+      try{
+        if(await transport.start(get('lina-device').value))await listMicrophones();
+      }catch(error){
+        if(current===voiceEpoch)stopVoice(error.name==='NotAllowedError'?'إذن الميكروفون غير متاح. تقدر تكمل كتابة.':'تعذّر تشغيل الميكروفون المحدد.');
+      }
+    }else listen();
+  }
+  function openLive(){
+    const dialog=get('lina');
+    if(dialog.open)dialog.close();
+    dialog.classList.add('lina-live');
+    if(!dialog.open)dialog.show();
+    if(!voiceOn)void activateVoice();
+  }
+  get('voice-start').onclick=()=>{void activateVoice();};
+  get('lina-cut').onclick=interruptVoice;
+  get('lina-mute').onclick=()=>{
+    if(!voiceOn)return;
+    muted=!muted;
+    get('lina-mute').setAttribute('aria-pressed',String(muted));
+    get('lina-mute').textContent=muted?'إلغاء الكتم':'كتم الميكروفون';
+    if(cloudVoice)transport.setMuted(muted);
+    else if(muted){
+      const current=recognition;recognition=null;current?.abort();
+    }
+    if(muted)setVoiceState('muted');
+    else queueListening();
   };
+  get('lina-device').onchange=async()=>{
+    if(!voiceOn||!cloudVoice)return;
+    try{await transport.start(get('lina-device').value);transport.setMuted(muted);}
+    catch{stopVoice('تعذّر تشغيل الميكروفون المحدد.');}
+  };
+  for(const [key,klass,off,on] of [['lina-float','lina-mini','تصغير','تكبير'],['lina-expand','lina-full','ملء النافذة','استعادة الحجم']]){
+    const button=get(key);
+    button.onclick=()=>{
+      const panel=get('lina');
+      const pressed=panel.classList.toggle(klass);
+      button.setAttribute('aria-pressed',String(pressed));button.textContent=pressed?on:off;
+    };
+  }
   get('voice-stop').onclick=()=>stopVoice();
-  get('lina').addEventListener('close',()=>stopVoice());
-  window.addEventListener('pagehide',()=>stopVoice());
+  get('lina-end').onclick=()=>stopVoice();
+  get('lina').addEventListener('close',()=>{
+    if(get('lina').open)return;
+    stopVoice();
+    get('lina').classList.remove('lina-live','lina-mini','lina-full');
+    clearCapture();
+  });
+  window.addEventListener('pagehide',()=>{stopVoice();clearCapture();});
 })();
