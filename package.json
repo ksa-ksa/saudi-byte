@@ -1,0 +1,1 @@
+{"name":"saudi-99","private":true,"scripts":{"build":"node scripts/build.cjs","test":"node --test scripts/*.test.cjs"},"dependencies":{"esbuild":"0.25.12","fflate":"0.8.2","pdf-lib":"1.17.1","qrcode":"1.5.4"},"devDependencies":{"playwright-core":"^1.49.1"}}

@@ -1,10 +1,57 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b0c11"><title>SAUDI 99 — LINA INFINITY</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head><body>
-<header><button id="menu" class="icon" aria-label="القائمة" aria-expanded="false">☰</button><a class="brand" href="#home"><span class="mark">♛</span><span>SAUDI <b>99</b><small>ONE DIGITAL WORLD</small></span></a><div class="headright"><span class="preview" data-ar="معاينة خاصة · 01" data-en="PRIVATE PREVIEW · 01">معاينة خاصة · 01</span><button id="lang" class="icon" aria-label="Language">EN</button><button id="theme" class="icon" aria-label="Theme">◐</button></div></header>
-<div class="shell"><nav id="nav" aria-label="Main navigation"></nav><main id="main"><section id="home"><div class="hero"><div class="heroText"><span class="eyebrow">SAUDI 99 / PERSONAL OS</span><h1 data-ar="عالمك الرقمي.&#10;كل شيء يبدأ هنا." data-en="Your digital world.&#10;Everything starts here.">عالمك الرقمي.<br>كل شيء يبدأ هنا.</h1><p data-ar="أجهزتك، حياتك، عملك وترفيهك. مساحة واحدة تجمعها." data-en="Your devices, life, work and entertainment. One connected space.">أجهزتك، حياتك، عملك وترفيهك. مساحة واحدة تجمعها.</p><button class="primary" id="start" data-ar="تحدث مع لينا" data-en="Talk to Lina">تحدث مع لينا</button></div><div class="heroOrb"><button class="orb" id="heroOrb" aria-label="Open Lina"></button><div class="orbName">LINA <em>∞</em> INFINITY</div><small data-ar="مساعدتك الشخصية • معاينة محلية" data-en="Personal assistant • local preview">مساعدتك الشخصية • معاينة محلية</small></div></div>
-<form id="ask" class="ask"><label for="prompt" data-ar="وش تحتاج اليوم؟" data-en="What can I help with today?">وش تحتاج اليوم؟</label><div class="inputrow"><input id="prompt" placeholder="مثال: النت يقطع على البلايستيشن" autocomplete="off" maxlength="500"><button type="submit" class="primary" data-ar="ابدأ" data-en="Start">ابدأ</button></div><div id="quick" class="chips"></div><div id="answer" aria-live="polite" hidden></div></form>
-<div class="sectionHeading"><div><span class="eyebrow">EXPLORE YOUR WORLD</span><h2 data-ar="مساحتك الرقمية" data-en="Your digital spaces">مساحتك الرقمية</h2></div><span id="count"></span></div><div class="worlds" id="worlds"></div></section>
-<section id="library"><div class="sectionHeading"><div><span class="eyebrow">TOOL DIRECTORY</span><h2 id="libTitle">جميع الأدوات</h2></div><button id="allTools" class="ghost" data-ar="عرض الكل" data-en="View all">عرض الكل</button></div><div class="filters"><input id="search" type="search" placeholder="ابحث عن أداة"><select id="category" aria-label="Category"></select><label class="check"><input type="checkbox" id="readyOnly"> <span data-ar="الجاهزة فقط" data-en="Ready only">الجاهزة فقط</span></label></div><div id="tools" class="tools"></div></section>
-<section id="workspace"><div class="sectionHeading"><div><span class="eyebrow">MY BYTE</span><h2 data-ar="مساحة العمل" data-en="Workspace">مساحة العمل</h2></div><button id="clear" class="ghost" data-ar="مسح بياناتي" data-en="Clear my data">مسح بياناتي</button></div><p class="muted" data-ar="حفظ اختياري على هذا المتصفح فقط. لا حساب ولا مزامنة سحابية." data-en="Optional storage on this browser only. No account or cloud sync.">حفظ اختياري على هذا المتصفح فقط. لا حساب ولا مزامنة سحابية.</p><div id="saved" class="tools"></div></section>
-<footer><span>SAUDI 99 • DESIGN PREVIEW</span><span data-ar="نسخة مستقلة · الإنتاج لم يتغير" data-en="Independent preview · production unchanged">نسخة مستقلة · الإنتاج لم يتغير</span></footer></main></div>
-<aside id="lina" hidden aria-label="Lina"><div class="panelhead"><strong>LINA ∞ INFINITY</strong><button id="closeLina" class="icon" aria-label="Close">×</button></div><button class="orb small" id="panelOrb" aria-label="Voice controls"></button><p id="state" role="status">جاهزة</p><p class="muted smalltext" id="voiceNote">معاينة: توجيه محلي وقراءة صوتية عند توفر صوت محلي. ليست محادثة ذكاء سحابية.</p><div class="voicecontrols"><button class="ghost" id="mic">🎙 <span data-ar="تحدث" data-en="Speak">تحدث</span></button><button class="ghost" id="speak">◉ <span data-ar="قراءة" data-en="Read">قراءة</span></button><button class="ghost" id="stop">■ <span data-ar="إيقاف" data-en="Stop">إيقاف</span></button></div><div id="chatlog" role="log"></div><form id="chat"><input id="chatInput" maxlength="500" placeholder="اسأل لينا..." autocomplete="off"><button class="primary" type="submit">↗</button></form></aside><button id="float" class="floating" aria-label="Lina" aria-expanded="false"><span class="orb mini"></span><span>LINA</span></button>
-<dialog id="toolDialog"><div class="panelhead"><div><span class="eyebrow">SAUDI 99 / TOOL</span><h2 id="toolTitle"></h2></div><button id="closeTool" class="icon" aria-label="Close tool">×</button></div><div id="toolBody"></div></dialog><div id="toast" role="status" hidden></div></body></html>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b0c11"><title>SAUDI BYTE ONE | SAUDI 99</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/tools.js" defer></script><script src="/one.js" defer></script></head><body>
+<header>
+ <button id="menu" class="icon" aria-label="القائمة / Menu" aria-expanded="false" aria-controls="nav">☰</button>
+ <a class="brand" href="#home"><span class="mark" aria-hidden="true">◈</span><span>SAUDI BYTE <b>ONE</b></span></a>
+ <div class="headright">
+  <a class="official" href="https://saudi-byte.vercel.app/" data-ar="سعودي بايت الرسمي" data-en="Saudi Byte official">سعودي بايت الرسمي</a>
+  <button id="lang" class="icon" aria-label="العربية / English">EN</button>
+  <button id="theme" class="icon" aria-label="المظهر / Theme" aria-pressed="false">◐</button>
+ </div>
+</header>
+<div class="shell"><nav id="nav" aria-label="Main navigation"></nav><main id="main"><section id="home"><div class="hero">
+ <div class="heroText">
+  <span class="eyebrow project-label">SAUDI 99</span>
+  <h1 data-ar="عالمك الرقمي يبدأ هنا." data-en="Your digital world starts here.">عالمك الرقمي يبدأ هنا.</h1>
+  <p data-ar="اسأل لينا، أو افتح أداة لإدارة أجهزتك وملفاتك وحياتك اليومية." data-en="Ask Lina or open a tool for your devices, files, and daily life.">اسأل لينا، أو افتح أداة لإدارة أجهزتك وملفاتك وحياتك اليومية.</p>
+  <button class="primary" id="start" data-ar="افتح لينا" data-en="Open Lina">افتح لينا</button>
+ </div>
+ <div class="heroOrb"><div class="orb-stage"><button class="orb" id="heroOrb" aria-label="فتح لينا / Open Lina"></button></div>
+  <div class="orbName">LINA <em>∞</em> INFINITY</div>
+  <small id="lina-mode-label" role="status">أدوات محلية</small>
+ </div>
+</div>
+<form id="ask" class="ask"><label for="prompt" data-ar="وش تحتاج اليوم؟" data-en="What can I help with today?">وش تحتاج اليوم؟</label><div class="inputrow"><input id="prompt" placeholder="مثال: النت يقطع على البلايستيشن" autocomplete="off" maxlength="2000"><button type="submit" class="primary" data-ar="ابدأ" data-en="Start">ابدأ</button></div><div id="quick" class="chips"></div><div id="answer" aria-live="polite" hidden></div></form>
+<div class="sectionHeading"><div><h2 data-ar="مساحتك الرقمية" data-en="Your digital spaces">مساحتك الرقمية</h2></div><span id="count"></span></div><div class="worlds" id="worlds"></div></section>
+<section id="library"><div class="sectionHeading"><div><h2 id="libTitle">جميع الأدوات</h2></div><button id="allTools" class="ghost" data-ar="عرض الكل" data-en="View all">عرض الكل</button></div><div class="filters"><input id="search" type="search" aria-label="ابحث عن أداة / Find a tool" placeholder="ابحث عن أداة"><select id="category" aria-label="Category"></select><label class="check"><input type="checkbox" id="readyOnly" checked> <span data-ar="الجاهزة فقط" data-en="Ready only">الجاهزة فقط</span></label></div><div id="tools" class="tools"></div></section>
+<section id="workspace"><div class="sectionHeading"><div><h2 data-ar="مساحة العمل" data-en="Workspace">مساحة العمل</h2></div><button id="clear" class="ghost" data-ar="مسح بياناتي" data-en="Clear my data">مسح بياناتي</button></div><p class="muted" data-ar="حفظ اختياري على هذا المتصفح فقط. لا حساب ولا مزامنة سحابية." data-en="Optional storage on this browser only. No account or cloud sync.">حفظ اختياري على هذا المتصفح فقط. لا حساب ولا مزامنة سحابية.</p><div id="saved" class="tools"></div></section>
+<footer><span>SAUDI BYTE ONE</span><a href="/privacy.html" data-ar="الخصوصية" data-en="Privacy">الخصوصية</a><a href="https://saudi-byte.vercel.app/" data-ar="سعودي بايت الرسمي" data-en="Saudi Byte official">سعودي بايت الرسمي</a></footer></main></div>
+<aside id="lina" hidden aria-label="لينا / Lina">
+ <div class="panelhead"><strong>LINA ∞ INFINITY</strong><div class="lina-actions"><button id="minLina" class="icon" aria-label="تصغير / Minimize">−</button><button id="closeLina" class="icon" aria-label="إخفاء / Hide">×</button></div></div>
+ <div class="lina-status"><button class="orb small" id="panelOrb" aria-label="التحدث / Speak"></button><div><p id="state" role="status">جاهزة</p><p class="muted smalltext" id="voiceNote"></p></div></div>
+ <div class="voicecontrols">
+  <button class="ghost" id="mic"><span data-ar="تحدّث" data-en="Speak">تحدّث</span></button>
+  <button class="ghost" id="speak"><span data-ar="اقرأ الرد" data-en="Read reply">اقرأ الرد</span></button>
+  <button class="ghost" id="stop"><span data-ar="إيقاف" data-en="Stop">إيقاف</span></button>
+  <a class="ghost" id="official-lina" href="https://saudi-byte.vercel.app/ai-assistant.html" data-ar="لينا الرسمية ↗" data-en="Saudi Byte Lina ↗">لينا الرسمية ↗</a>
+ </div>
+ <div id="chatlog" role="log" aria-live="polite" aria-label="المحادثة / Chat"></div>
+ <form id="chat"><input id="chatInput" aria-label="اكتب رسالة / Type a message" maxlength="2000" placeholder="اسأل لينا..." autocomplete="off"><button class="primary" type="submit" aria-label="إرسال / Send">↗</button></form>
+ <details class="lina-settings"><summary data-ar="الملفات والإعدادات" data-en="Files and settings">الملفات والإعدادات</summary>
+  <div class="lina-options">
+   <label><input id="read-replies" type="checkbox"><span data-ar="اقرأ الردود بصوت الجهاز" data-en="Read replies with a device voice">اقرأ الردود بصوت الجهاز</span></label>
+   <label><input id="think" type="checkbox"><span data-ar="اطلب تحليلًا مفصلًا" data-en="Request a detailed analysis">اطلب تحليلًا مفصلًا</span></label>
+   <label><input id="remember-lina" type="checkbox"><span data-ar="احفظ سياقًا مختصرًا على هذا الجهاز" data-en="Remember brief context on this device">احفظ سياقًا مختصرًا على هذا الجهاز</span></label>
+   <label><input id="local-model" type="checkbox"><span data-ar="استخدم نموذج المتصفح إن كان مثبتًا" data-en="Use the browser model if installed">استخدم نموذج المتصفح إن كان مثبتًا</span></label>
+   <label><input id="cloud-consent" type="checkbox" disabled><span data-ar="أسمح بإرسال الطلب والسياق والمرفق المُختار إلى مزودي الخدمة" data-en="Allow sending my request, recent context and selected attachment to providers">أسمح بإرسال الطلب والسياق والمرفق المُختار إلى مزودي الخدمة</span></label>
+  </div>
+  <label class="field"><span data-ar="إرفاق مستند نصي" data-en="Attach a text document">إرفاق مستند نصي</span><input id="attach-file" type="file" accept=".txt,.md,.csv,.json,.log,.docx,.xlsx,.pptx"></label><small id="attachment-name"></small>
+  <div class="actions">
+   <button id="share-screen" class="ghost" data-ar="معاينة الشاشة" data-en="Preview screen">معاينة الشاشة</button>
+   <button id="share-camera" class="ghost" data-ar="معاينة الكاميرا" data-en="Preview camera">معاينة الكاميرا</button>
+   <button id="clear-chat" class="ghost" data-ar="مسح المحادثة" data-en="Clear chat">مسح المحادثة</button>
+  </div>
+ </details>
+</aside>
+<button id="float" class="floating" aria-label="Lina" aria-expanded="false" aria-controls="lina"><span class="orb mini"></span><span>LINA</span></button>
+<dialog id="capture"><div class="panelhead"><h2 data-ar="معاينة محلية" data-en="Local preview">معاينة محلية</h2><button id="close-capture" class="ghost" data-ar="إيقاف" data-en="Stop">إيقاف</button></div><video id="capture-video" autoplay playsinline muted></video></dialog>
+<dialog id="toolDialog"><div class="panelhead"><div><h2 id="toolTitle"></h2></div><button id="closeTool" class="icon" aria-label="Close tool">×</button></div><div id="toolBody"></div></dialog><div id="toast" role="status" hidden></div></body></html>
