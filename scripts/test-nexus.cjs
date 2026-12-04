@@ -187,6 +187,7 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     assert.equal(await page.locator('#nexus-section-heading').textContent(),'Games');
     const frame=page.frameLocator('#nexus-content');
     await frame.locator('html[lang=en]').waitFor();
+    await frame.locator('#sb-command-toggle').waitFor();
     await page.locator('#nexus-language').click();
     await frame.locator('html[lang=ar]').waitFor();
     await page.locator('a.brand').click();

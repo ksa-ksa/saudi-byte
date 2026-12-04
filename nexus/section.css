@@ -2,7 +2,10 @@
 .nexus-section-page{color-scheme:dark}
 .nexus-section-page body{background:#080609;color:#f9f0f3;font-family:"Cairo Nexus",Tahoma,Arial,sans-serif}
 .nexus-section-page .shell{display:block;max-width:1540px;margin:auto}
-.nexus-section-page :is(.sidebar,.topbar){display:none!important}
+.nexus-section-page .sidebar{display:none!important}
+.nexus-section-page .topbar{position:relative;inset:auto;min-height:52px;height:auto;padding:8px clamp(12px,3vw,44px);gap:10px;background:#10080d;border-bottom:1px solid #51212a}
+.nexus-section-page .topbar :is(.sb-new-brand,.crumb,.lang-switch){display:none!important}
+.nexus-section-page .topbar :is(.top-actions,.sb-header-tools){min-width:0}
 .nexus-section-page .main{margin-inline:0;max-width:none;width:auto}
 .nexus-section-page main.content{padding:0 clamp(12px,3vw,44px) 32px}
 .nexus-section-page .page :is(.card,.panel,.launch,.item,.game,.sb-stream-card){background-color:#150a0d;border-color:#52242b;border-radius:14px}
