@@ -12,6 +12,7 @@
   open.setAttribute('aria-expanded','true');
   message('جاري تجهيز العرض…','Preparing the premiere…');
   video.src=matchMedia('(max-width: 640px)').matches?'/assets/premiere/saudi-byte-trailer-mobile.mp4':src;video.muted=false;video.currentTime=0;
+  for(const track of video.textTracks)track.mode=track.language===document.documentElement.lang?'showing':'disabled';
   void video.play().catch(()=>{if(active&&!video.error)message('اضغط تشغيل لبدء العرض.','Press Play to start the trailer.');});
   close.focus();
  }

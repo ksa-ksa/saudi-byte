@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
   const eventType = payload.event_type;
   const countryCode = eventType === "visit" && typeof payload.country_code === "string" && /^[A-Z]{2}$/.test(payload.country_code) && !["XX","ZZ","T1"].includes(payload.country_code) ? payload.country_code : null;
   const itemKey = typeof payload.item_key === "string" ? payload.item_key.trim() : "";
-  if (!["view", "download", "visit"].includes(String(eventType)) || !itemKey || itemKey.length > 120) {
+  if (!["view", "download", "download_link", "source_link", "visit"].includes(String(eventType)) || !itemKey || itemKey.length > 120) {
     return json(400, { error: "Invalid analytics event" });
   }
 
