@@ -44,7 +44,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
   await card.locator('[data-dl="source"]').click();await card.locator('[data-dl="download"]').click();await card.locator('.det').click();await page.locator('#box [data-sb-modal-link="source"]').click();
   const events=await page.evaluate(()=>window.__auditEvents.map(x=>x.type));assert.deepEqual(events,['source_link','download_link','view','source_link']);
   await page.locator('#box .close').click();console.log('SB_AUDIT_PASS navigation, language and link analytics (client event spy)');
-  await go('games');await page.locator('#gameSearch').fill('Portal 2');await page.locator('#gameSearchBtn').click();await page.locator('#gameGrid').getByText('Portal 2',{exact:true}).first().waitFor();console.log('SB_AUDIT_PASS game search (mocked Steam)');
+  await go('games');const requestCount=steam.filter(url=>new URL(url).searchParams.get('term')==='Portal 2').length;await page.locator('#gameSearch').fill('Portal 2');await page.waitForTimeout(650);assert.equal(steam.filter(url=>new URL(url).searchParams.get('term')==='Portal 2').length,requestCount,'Unsubmitted library query reached Steam');await page.locator('#gameSearchBtn').click();await page.locator('#gameGrid').getByText('Portal 2',{exact:true}).first().waitFor();console.log('SB_AUDIT_PASS game search (mocked Steam)');
   await go('home');await page.locator('.lang-switch [data-lang="ar"]').click();
   await page.setViewportSize({width:390,height:844});
   const opener=page.locator('#home [data-sb-tile="menu"]').first();await opener.click();assert.equal(await opener.getAttribute('aria-expanded'),'true');
