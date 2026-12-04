@@ -45,7 +45,7 @@ const files={
   if(!html.includes('</head>')||!preview.includes('</style>'))throw Error('Missing assistant entry anchor');
   const style='body.lite .lina-face-wrap .sb-lina-live-frame{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;z-index:2;background:#10090c}body.lite .sb-live-avatar-ready .sb-lina-live-frame{opacity:1}';
   const embeddedStyle='html,body,main,.grid,.grid>section:first-child,.stage{width:100%!important;height:100%!important;margin:0!important;padding:0!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;display:block!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#10090c!important}main>header,.grid>section:nth-child(2),.grid>section:first-child>.pad,#mode{display:none!important}.stage img,.stage canvas{object-fit:contain!important}';
-  await fs.writeFile(page,html.replace('</head>','<style id="sb-lina-embedded-style">'+style+'</style><script defer src="/assets/dhlive-preview/sb-lina-bridge.js?v=3"></script></head>'));
+  await fs.writeFile(page,html.replace('</head>','<style id="sb-lina-embedded-style">'+style+'</style><script defer src="/assets/dhlive-preview/sb-lina-bridge.js?v=4"></script></head>'));
   await fs.writeFile(path.join(dest,'avatar.html'),preview.replace('</style>',embeddedStyle+'</style>').replace('sb-dh-adapter.js?v=5.1','sb-dh-adapter.js?v=5.2').replace('<title>LINA · REAL FACE V5 | SAUDI BYTE</title>','<title>Lina portrait</title>'));
   execFileSync(process.execPath,[path.join(root,'scripts/test-lina-embedded.cjs')],{stdio:'inherit',timeout:90000});
   console.log('SB_LINA_HOSTED_READY: verified package; embedded avatar in original assistant; no redirect');

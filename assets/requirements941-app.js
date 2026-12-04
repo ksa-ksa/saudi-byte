@@ -4,7 +4,7 @@ const sbTrusted = (() => {
  if(!purifier||!purifier.isSupported)throw new Error("HTML sanitizer unavailable");
  const sdk="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2";
  const clean=input=>purifier.sanitize(String(input??""),{USE_PROFILES:{html:true},ADD_ATTR:["target","rel"],FORBID_TAGS:["script","iframe","object","embed","base","form","style"],FORBID_ATTR:["srcdoc"],RETURN_TRUSTED_TYPE:false});
- const script=input=>{if(input===sdk)return sdk;const allowed=["/assets/sb-opt-v2/sections-watch.js","/assets/sb-opt-v2/anime-catalog.js","/assets/sb-opt-v2/anime.js"];if(typeof input==="string"&&allowed.includes(input))return new URL(input,location.origin).href;throw new TypeError("Unapproved script URL");};
+ const script=input=>{if(input===sdk)return sdk;const allowed=["/assets/sb-opt-v2/sections-watch.js","/assets/sb-opt-v2/anime-catalog.js","/assets/sb-opt-v2/anime.js","/assets/sb-smart-experience.js?v=7"];if(typeof input==="string"&&allowed.includes(input))return new URL(input,location.origin).href;throw new TypeError("Unapproved script URL");};
  const tt=window.trustedTypes;
  const htmlPolicy=tt?tt.createPolicy("sb-html",{createHTML:clean}):{createHTML:clean};
  const scriptPolicy=tt?tt.createPolicy("sb-script",{createScriptURL:script}):{createScriptURL:script};
@@ -212,7 +212,28 @@ function sbSetTvSection(id){
 let sbNavEpoch=0;const sbSectionPromises=new Map();
 function sbLoadSection(path,ready){if(window[ready])return Promise.resolve();if(sbSectionPromises.has(path))return sbSectionPromises.get(path);const promise=new Promise((resolve,reject)=>{const tag=document.createElement("script");const finish=()=>{clearTimeout(timer);tag.remove()};const timer=setTimeout(()=>{finish();reject(Error("Section load timed out"))},15000);tag.src=sbTrusted.script(path);tag.async=true;tag.onload=()=>{finish();if(window[ready])resolve();else reject(Error("Section initialization failed"))};tag.onerror=()=>{finish();reject(Error("Section unavailable"))};document.head.append(tag)}).catch(e=>{sbSectionPromises.delete(path);throw e});sbSectionPromises.set(path,promise);return promise}
 function sbShowSectionStatus(message){const el=document.getElementById("sb-section-load-status");if(el){el.textContent=message||"";el.hidden=!message}}
-function goPage(id,shortcut){const epoch=++sbNavEpoch;const needs=id!=="home"&&!window.sbSectionsReady;const needsAnime=id==="anime"&&(!window.sbAnimeCatalogReady||!window.sbAnimeWatchReady);if(needs||needsAnime){sbShowSectionStatus(lang==="en"?"Loading section…":"جاري فتح القسم…");sbLoadSection("/assets/sb-opt-v2/sections-watch.js","sbSectionsReady").then(()=>id==="anime"?sbLoadSection("/assets/sb-opt-v2/anime-catalog.js","sbAnimeCatalogReady").then(()=>sbLoadSection("/assets/sb-opt-v2/anime.js","sbAnimeWatchReady")):null).then(()=>{if(epoch===sbNavEpoch){sbShowSectionStatus("");sbOpenPage(id,shortcut)}}).catch(()=>{if(epoch===sbNavEpoch){sbShowSectionStatus(lang==="en"?"Could not load section. Select it again to retry.":"تعذر فتح القسم، اختره مرة أخرى للمحاولة.");setTimeout(()=>{if(epoch===sbNavEpoch)sbShowSectionStatus("")},4000)}});return;}sbShowSectionStatus("");sbOpenPage(id,shortcut)}
+const smartSections=new Set(["anime","movies","health","lab","deals","tv","apps"]);
+function goPage(id,shortcut){
+ const epoch=++sbNavEpoch;
+ const needs=id!=="home"&&!window.sbSectionsReady;
+ const needsAnime=id==="anime"&&(!window.sbAnimeCatalogReady||!window.sbAnimeWatchReady);
+ const needsSmart=smartSections.has(id)&&!window.sbSmartExperienceReady;
+ if(!needs&&!needsAnime&&!needsSmart){sbShowSectionStatus("");sbOpenPage(id,shortcut);return;}
+ sbShowSectionStatus(lang==="en"?"Loading section…":"جاري فتح القسم…");
+ sbLoadSection("/assets/sb-opt-v2/sections-watch.js","sbSectionsReady")
+  .then(async()=>{
+   if(needsAnime){
+    await sbLoadSection("/assets/sb-opt-v2/anime-catalog.js","sbAnimeCatalogReady");
+    await sbLoadSection("/assets/sb-opt-v2/anime.js","sbAnimeWatchReady");
+   }
+   if(needsSmart)await sbLoadSection("/assets/sb-smart-experience.js?v=7","sbSmartExperienceReady");
+  })
+  .then(()=>{if(epoch===sbNavEpoch){sbShowSectionStatus("");sbOpenPage(id,shortcut)}})
+  .catch(()=>{if(epoch===sbNavEpoch){
+   sbShowSectionStatus(lang==="en"?"Could not load section. Select it again to retry.":"تعذر فتح القسم، اختره مرة أخرى للمحاولة.");
+   setTimeout(()=>{if(epoch===sbNavEpoch)sbShowSectionStatus("")},4000);
+  }});
+}
 function sbOpenPage(id,shortcut){sbSetTvSection(id);var sbState=document.getElementById("sb-menu-state");if(sbState)sbState.checked=false;document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x.dataset.p===id));document.querySelectorAll(".page").forEach(p=>p.classList.toggle("show",p.id===id));if(id==="lab")window.sbChooseLabTool?.(shortcut==="sb-builder"?"sb-builder":"sb-upgrade");if(id==="health")window.sbChooseLabTool?.("dashboard");const labels={home:lang==="en"?"Overview":"الرئيسية",games:lang==="en"?"Game Library":"مكتبة الألعاب",mods:lang==="en"?"Mod Workshop":"ورشة المودات",apps:lang==="en"?"Software Vault":"مركز البرامج",movies:lang==="en"?"Cinema":"سينما",themes:lang==="en"?"Them PC":"Them PC",free:lang==="en"?"Free Games":"ألعاب مجانية",deals:lang==="en"?"Steam Deals":"عروض Steam",upcoming:lang==="en"?"Upcoming Games":"الإصدارات القادمة",guides:lang==="en"?"Game Guides":"الأدلة والحلول",lab:lang==="en"?"Performance Lab (Beta)":"مختبر الأداء والمقارنات (تجريبي)",health:lang==="en"?"PC Health Check (Beta)":"فحص الجهاز (تجريبي)",trending:lang==="en"?"Trending Mods":"المودات الرائجة",tv:lang==="en"?"Live TV":"التلفزيون المباشر",anime:lang==="en"?"Anime":"أنمي"};$("crumbText").textContent=labels[id]||id;if(id==="apps"){drawChips();drawApps();window.sbRefreshPublishedApps?.();}if(id==="themes")drawThemes();if(id==="movies")drawMovies();if(id==="games"){loadGamesOnOpen();window.sbRefreshCuratedGames?.();}if(id==="mods")drawMods();if(["free","deals","upcoming"].includes(id))loadSteamCollection(id,false);if(["guides","lab","trending"].includes(id))drawRedlineResources(id);if(["apps","themes","movies","mods","guides","lab","trending"].includes(id))setTimeout(anim,20);window.scrollTo({top:0,behavior:"instant"});window.dispatchEvent(new CustomEvent("sb-page-opened",{detail:{id,shortcut}}))}document.querySelectorAll("#tabs button[data-p]").forEach(b=>{b.onclick=()=>goPage(b.dataset.p,b.dataset.sbLabShortcut)});
 function drawChips(){const el=$("sb-app-category");if(!el)return;const values=[...new Set([...cats,...apps.map(a=>a.c).filter(Boolean)])];el.replaceChildren(...values.map(c=>{const o=document.createElement("option");o.value=c;o.textContent=lang==="en"?(EN.cats[c]||c):c;return o}));if(!values.includes(cur))cur="الكل";el.value=cur;el.onchange=()=>{cur=el.value;drawApps()}}
 let sbAnimFrame=0;

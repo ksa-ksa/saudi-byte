@@ -15,8 +15,8 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return fail(405, 'method');
   if (req.headers.origin !== 'https://' + req.headers.host) return fail(403, 'origin');
 
-  const {audio, mime, consent} = req.body || {};
-  if (consent !== true || typeof audio !== 'string' || !Object.hasOwn(formats, mime)
+  const {audio, mime, consent, language = 'en'} = req.body || {};
+  if (consent !== true || !['ar','en'].includes(language) || typeof audio !== 'string' || !Object.hasOwn(formats, mime)
       || audio.length > Math.ceil(maxBytes / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(audio)) {
     return fail(400, 'invalid_audio');
   }
@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
     form.append('file', new Blob([bytes], {type: mime}), 'speech.' + formats[mime]);
     form.append('model', 'whisper-large-v3-turbo');
     form.append('response_format', 'json');
-    form.append('language', 'en');
+    form.append('language', language);
     const response = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
       method: 'POST',
       headers: {Authorization: 'Bearer ' + key},

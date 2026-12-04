@@ -20,6 +20,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
   await context.addInitScript(()=>{window.__auditCsp=[];document.addEventListener('securitypolicyviolation',e=>{if(e.disposition==='enforce')window.__auditCsp.push(e.effectiveDirective)});});
   const page=await context.newPage();page.setDefaultTimeout(15000);
   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('sb-smart-experience.js'))),false);
   const search=page.locator('#sb-home-search'),results=page.locator('#sb-home-results');
   await search.fill('Firefox');await results.getByRole('button',{name:/Firefox/i}).first().waitFor();
   await page.waitForTimeout(650);assert(!steam.some(u=>/firefox/i.test(u)),'Global search transmitted software query');
@@ -28,7 +29,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
   assert(steam.some(u=>/Portal(?:%20|\+|%2520)2/i.test(u)),'Explicit Steam search did not request fixture');
   await search.fill('');console.log('SB_AUDIT_PASS local search and explicit Steam (mocked external response)');
   const go=async(id,shortcut)=>{const b=page.locator('#tabs button[data-p="'+id+'"]'+(shortcut?'[data-sb-lab-shortcut="'+shortcut+'"]':':not([data-sb-lab-shortcut])')).first();await b.evaluate(el=>el.click());await page.locator('#'+id+'.show').waitFor();};
-  await go('apps');assert.equal(new URL(page.url()).searchParams.get('sb-section'),'apps');
+  await go('apps');assert.equal(await page.evaluate(()=>window.sbSmartExperienceReady),true);assert.equal(new URL(page.url()).searchParams.get('sb-section'),'apps');
   await go('lab','sb-builder');assert.equal(new URL(page.url()).searchParams.get('sb-tool'),'sb-builder');
   await page.goBack();await page.locator('#apps.show').waitFor();assert.equal(new URL(page.url()).searchParams.get('sb-section'),'apps');
   await page.goForward();await page.locator('#lab.show #sb-builder').waitFor();
