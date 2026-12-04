@@ -1,5 +1,7 @@
 'use strict';
 
+const {capabilities}=require('../lib/omni-attachment.cjs');
+
 const monitored = [
   {name: 'GitHub', origin: 'https://www.githubstatus.com'},
   {name: 'Discord', origin: 'https://discordstatus.com'},
@@ -24,8 +26,7 @@ module.exports = async (req, res) => {
   const {kind, q} = req.query || {};
   if (kind === 'ping') return res.json({ok: true});
   if (kind === 'capabilities') {
-    const vision = Boolean(process.env.SB_AI_API_KEY && process.env.SB_AI_MODEL);
-    return res.json({assistant: Boolean(vision || process.env.SB_GROQ_API_KEY || process.env.SB_OPENROUTER_API_KEY), vision});
+    return res.json(capabilities(process.env));
   }
   if (kind === 'radar') {
     const items = await Promise.all(monitored.map(async ({name, origin}) => {

@@ -18,7 +18,9 @@ buildSync({entryPoints:[path.join(root,'nexus/nexus.js')],outfile:path.join(arti
 fs.copyFileSync(path.join(root,'nexus','extension.html'),path.join(artifacts,'extension','index.html'));
 execFileSync('zip',['-q',path.join(artifacts,'extension','saudi-byte-nexus.zip'),'manifest.json','popup.html','popup.css','popup.js'],{cwd:path.join(root,'extension')});
 
-const old = fs.readFileSync(homepage,'utf8').replace(/<meta name="robots"[^>]*>/gi,'');
-fs.writeFileSync(classic,old.replace('</head>','<meta name="robots" content="noindex,follow"></head>'));
+const old = fs.readFileSync(homepage,'utf8');
+if (!old.includes('/nexus/nexus.js')) {
+  fs.writeFileSync(classic,old.replace(/<meta name="robots"[^>]*>/gi,'').replace('</head>','<meta name="robots" content="noindex,follow"></head>'));
+}
 const replacement = fs.readFileSync(path.join(root,'nexus','index.html'),'utf8').replace('<!-- NEXUS_ROBOTS -->',isProduction?'':'<meta name="robots" content="noindex,nofollow">');
 fs.writeFileSync(homepage,replacement);

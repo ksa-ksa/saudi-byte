@@ -101,19 +101,22 @@
       task.percent = 100;
       if(!get('tasks').open)unread++;
       get('task-message').textContent = 'اكتملت مهمة ' + title;
-    }).catch(() => {
+    }).catch(error => {
       if (signal.aborted) return;
       task.state = 'failed';
       if(!get('tasks').open)unread++;
       get('task-message').textContent = 'تعذّرت مهمة ' + title;
-      failed?.(false);
+      failed?.(false,error);
     }).finally(() => taskUI(task));
     return task;
   }
 
   async function request(path, signal, options) {
     const resp = await fetch(path, {...options,signal:AbortSignal.any([signal, AbortSignal.timeout(27000)])});
-    if (!resp.ok) throw Error(String(resp.status));
+    if (!resp.ok) {
+      const details=await resp.json().catch(()=>null);
+      throw Error(details?.error||String(resp.status));
+    }
     return resp.json();
   }
 
@@ -362,7 +365,7 @@
     turns=[...turns,{role,text:text.slice(0,1500)}].slice(-8);
     remember();
   }
-  get('forget').onclick=()=>{turns=[];chat.replaceChildren();get('remember').checked=false;get('attachment').value='';get('attachment-note').value='';releasePreview();remember();};
+  get('forget').onclick=()=>{if(omniTask?.state==='running')omniTask.stop.click();turns=[];chat.replaceChildren();get('remember').checked=false;get('attachment').value='';get('attachment-note').value='';releasePreview();remember();};
   fetch('/api/nexus?kind=capabilities',{signal:AbortSignal.timeout(5500)}).then(r=>r.ok?r.json():null).then(value=>{
     capabilities=value;
     get('cloud').disabled=!value?.assistant;
@@ -406,14 +409,69 @@
       if (attachment.files[0]===file) note.value='الملف النصي: '+text.split(/\r?\n/).length+' سطر، '+text.length+' حرف';
     } else note.value='تم اختيار الملف. التحليل الدلالي يتطلب مزوّد وسائط.';
   };
-  async function encodeAttachment(file) {
-    let mime=file.type;
-    if (/\.(txt|json|js|py|md|log)$/i.test(file.name)) mime='text/plain';
-    if (!['text/plain','image/png','image/jpeg','image/webp','application/pdf'].includes(mime)) throw Error('attachment');
-    const bytes=new Uint8Array(await file.arrayBuffer());
+  async function base64(blob) {
+    const bytes=new Uint8Array(await blob.arrayBuffer());
     let string='';
     for(let i=0;i<bytes.length;i+=32768) string+=String.fromCharCode(...bytes.subarray(i,i+32768));
-    return {mime,data:btoa(string)};
+    return btoa(string);
+  }
+  function waitMedia(video,event,signal) {
+    return new Promise((resolve,reject)=>{
+      signal.throwIfAborted();
+      function done(error) {
+        video.removeEventListener(event,ready);
+        video.removeEventListener('error',failed);
+        signal.removeEventListener('abort',failed);
+        error?reject(error):resolve();
+      }
+      const ready=()=>done();
+      const failed=()=>done(Error('media_decode'));
+      video.addEventListener(event,ready,{once:true});
+      video.addEventListener('error',failed,{once:true});
+      signal.addEventListener('abort',failed,{once:true});
+    });
+  }
+  async function videoFrames(file, signal) {
+    const scope=AbortSignal.any([signal,AbortSignal.timeout(9000)]);
+    const url=URL.createObjectURL(file);
+    const video=node('video');
+    video.muted=true; video.playsInline=true; video.preload='auto';
+    try {
+      const loaded=waitMedia(video,'loadeddata',scope);
+      video.src=url;
+      await loaded;
+      if (!Number.isFinite(video.duration)||video.duration<=0||!video.videoWidth) throw Error('media_decode');
+      const canvas=node('canvas');
+      canvas.width=480;canvas.height=3*Math.max(1,Math.min(300,Math.round(480*video.videoHeight/video.videoWidth)));
+      const context=canvas.getContext('2d');
+      if(!context)throw Error('media_decode');
+      const rows=canvas.height/3;
+      for(const [index,fraction] of [.15,.5,.85].entries()){
+        const sought=waitMedia(video,'seeked',scope);
+        video.currentTime=video.duration*fraction;
+        await sought;
+        context.drawImage(video,0,index*rows,480,rows);
+      }
+      return {mime:'image/jpeg',data:canvas.toDataURL('image/jpeg',.8).split(',')[1]};
+    } finally {
+      video.removeAttribute('src');
+      video.load();
+      URL.revokeObjectURL(url);
+    }
+  }
+  function selectedMime(file){
+    return /\.(txt|json|js|py|md|log)$/i.test(file.name)?'text/plain':file.type.split(';')[0];
+  }
+  async function encodeAttachment(file,signal,language) {
+    const mime=selectedMime(file);
+    if(mime.startsWith('video/'))return videoFrames(file,signal);
+    if(mime.startsWith('audio/')){
+      const result=await request('/api/sb-ai-transcribe',signal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:await base64(file),mime,consent:true,language})});
+      if(typeof result.text!=='string'||!result.text.trim())throw Error('no_transcription');
+      return {mime:'text/plain',data:await base64(new Blob(['Audio transcription (possibly imperfect):\n'+result.text]))};
+    }
+    if (!['text/plain','image/png','image/jpeg','image/webp','application/pdf'].includes(mime)) throw Error('attachment');
+    return {mime,data:await base64(file)};
   }
 
   function route(question) {
@@ -465,13 +523,23 @@
       return;
     }
     const file=attachment.files[0];
-    if(file && /^(audio|video)\//.test(file.type)) { reply('الصوت والفيديو يدعمان المعاينة والبيانات المحلية هنا. اختر مستندًا أو صورة للتحليل بالمزوّد.');return; }
-    if(file && !capabilities.vision) { reply('المزوّد الحالي لا يدعم المرفقات. أزل الملف لإرسال طلب نصي.');return; }
-    if(file && !confirm('إرسال الملف المختار إلى مزوّد التحليل؟'))return;
+    const mime=file&&selectedMime(file);
+    const video=mime?.startsWith('video/'), audio=mime?.startsWith('audio/');
+    const needed=video||mime?.startsWith('image/')?'vision':audio?'transcription':'document';
+    if(file && !capabilities[needed]) { reply('المزوّد الحالي لا يدعم تحليل هذا النوع من الملفات.');return; }
+    if(audio&&file.size>1048576){reply('ملف الصوت يجب ألا يتجاوز 1 ميغابايت.');return;}
+    const attachmentConsent=video
+      ?'إرسال ثلاث لقطات من الفيديو لتحليل الصورة؟ الصوت وملف الفيديو يبقيان على جهازك.'
+      :audio?'إرسال ملف الصوت للتفريغ ثم إرسال التفريغ إلى مزوّد المحادثة؟':'إرسال الملف المختار إلى مزوّد التحليل؟';
+    if(file && !confirm(attachmentConsent)){queueListening();return;}
     voiceWaiting=voiceOn;
     omniTask=start('طلب لينا OMNI',async ({signal,progress})=>{
-      const payload={question,lang:/\p{Script=Arabic}/u.test(question)?'ar':'en',history:past,voice:voiceOn,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone};
-      if(file)payload.attachment=await encodeAttachment(file);
+      const language=/\p{Script=Arabic}/u.test(question)?'ar':'en';
+      const payload={question,lang:language,history:past,voice:voiceOn,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:'omni',consent:true};
+      if(file){
+        payload.attachment=await encodeAttachment(file,signal,language);
+        if(video)payload.question=('The image contains three sampled frames from one video, ordered top to bottom. Describe only visible evidence. No audio was sent. User question: '+question).slice(0,1500);
+      }
       progress(1,3);
       const data=await request('/api/sb-ai-beta',signal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       progress(2,3);
@@ -481,7 +549,12 @@
         const source=external(item);
         if(source)chat.append(source);
       }
-    }, stopped=>reply(stopped?'أوقف طلب لينا.':'تعذّر رد المزوّد. جرّب مرة أخرى.'));
+    }, (stopped,error)=>{
+      if(stopped){voiceWaiting=false;queueListening();return;}
+      const message={pdf_no_text:'لم أجد نصًا قابلاً للاستخراج. ملفات PDF المصوّرة تحتاج OCR.',media_decode:'تعذّر قراءة الفيديو أو ترميزه في هذا المتصفح.',invalid_audio:'صيغة الصوت أو حجمه غير مدعومين.',no_transcription:'لم يُعثر على كلام واضح في الملف.',provider_quota:'وصل المزوّد إلى حد الاستخدام مؤقتًا. جرّب بعد قليل.',blocked:'تعذّر إكمال هذا الطلب.'};
+      if(!get('chat-input').value)get('chat-input').value=question;
+      reply(message[error?.message]||'تعذّر رد المزوّد. بقي الطلب في حقل الكتابة لإعادة المحاولة.');
+    });
   }
   get('chat-form').onsubmit=event=>{
     event.preventDefault();
@@ -492,24 +565,46 @@
   };
 
   const orb=document.querySelector('.orb');
+  let playback=0, playbackWatchdog=0;
+  function cancelPlayback() {
+    playback++;
+    clearTimeout(playbackWatchdog);
+    window.speechSynthesis?.cancel();
+  }
   function reply(text) {
     addTurn('assistant',text);
     voiceWaiting=false;
-    if(!voiceOn)return;
+    if(!voiceOn || !get('lina').open)return;
+    cancelPlayback();
     const voice=window.speechSynthesis?.getVoices().find(item=>item.localService&&item.lang.toLowerCase().startsWith(/\p{Script=Arabic}/u.test(text)?'ar':'en'));
     if(!voice) {
       get('lina-state').textContent='الرد نصي. لا يتوفر صوت محلي لهذه اللغة.';
-      queueListening(900);
+      queueListening(670);
       return;
     }
     voiceWaiting=true;
-    const utterance=new SpeechSynthesisUtterance(text.slice(0,420));
-    utterance.voice=voice;
-    utterance.lang=voice.lang;
-    utterance.onend=utterance.onerror=()=>{voiceWaiting=false;queueListening(300);};
+    const sequence=playback;
+    const chunks=text.match(/.{1,150}(?:\s|$)|.{1,150}/gs)||[];
+    function next() {
+      if(!voiceOn||sequence!==playback)return;
+      const chunk=chunks.shift();
+      if(!chunk){voiceWaiting=false;queueListening(260);return;}
+      const utterance=new SpeechSynthesisUtterance(chunk.trim());
+      utterance.voice=voice;
+      utterance.lang=voice.lang;
+      utterance.onend=()=>{if(sequence===playback){clearTimeout(playbackWatchdog);next();}};
+      utterance.onerror=()=>{
+        if(sequence!==playback)return;
+        cancelPlayback();voiceWaiting=false;
+        get('lina-state').textContent='تعذّر إكمال تشغيل الصوت. الرد الكامل ظاهر كتابة.';
+        queueListening();
+      };
+      playbackWatchdog=setTimeout(utterance.onerror,24000);
+      window.speechSynthesis.speak(utterance);
+    }
     orb.dataset.voice='speaking';
     get('lina-state').textContent='لينا تتحدث. اضغط «قاطع وتحدث» للاستماع إليك.';
-    window.speechSynthesis.speak(utterance);
+    next();
   }
   function queueListening(delay=260) {
     clearTimeout(voiceTimer);
@@ -527,16 +622,17 @@
     current.onstart=()=>{orb.dataset.voice='listening';get('lina-state').textContent='أستمع لك…';};
     current.onresult=event=>{
       const text=event.results[event.resultIndex]?.[0]?.transcript;
-      if(!text || !voiceOn)return;
+      if(!text || !voiceOn || recognition!==current || spoken)return;
       spoken=true;
       void send(text);
     };
     current.onerror=event=>{
-      if(!voiceOn || event.error==='aborted'||event.error==='no-speech')return;
+      if(!voiceOn || recognition!==current || event.error==='aborted'||event.error==='no-speech')return;
       stopVoice('تعذّر التعرف على الصوت ('+event.error+'). تقدر تكمل كتابة.');
     };
     current.onend=()=>{
-      if(recognition===current)recognition=null;
+      if(recognition!==current)return;
+      recognition=null;
       if(!spoken || !voiceWaiting)queueListening(spoken?300:850);
     };
     try{current.start();}catch{stopVoice('تعذّر بدء التعرف الصوتي.');}
@@ -547,7 +643,7 @@
     const current=recognition;
     recognition=null;
     current?.abort();
-    window.speechSynthesis?.cancel();
+    cancelPlayback();
     get('voice-start').textContent='جلسة صوتية';
     get('voice-stop').disabled=true;
     get('lina-state').textContent=message;
@@ -556,7 +652,7 @@
     if(!recognizer){stopVoice('هذا المتصفح لا يدعم التعرف الصوتي. يمكنك الكتابة.');return;}
     if(voiceOn){
       if(omniTask?.state==='running')omniTask.stop.click();
-      window.speechSynthesis?.cancel();
+      cancelPlayback();
       voiceWaiting=false;
       queueListening(100);return;
     }

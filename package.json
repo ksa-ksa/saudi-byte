@@ -11,7 +11,8 @@
     "esbuild": "0.25.12",
     "onnxruntime-web": "1.30.0",
     "onnxruntime-node": "1.30.0",
-    "phonemizer": "1.2.1"
+    "phonemizer": "1.2.1",
+    "unpdf": "2.2.3"
   },
   "devDependencies": {
     "@sparticuz/chromium": "131.0.1",

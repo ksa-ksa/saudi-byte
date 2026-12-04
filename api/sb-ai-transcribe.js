@@ -5,6 +5,10 @@ const formats = {
   'audio/mp4': 'm4a',
   'audio/ogg': 'ogg',
   'audio/wav': 'wav',
+  'audio/mpeg': 'mp3',
+  'audio/flac': 'flac',
+  'audio/x-m4a': 'm4a',
+  'audio/x-wav': 'wav',
 };
 const limits = new Map();
 const maxBytes = 1024 * 1024;
@@ -33,6 +37,8 @@ module.exports = async (req, res) => {
   record.count++;
   limits.set(ip, record);
 
+  const client=new AbortController();
+  res.once?.('close',()=>{if(!res.writableEnded)client.abort();});
   try {
     const form = new FormData();
     form.append('file', new Blob([bytes], {type: mime}), 'speech.' + formats[mime]);
@@ -43,7 +49,7 @@ module.exports = async (req, res) => {
       method: 'POST',
       headers: {Authorization: 'Bearer ' + key},
       body: form,
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.any([client.signal,AbortSignal.timeout(10000)]),
     });
     if (response.status === 429) return fail(429, 'rate_limit');
     if (!response.ok) return fail(502, 'transcription_unavailable');
@@ -51,6 +57,7 @@ module.exports = async (req, res) => {
     if (typeof result.text !== 'string') return fail(502, 'transcription_unavailable');
     return res.status(200).json({text: result.text.trim().slice(0, 1500)});
   } catch {
+    if(client.signal.aborted)return;
     return fail(502, 'transcription_unavailable');
   }
 };

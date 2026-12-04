@@ -55,11 +55,12 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.addInitScript(()=>{
       window.voiceStarts=0;
       window.SpeechRecognition=class {
-        start(){window.voiceStarts++;this.onstart?.();}
+        start(){window.voiceStarts++;window.voiceTurn=this;this.onstart?.();}
         abort(){this.onend?.();}
       };
     });
-    page.on('dialog',dialog=>dialog.dismiss());
+    let allowVoice=false;
+    page.on('dialog',dialog=>allowVoice?dialog.accept():dialog.dismiss());
     const response=await page.goto(base,{waitUntil:'domcontentloaded'});
     assert.equal(response.status(),200);
     assert((await response.allHeaders())['content-security-policy'].includes("object-src 'none'"));
@@ -101,6 +102,10 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#export-log').click();
     assert.equal((await log).suggestedFilename(),'black-box-byte-report.txt');
     assert.equal(leaked,false);
+    await page.locator('#log-file').setInputFiles({name:'saudi-byte-browser.log',mimeType:'text/plain',buffer:Buffer.from('Domain: example.com\nBrowser language: ar\nTab loading state: complete')});
+    assert.match(await page.locator('#log-filter').inputValue(),/domain/);
+    await page.getByRole('button',{name:'حلّل الملف'}).click();
+    await page.locator('#log-result').filter({hasText:'السطور المطابقة: 3 من 3'}).waitFor();
     await page.locator('#blackbox [data-close]').click();
 
     await page.locator('.orb').click();
@@ -109,6 +114,24 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#chat-input').fill('احسب ٢٢ × ٣');
     await page.locator('#chat-form button').click();
     await page.locator('#chat p').filter({hasText:/^66$/}).waitFor();
+    allowVoice=true;
+    await page.locator('#voice-start').click();
+    assert.equal(await page.evaluate(()=>window.voiceStarts),1);
+    await page.evaluate(()=>{
+      const current=window.voiceTurn;
+      current.onresult({resultIndex:0,results:[[{transcript:'احسب ٧ × ٨'}]]});
+      current.onend();
+    });
+    await page.locator('#chat p').filter({hasText:/^56$/}).waitFor();
+    await page.locator('#lina-state').filter({hasText:'أستمع لك'}).waitFor();
+    assert.equal(await page.evaluate(()=>window.voiceStarts),2);
+    await page.getByRole('button',{name:'قاطع وتحدث'}).click();
+    await page.locator('#voice-stop').click();
+    assert(await page.locator('#voice-stop').isDisabled());
+    await page.evaluate(()=>window.voiceTurn.onend());
+    assert.equal(await page.evaluate(()=>window.voiceStarts),2);
+    allowVoice=false;
+
     await page.locator('#chat-input').fill('ابحثي بالويب عن Saudi Arabia ثم افتحي فحص الجهاز');
     await page.locator('#chat-form button').click();
     await page.getByRole('button',{name:'راجع البحث وأرسله'}).click();
