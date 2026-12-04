@@ -29,7 +29,10 @@
  function powerOff(){return host.classList.contains('sb-live-avatar-ready')||toggle.checked||reduce.matches||body.dataset.oneMode==='lite'||document.hidden||!visible;}
  function idle(){return !body.dataset.speakingPersona&&!status.classList.contains('status-active')&&performance.now()-lastActivity>6000;}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;voice=0;host.style.removeProperty('--lina-tilt');host.style.removeProperty('--lina-shift');host.classList.remove('lina-motion-running');if(source)ctx.putImageData(source,0,0);active=false;}
- function sync(){if(activated&&!ctx&&!powerOff()&&photo.complete&&photo.naturalWidth){setup();return;}body.classList.toggle('lina-motion-disabled',powerOff());const s=current();if(s!==lastState){lastState=s;lastActivity=performance.now();}expression=s;label.textContent=powerOff()?'Motion paused':names[s]||'Ready';host.dataset.expression=s;if(powerOff()||idle()||!source){if(active)stop();return;}if(!raf){active=true;host.classList.add('lina-motion-running');raf=requestAnimationFrame(draw);}}
+ function sync(){
+  const bounds=host.getBoundingClientRect();
+  visible=bounds.width>0&&bounds.height>0&&bounds.bottom>0&&bounds.top<innerHeight&&bounds.right>0&&bounds.left<innerWidth;
+  if(activated&&!ctx&&!powerOff()&&photo.complete&&photo.naturalWidth){setup();return;}body.classList.toggle('lina-motion-disabled',powerOff());const s=current();if(s!==lastState){lastState=s;lastActivity=performance.now();}expression=s;label.textContent=powerOff()?'Motion paused':names[s]||'Ready';host.dataset.expression=s;if(powerOff()||idle()||!source){if(active)stop();return;}if(!raf){active=true;host.classList.add('lina-motion-running');raf=requestAnimationFrame(draw);}}
  function draw(t){raf=0;if(powerOff()||idle()){stop();return;}if(t-lastFrame<41){raf=requestAnimationFrame(draw);return;}lastFrame=t;
   const speaking=!!body.dataset.speakingPersona,raw=speaking?clamp(Number(body.style.getPropertyValue('--speech-level'))||0,0,1):0;
   voice+=(raw-voice)*(raw>voice?.55:.3);const laugh=expression==='laugh',sad=expression==='sad',happy=expression==='happy'||laugh,thinking=expression==='thinking',surprise=expression==='surprise';
@@ -54,7 +57,7 @@
  new MutationObserver(sync).observe(status,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
  new MutationObserver(sync).observe(body,{attributes:true,attributeFilter:['data-one-mode','data-speaking-persona']});
  document.addEventListener('visibilitychange',wake);window.addEventListener('pagehide',stop);window.addEventListener('pageshow',wake);reduce.addEventListener?.('change',wake);
- if('IntersectionObserver'in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake();},{threshold:.05}).observe(host);
+ if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:.05}).observe(host);
  new MutationObserver(sync).observe(host,{attributes:true,attributeFilter:['class']});
  host.addEventListener('pointerdown',activate);
  if(photo.complete&&photo.naturalWidth)setup();else photo.addEventListener('load',setup,{once:true});
