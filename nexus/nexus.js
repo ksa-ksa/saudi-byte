@@ -809,13 +809,13 @@ import {attachOmniTools} from './omni-tools.js';
     addTurn('user',question);
     const normalized=question.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
     const calculation=normalized.match(/^(?:احسب\s+)?(-?\d+(?:\.\d+)?)\s*([+×*÷/-])\s*(-?\d+(?:\.\d+)?)$/);
-    if(calculation) {
+    if(calculation&&mode!=='translate') {
       const a=Number(calculation[1]), b=Number(calculation[3]), o=calculation[2];
       const value=o==='+'?a+b:o==='-'?a-b:o==='*'||o==='×'?a*b:a/b;
       reply(Number.isFinite(value)?String(value):'النتيجة غير معرّفة.');
       return;
     }
-    const actions=question.split(/\s+(?:ثم|وبعدها|and then)\s+|[؛;]/i).slice(0,4).map(part=>route(part.trim())).filter(Boolean);
+    const actions=mode==='translate'?[]:question.split(/\s+(?:ثم|وبعدها|and then)\s+|[؛;]/i).slice(0,4).map(part=>route(part.trim())).filter(Boolean);
     if(actions.length) {
       reply('جهزت خطوات طلبك. اختر الإجراء لمراجعة المدخلات قبل التنفيذ.');
       actions.forEach(appendAction);
@@ -977,12 +977,68 @@ import {attachOmniTools} from './omni-tools.js';
   }
   window.speechSynthesis?.addEventListener('voiceschanged',listVoices);
   listVoices();
-  let playback=0, playbackWatchdog=0;
+  let playback=0, playbackWatchdog=0, speechRequest;
   function cancelPlayback() {
     playback++;
     speaking=false;
     clearTimeout(playbackWatchdog);
+    speechRequest?.abort();
+    speechRequest=undefined;
     window.speechSynthesis?.cancel();
+  }
+  async function speakCloud(text,language){
+    const controller=new AbortController();
+    const signal=controller.signal;
+    speechRequest=controller;
+    voiceWaiting=true;
+    setVoiceState('thinking');
+    const chunks=text.replace(/```[\s\S]*?```/g,'').match(/.{1,175}(?:\s|$)|.{1,175}/gs)||[];
+    let reason='';
+    try{
+      for(const chunk of chunks.slice(0,3)){
+        const words=chunk.trim();
+        if(!words)continue;
+        const resp=await fetch('/api/sb-ai-voice',{
+          method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),
+          body:JSON.stringify({text:words,dialect:language==='ar'?'ar-SA':'en-US',voice:language==='ar'?'Aoede':'Kore',engine:'omni-groq',consent:true})
+        });
+        if(!resp.ok||resp.headers.get('content-type')?.split(';')[0]!=='audio/wav')throw Error('cloud_voice');
+        const blob=await resp.blob();
+        signal.throwIfAborted();
+        const url=URL.createObjectURL(blob);
+        const audio=new Audio(url);
+        try{
+          await new Promise((resolve,reject)=>{
+            const done=error=>{
+              clearTimeout(timer);
+              signal.removeEventListener('abort',stop);
+              audio.onended=audio.onerror=audio.onplaying=null;
+              if(error)reject(error);else resolve();
+            };
+            const stop=()=>{audio.pause();done(signal.reason);};
+            const timer=setTimeout(()=>{audio.pause();done(Error('voice_timeout'));},30000);
+            signal.addEventListener('abort',stop,{once:true});
+            audio.onplaying=()=>{speaking=true;setVoiceState('speaking');};
+            audio.onended=()=>done();
+            audio.onerror=()=>done(Error('audio_playback'));
+            audio.play().catch(done);
+          });
+        }finally{
+          URL.revokeObjectURL(url);
+          if(speechRequest===controller)speaking=false;
+        }
+      }
+      if(chunks.length>3)reason='بقية الرد موجودة كتابة.';
+    }catch{
+      if(!signal.aborted)reason='تعذّر تشغيل الرد الصوتي. الرد الكامل ظاهر كتابة.';
+    }finally{
+      if(speechRequest===controller){
+        speechRequest=undefined;
+        speaking=voiceWaiting=false;
+        queueListening(300);
+        if(reason)get('lina-state').textContent=reason;
+      }
+    }
   }
   function reply(text) {
     addTurn('assistant',text);
@@ -995,6 +1051,7 @@ import {attachOmniTools} from './omni-tools.js';
       voices.find(item=>item.lang.toLowerCase().startsWith(language)&&/female|zira|samantha|layla|salma|hala/i.test(item.name))||
       voices.find(item=>item.lang.toLowerCase().startsWith(language));
     if(!voice) {
+      if(cloudVoice&&get('cloud').checked){void speakCloud(text,language);return;}
       get('lina-state').textContent='الرد نصي. لا يتوفر صوت محلي لهذه اللغة.';
       queueListening(670);
       return;
@@ -1088,7 +1145,7 @@ import {attachOmniTools} from './omni-tools.js';
     const useCloud=Boolean(!get('lina-private').checked&&capabilities?.transcription&&navigator.mediaDevices?.getUserMedia&&globalThis.MediaRecorder);
     if(!useCloud&&!recognizer){stopVoice('هذا المتصفح لا يدعم التعرف الصوتي هنا. يمكنك الكتابة.');return;}
     const message=useCloud
-      ? 'هل تسمح باستخدام الميكروفون وإرسال المقاطع المنطوقة للتفريغ ثم إرسال النص وسياق المحادثة لمزوّد لينا؟'
+      ? 'هل تسمح باستخدام الميكروفون وإرسال المقاطع المنطوقة للتفريغ والنص وسياق المحادثة لمزوّد لينا؟ إذا لم يتوفر صوت محلي، يُرسل نص الرد للمزوّد لنطقه.'
       : 'قد يعالج المتصفح صوتك عبر خدمة التعرف التابعة له. هل تسمح بالجلسة؟';
     if(!confirm(message)){stopVoice();return;}
     if(useCloud)consent.checked=true;

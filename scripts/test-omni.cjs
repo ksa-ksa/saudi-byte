@@ -75,6 +75,15 @@ test('Omni scopes modality, consent and cloud routing',async()=>{
     assert.equal(image.data.provider,'groq_vision');
     assert.equal(requests[1].model,groqVisionModel);
     assert.match(requests[1].messages.at(-1).content[1].image_url.url,/^data:image\/png;base64,/);
+    await call({
+      consent:true,question:'النافذة مفتوحة والباب مغلق.',lang:'ar',
+      omniProfile:{mode:'translate',target:'en'},
+      history:[{role:'user',text:'unrelated chat context'}]
+    });
+    const translation=requests.at(-1).messages;
+    assert.equal(translation.length,2);
+    assert.match(translation[0].content,/translator.*English.*translation alone/);
+    assert.match(translation[1].content,/Source text to translate.*النافذة/);
   }finally {
     global.fetch=backup;
     delete process.env.SB_GROQ_API_KEY;
