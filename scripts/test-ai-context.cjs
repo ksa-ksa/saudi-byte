@@ -102,16 +102,13 @@ async function request(question=req.body.question){
   await sandbox.module.exports({...req,headers:{...req.headers,'x-vercel-forwarded-for':'fixture-ar'},body:{question:query,lang:'ar',history,attachment}},res);
   return res;
  }
- let calls=[];
+ let calls=[],geminiPayload;
  sandbox.fetch=async (input,options)=>{
   const host=new URL(input).hostname;
   calls.push(host);
   const data=JSON.parse(options.body);
   if(host==='generativelanguage.googleapis.com'){
-   assert.match(data.systemInstruction.parts[0].text,/Saudi wording/);
-   const context=data.contents.slice(0,-1);
-   assert(context.reduce((n,item)=>n+item.parts[0].text.length,0)<=6500);
-   assert.match(context.at(-1).parts[0].text,/١٢٠٠/);
+   geminiPayload=data;
    return {ok:false,status:503,json:async()=>({})};
   }
   assert.equal(host,'api.groq.com');
@@ -120,6 +117,11 @@ async function request(question=req.body.question){
   return {ok:true,json:async()=>({choices:[{message:{content:'خلّ ميزانيتك ١٢٠٠ ريال وركّز على أداء 1080p.'}}]})};
  };
  assert.equal((await arabicRequest()).body.provider,'groq');
+ assert.match(geminiPayload.systemInstruction.parts[0].text,/Saudi wording/);
+ const turns=geminiPayload.contents.flatMap(turn=>turn.parts).map(part=>part.text);
+ assert.equal(turns.pop(),query);
+ assert(turns.reduce((n,text)=>n+text.length,0)<=6500);
+ assert.match(turns.at(-1),/١٢٠٠/);
  calls=[];
  assert.equal((await arabicRequest({mime:'text/plain',data:'dGVzdA=='})).code,502);
  assert.deepEqual(calls,['generativelanguage.googleapis.com']);
