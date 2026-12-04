@@ -29,6 +29,7 @@ test('One workspace, devices, protected actions and files', {timeout:90000}, asy
    await page.setViewportSize({width,height:900});
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   }
+  page.setDefaultTimeout(8500);
   const opened=page.locator('#toolDialog');
   const launch=async(term)=>{
    await page.locator('#search').fill(term);
@@ -73,10 +74,19 @@ test('One workspace, devices, protected actions and files', {timeout:90000}, asy
     assert(strFromU8(files[path]).includes(extension==='xlsx'?'Title, literal':extension==='pptx'?'First item':'Arabic العربية'));
     await close();
   }
+  await launch('PC build simulator');
+  await opened.getByLabel('CPU socket').fill('AM5');
+  await opened.getByLabel('Motherboard socket').fill('AM4');
+  await opened.getByLabel('GPU length (mm)').fill('310');
+  await opened.getByLabel('Case GPU clearance (mm)').fill('340');
+  await opened.getByRole('button',{name:'Check build compatibility'}).click();
+  assert.match(await opened.locator('.output').textContent(),/CPU socket · Check required/);
+  assert.match(await opened.locator('.output').textContent(),/GPU clearance · Pass/);
+  await close();
   const doc=await PDFDocument.create();
   doc.addPage();doc.addPage();
   const input={name:'qa.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())};
-  await launch('Split PDF');
+  await launch('PDF split');
   await opened.locator('input[type=file]').setInputFiles(input);
   await opened.locator('input[type=text]').fill('2');
   const pending=page.waitForEvent('download');
