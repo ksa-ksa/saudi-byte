@@ -2,6 +2,8 @@
 
 import {createVoiceTransport} from './omni-voice.js';
 import {attachOmniTools} from './omni-tools.js';
+import {cleanTurns,conversationArchive,taskHistory} from './omni-history.js';
+import {translated,staticTranslations} from './omni-language.js';
 
 (() => {
   const get = id => document.getElementById(id);
@@ -45,6 +47,7 @@ import {attachOmniTools} from './omni-tools.js';
   }
   let unread = 0;
   const frame=get('nexus-content'), shell=get('nexus-section'), heading=get('nexus-section-heading');
+  const localize=staticTranslations(document.body);
   let language='ar', frameReady=false, activeSection='';
   try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
   function frameLanguage(){
@@ -103,6 +106,7 @@ import {attachOmniTools} from './omni-tools.js';
     language=next;
     document.documentElement.lang=next;
     document.documentElement.dir=next==='ar'?'rtl':'ltr';
+    localize(next);
     get('nexus-language').textContent=next==='ar'?'EN':'ع';
     get('nexus-language').setAttribute('aria-label',next==='ar'?'Switch to English':'التبديل إلى العربية');
     for(const item of document.querySelectorAll('[data-copy-en]')){
@@ -151,6 +155,7 @@ import {attachOmniTools} from './omni-tools.js';
 
   const tasks = [];
   const states = {running:'قيد التنفيذ',done:'اكتملت',failed:'تعذّرت',stopped:'توقفت'};
+  const saveTask=taskHistory({get,node,states,privateMode:()=>get('lina-private').checked});
   function taskBadge() {
     const count = unread + tasks.filter(task => task.state === 'running').length;
     get('task-count').hidden = count === 0;
@@ -167,6 +172,7 @@ import {attachOmniTools} from './omni-tools.js';
     const controller = new AbortController();
     const row = node('article', null, 'task');
     const task = {controller, row, state:'running', percent:0, bar:node('progress'), status:node('span'), stop:node('button','أوقف المهمة')};
+    const rememberTask=!get('lina-private').checked;
     task.began=performance.now();
     const {signal} = controller;
     task.bar.max = 100;
@@ -213,7 +219,10 @@ import {attachOmniTools} from './omni-tools.js';
       if(!get('tasks').open)unread++;
       get('task-message').textContent = 'تعذّرت مهمة ' + title;
       failed?.(false,error);
-    }).finally(() => taskUI(task));
+    }).finally(() => {
+      taskUI(task);
+      if(rememberTask)saveTask(title,task.state);
+    });
     return task;
   }
 
@@ -548,7 +557,7 @@ import {attachOmniTools} from './omni-tools.js';
   try {
     const saved = JSON.parse(localStorage.getItem(memoryKey)||'null');
     if (Array.isArray(saved)) {
-      turns = saved.slice(-8).filter(turn => ['user','assistant'].includes(turn?.role) && typeof turn.text==='string').map(turn=>({...turn,text:turn.text.slice(0,1500)}));
+      turns = cleanTurns(saved);
       get('remember').checked = true;
     }
   } catch {}
@@ -585,10 +594,16 @@ import {attachOmniTools} from './omni-tools.js';
   get('remember').onchange=()=>{remember();savePreferences();};
   function addTurn(role,text) {
     renderTurn(role,text);
-    turns=[...turns,{role,text:text.slice(0,1500)}].slice(-8);
+    turns=[...turns,{role,text:text.slice(0,1500)}].slice(-40);
     remember();
   }
-  get('forget').onclick=()=>{if(omniTask?.state==='running')omniTask.stop.click();turns=[];previousTurns=undefined;chat.replaceChildren();get('remember').checked=false;get('attachment').value='';get('attachment-note').value='';releasePreview();releaseImages();try{localStorage.removeItem(memoryKey);}catch{}};
+  get('forget').onclick=()=>{
+    if(omniTask?.state==='running')omniTask.stop.click();
+    turns=[];previousTurns=undefined;chat.replaceChildren();get('remember').checked=false;
+    get('lina-clear-attachment').click();
+    releaseImages();archive.resetSelection();
+    try{localStorage.removeItem(memoryKey);localStorage.removeItem(preferencesKey);}catch{}
+  };
   const cloudStatus=fetch('/api/nexus?kind=capabilities',{signal:AbortSignal.timeout(5500)}).then(r=>r.ok?r.json():null).then(value=>{
     capabilities=value;
     get('cloud').disabled=!value?.assistant;
@@ -673,18 +688,32 @@ import {attachOmniTools} from './omni-tools.js';
     panel.hidden=!panel.hidden;
     if(!panel.hidden)get('lina-memory-value').value=JSON.stringify(turns,null,2);
   };
+  const archive=conversationArchive({
+    get,node,current:()=>turns,isPrivate:()=>get('lina-private').checked,
+    enabled:()=>omniTask?.state!=='running',
+    restore:value=>{
+      if(voiceOn)stopVoice();
+      turns=value;
+      get('lina-clear-attachment').click();
+      chat.replaceChildren();
+      releaseImages();
+      for(const turn of turns)renderTurn(turn.role,turn.text);
+      get('lina-memory-value').value=JSON.stringify(turns,null,2);
+      remember();
+    }
+  });
   get('lina-memory-save').onclick=()=>{
     try{
       if(get('lina-private').checked)return;
       const parsed=JSON.parse(get('lina-memory-value').value);
-      if(!Array.isArray(parsed)||parsed.length>8||!parsed.every(turn=>['user','assistant'].includes(turn?.role)&&typeof turn.text==='string'&&turn.text.length<=1500))throw Error();
-      turns=parsed.map(({role,text})=>({role,text}));
+      if(!Array.isArray(parsed)||parsed.length>40||!parsed.every(turn=>['user','assistant'].includes(turn?.role)&&typeof turn.text==='string'&&turn.text.length<=1500))throw Error();
+      turns=cleanTurns(parsed);
       chat.replaceChildren();
       releaseImages();
       for(const turn of turns)renderTurn(turn.role,turn.text);
       remember();
       get('lina-memory-panel').hidden=true;
-    }catch{get('lina-state').textContent='سجل غير صالح. استخدم حتى 8 رسائل ولكل رسالة role وtext.';}
+    }catch{get('lina-state').textContent='سجل غير صالح. استخدم حتى 40 رسالة ولكل رسالة role وtext.';}
   };
   let previousTurns;
   get('lina-private').onchange=()=>{
@@ -702,6 +731,7 @@ import {attachOmniTools} from './omni-tools.js';
     }
     chat.replaceChildren();
     releaseImages();
+    archive.paint();
     for(const turn of turns)renderTurn(turn.role,turn.text);
   };
   function addExport(text){
@@ -802,6 +832,8 @@ import {attachOmniTools} from './omni-tools.js';
   }
 
   attachment.onchange = async () => {
+    get('lina-ocr').checked=false;
+    get('lina-ocr-choice').hidden=selectedMime(attachment.files[0]||{name:'',type:''})!=='application/pdf';
     const file = attachment.files[0], note = get('attachment-note');
     note.value = '';
     releasePreview();
@@ -921,11 +953,11 @@ import {attachOmniTools} from './omni-tools.js';
     chat.append(button);
   }
 
-  async function send(raw) {
+  async function send(raw,spoken=false) {
     const question=raw.trim().slice(0,1500);
     if (!question || omniTask?.state==='running') return;
     const mode=get('lina-mode').value;
-    const past=turns.slice();
+    const past=turns.slice(-8);
     addTurn('user',question);
     const normalized=question.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
     const calculation=normalized.match(/^(?:احسب\s+)?(-?\d+(?:\.\d+)?)\s*([+×*÷/-])\s*(-?\d+(?:\.\d+)?)$/);
@@ -985,11 +1017,12 @@ import {attachOmniTools} from './omni-tools.js';
     }
     const file=attachment.files[0];
     const mime=file&&selectedMime(file);
+    const ocr=mime==='application/pdf'&&get('lina-ocr').checked;
     const video=mime?.startsWith('video/'), audio=mime?.startsWith('audio/');
-    const needed=video||mime?.startsWith('image/')?'vision':audio?'transcription':'document';
+    const needed=ocr||video||mime?.startsWith('image/')?'vision':audio?'transcription':'document';
     if(file && !capabilities[needed]) { reply('المزوّد الحالي لا يدعم تحليل هذا النوع من الملفات.');return; }
     if(audio&&file.size>1048576){reply('ملف الصوت يجب ألا يتجاوز 1 ميغابايت.');return;}
-    const attachmentConsent=video
+    const attachmentConsent=ocr?'تحويل أول صفحتين محليًا وإرسال صور الصفحات فقط إلى مزوّد الرؤية؟':video
       ?'إرسال ثلاث لقطات من الفيديو لتحليل الصورة؟ الصوت وملف الفيديو يبقيان على جهازك.'
       :audio?'إرسال ملف الصوت للتفريغ ثم إرسال التفريغ إلى مزوّد المحادثة؟':'إرسال الملف المختار إلى مزوّد التحليل؟';
     if(file && !confirm(attachmentConsent)){queueListening();return;}
@@ -997,8 +1030,16 @@ import {attachOmniTools} from './omni-tools.js';
     if(voiceOn)setVoiceState('thinking');
     omniTask=start('طلب لينا OMNI',async ({signal,progress})=>{
       const language=/\p{Script=Arabic}/u.test(question)?'ar':'en';
-      const payload={question,lang:language,history:past,voice:voiceOn,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:'omni',consent:true,omniProfile:{mode,tone:get('lina-tone').value,target:get('lina-translate').value}};
-      if(file){
+      const target=spoken&&!file&&cloudVoice&&mode==='translate'&&get('lina-translate-auto').checked
+        ?(language==='ar'?'en':'ar'):get('lina-translate').value;
+      const payload={question,lang:language,history:past,voice:voiceOn,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:'omni',consent:true,omniProfile:{mode,tone:get('lina-tone').value,target}};
+      if(ocr){
+        const {scannedPdfImage}=await import('./omni-pdf.js');
+        const scan=await scannedPdfImage(file,signal);
+        payload.attachment=scan.attachment;
+        payload.history=[];
+        payload.question=('Read only the visible text in the '+scan.count+' uploaded PDF page image(s), from a document of '+scan.total+' pages. Do not infer other pages. Preserve the page numbers and mark unreadable text. User request: '+question).slice(0,1500);
+      }else if(file){
         payload.attachment=await encodeAttachment(file,signal,language);
         if(video)payload.question=('The image contains three sampled frames from one video, ordered top to bottom. Describe only visible evidence. No audio was sent. User question: '+question).slice(0,1500);
       }
@@ -1014,7 +1055,7 @@ import {attachOmniTools} from './omni-tools.js';
       }
     }, (stopped,error)=>{
       if(stopped){voiceWaiting=false;queueListening();return;}
-      const message={office_no_text:'لم أجد نصًا قابلاً للقراءة في ملف Office.',office_limit:'يتجاوز محتوى ملف Office حد الاستخراج الآمن.',pdf_no_text:'لم أجد نصًا قابلاً للاستخراج. ملفات PDF المصوّرة تحتاج OCR.',media_decode:'تعذّر قراءة الفيديو أو ترميزه في هذا المتصفح.',invalid_audio:'صيغة الصوت أو حجمه غير مدعومين.',no_transcription:'لم يُعثر على كلام واضح في الملف.',provider_quota:'وصل المزوّد إلى حد الاستخدام مؤقتًا. جرّب بعد قليل.',blocked:'تعذّر إكمال هذا الطلب.'};
+      const message={office_no_text:'لم أجد نصًا قابلاً للقراءة في ملف Office.',office_limit:'يتجاوز محتوى ملف Office حد الاستخراج الآمن.',pdf_no_text:'لم أجد نصًا قابلاً للاستخراج. فعّل OCR من إعدادات المرفق إذا كان الملف مصوّرًا.',pdf_render:'تعذّر تحويل صفحات PDF. جرّب صورة للصفحة المطلوبة أو ملفًا أصغر.',media_decode:'تعذّر قراءة الفيديو أو ترميزه في هذا المتصفح.',invalid_audio:'صيغة الصوت أو حجمه غير مدعومين.',no_transcription:'لم يُعثر على كلام واضح في الملف.',provider_quota:'وصل المزوّد إلى حد الاستخدام مؤقتًا. جرّب بعد قليل.',blocked:'تعذّر إكمال هذا الطلب.'};
       if(!get('chat-input').value)get('chat-input').value=question;
       reply(message[error?.message]||'تعذّر رد المزوّد. بقي الطلب في حقل الكتابة لإعادة المحاولة.');
     });
@@ -1031,22 +1072,29 @@ import {attachOmniTools} from './omni-tools.js';
   const liveOrb=document.querySelector('.live-orb');
   const waveform=liveOrb.querySelector('path');
   let cloudVoice=false, muted=false, speaking=false, voiceEpoch=0;
+  let captureAfter=0, reconnectAttempts=0;
   const stateLabels={
     waiting:'بانتظار إذن الميكروفون…',idle:'جاهزة للكتابة.',
     listening:'أستمع لك…',thinking:'لينا تفكر…',
     transcribing:'جارٍ تفريغ كلامك…',speaking:'لينا تتحدث…',
-    muted:'الميكروفون مكتوم.'
+    muted:'الميكروفون مكتوم.',offline:'بانتظار عودة الإنترنت. سيُستأنف الاستماع تلقائيًا.'
+  };
+  const englishVoiceStates={
+    waiting:'Waiting for microphone permission…',idle:'Ready for text.',
+    listening:'Listening…',thinking:'Thinking…',transcribing:'Transcribing…',
+    speaking:'Lina is speaking…',muted:'Microphone muted.',
+    offline:'Waiting for connection. Listening will resume automatically.'
   };
   function setVoiceState(state){
     liveOrb.dataset.voice=state;
     if(state==='speaking'){
       waveform.setAttribute('d','M0 32H35l6-7 6 16 6-23 6 30 6-19 6 8 6-23 6 35 7-28 7 20 6-14 6 5h57');
       delete liveOrb.dataset.signal;
-    }else if(state==='muted'||state==='thinking'||state==='transcribing') {
+    }else if(state==='muted'||state==='thinking'||state==='transcribing'||state==='offline') {
       waveform.setAttribute('d','M0 32H184');
       delete liveOrb.dataset.signal;
     }
-    get('lina-state').textContent=stateLabels[state];
+    get('lina-state').textContent=(language==='en'?englishVoiceStates:stateLabels)[state];
   }
   function paintVoice(samples,rms) {
     if(!samples){waveform.setAttribute('d','M0 32H184');delete liveOrb.dataset.signal;return;}
@@ -1068,16 +1116,26 @@ import {attachOmniTools} from './omni-tools.js';
     const audio=await base64(file);
     signal.throwIfAborted();
     if(!get('cloud').checked)throw Error('cloud_consent_revoked');
-    const result=await request('/api/sb-ai-transcribe',signal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio,mime,consent:true,language:get('voice-language').value.startsWith('ar')?'ar':'en'})});
+    const automatic=get('lina-mode').value==='translate'&&get('lina-translate-auto').checked;
+    const language=automatic?'auto':get('voice-language').value.startsWith('ar')?'ar':'en';
+    const result=await request('/api/sb-ai-transcribe',signal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio,mime,consent:true,language})}).catch(error=>{
+      if(error instanceof TypeError||error.name==='TimeoutError')throw Error('transcription_network');
+      throw error;
+    });
     return typeof result.text==='string'?result.text.trim():'';
   }
   const transport=createVoiceTransport({
-    transcribe:voiceTranscribe,onText:text=>void send(text),onLevel:paintVoice,onState:setVoiceState,
+    transcribe:voiceTranscribe,onText:text=>void send(text,true),onLevel:paintVoice,onState:setVoiceState,
     onError:error=>{
-      get('lina-state').textContent='تعذّر التقاط الصوت أو تفريغه. يمكنك المتابعة كتابة.';
-      if(!['rate_limit','transcription_unavailable'].includes(error.message))stopVoice(get('lina-state').textContent);
+      if(!navigator.onLine){setVoiceState('offline');return;}
+      if(['rate_limit','transcription_unavailable','transcription_network'].includes(error.message)){
+        captureAfter=performance.now()+(error.message==='rate_limit'?8000:1500);
+        get('lina-state').textContent='تعذّر التفريغ مؤقتًا. سيعود الاستماع تلقائيًا.';
+        return;
+      }
+      stopVoice('تعذّر التقاط الصوت. يمكنك التحقق من الميكروفون وإعادة تشغيل الجلسة.');
     },
-    canRecord:()=>!voiceOn||muted?'':voiceWaiting||speaking?(speaking&&get('lina-barge').checked?'interrupt':''):'listen',
+    canRecord:()=>!voiceOn||muted||!navigator.onLine||performance.now()<captureAfter?'':voiceWaiting||speaking?(speaking&&get('lina-barge').checked?'interrupt':''):'listen',
     onInterrupt:interruptVoice
   });
   async function listMicrophones(){
@@ -1209,7 +1267,11 @@ import {attachOmniTools} from './omni-tools.js';
   function queueListening(delay=260) {
     clearTimeout(voiceTimer);
     if(!voiceOn || voiceWaiting || muted)return;
-    if(cloudVoice)setVoiceState('listening');
+    if(!navigator.onLine){setVoiceState('offline');return;}
+    if(cloudVoice){
+      captureAfter=Math.max(captureAfter,performance.now()+delay);
+      setVoiceState('listening');
+    }
     else voiceTimer=setTimeout(listen,delay);
   }
   function listen() {
@@ -1226,10 +1288,16 @@ import {attachOmniTools} from './omni-tools.js';
       const text=event.results[event.resultIndex]?.[0]?.transcript;
       if(!text || !voiceOn || recognition!==current || spoken)return;
       spoken=true;
+      reconnectAttempts=0;
       void send(text);
     };
     current.onerror=event=>{
       if(!voiceOn || recognition!==current || event.error==='aborted'||event.error==='no-speech')return;
+      if(event.error==='network'&&(!navigator.onLine||reconnectAttempts++<2)){
+        recognition=null;current.abort();
+        queueListening(1800);
+        return;
+      }
       stopVoice('تعذّر التعرف على الصوت ('+event.error+'). تقدر تكمل كتابة.');
     };
     current.onend=()=>{
@@ -1241,6 +1309,7 @@ import {attachOmniTools} from './omni-tools.js';
   }
   function stopVoice(message='الصوت متوقف. الميكروفون مغلق.') {
     voiceEpoch++;
+    captureAfter=reconnectAttempts=0;
     voiceOn=false; voiceWaiting=false; muted=false;cloudVoice=false; clearTimeout(voiceTimer);
     transport.stop();
     clearCapture();
@@ -1297,8 +1366,8 @@ import {attachOmniTools} from './omni-tools.js';
   }
   function labelControl(id,text){
     const button=get(id);
-    button.title=text;
-    button.querySelector('span').textContent=text;
+    button.title=translated(text,language);
+    button.querySelector('span').textContent=button.title;
   }
   function toggleLivePanel(key,klass,off,on){
     const button=get(key);
@@ -1356,4 +1425,10 @@ import {attachOmniTools} from './omni-tools.js';
     clearCapture();
   });
   window.addEventListener('pagehide',()=>{stopVoice();clearCapture();});
+  window.addEventListener('offline',()=>{
+    if(!voiceOn||muted)return;
+    if(cloudVoice)transport.discardRecording();
+    if(!speaking)setVoiceState('offline');
+  });
+  window.addEventListener('online',()=>{if(voiceOn)queueListening();});
 })();

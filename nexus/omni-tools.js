@@ -16,8 +16,15 @@ export function compareUpgrade({before,after,socket,board,budget,price}){
     balance:Math.round((budget-price)*100)/100};
 }
 const workspaceKey='nexus-omni-workspace-v1';
-const kinds={note:'ملاحظة',task:'مهمة',routine:'روتين'};
+const kinds={note:'ملاحظة',task:'مهمة',routine:'روتين',project:'مشروع'};
 const safeDate=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\d$/.test(value)?value:'';
+function cleanRecords(list){
+  if(!Array.isArray(list))return [];
+  const allowed=list.slice(0,50).filter(record=>record&&typeof record.id==='string'&&record.id.length<=100&&Object.hasOwn(kinds,record.kind)&&typeof record.title==='string'&&record.title.trim())
+    .map(record=>({id:record.id,kind:record.kind,title:record.title.slice(0,100),detail:typeof record.detail==='string'?record.detail.slice(0,1600):'',
+      date:safeDate(record.date),completed:record.completed===true}));
+  return [...new Map(allowed.map(record=>[record.id,record])).values()];
+}
 const asICS=value=>String(value).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[;,]/g,'\\$&');
 export function calendar(rows,now=new Date()) {
   const stamp=now.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
@@ -33,11 +40,8 @@ export function attachOmniTools({get,node,download,request,start,external}){
   let records=[], snapshots=[], editing=null;
   try{
     const saved=JSON.parse(localStorage.getItem(workspaceKey)||'{}');
-    const clean=list=>Array.isArray(list)?list.slice(0,50).filter(record=>record&&typeof record.id==='string'&&Object.hasOwn(kinds,record.kind)&&typeof record.title==='string').map(record=>({
-      id:record.id,kind:record.kind,title:record.title.slice(0,100),detail:String(record.detail||'').slice(0,1600),date:safeDate(record.date),completed:record.completed===true
-    })):[];
-    records=clean(saved.records);
-    snapshots=Array.isArray(saved.snapshots)?saved.snapshots.slice(-8).map(clean):[];
+    records=cleanRecords(saved.records);
+    snapshots=Array.isArray(saved.snapshots)?saved.snapshots.slice(-8).map(cleanRecords):[];
   }catch{}
   function persist(){
     try{localStorage.setItem(workspaceKey,JSON.stringify({records,snapshots}));return true;}
@@ -92,8 +96,38 @@ export function attachOmniTools({get,node,download,request,start,external}){
     if(!snapshots.length||!confirm('استعادة حالة مساحة العمل قبل آخر تعديل؟'))return;
     records=snapshots.pop();persist();editing=null;get('workspace-form').reset();paint();
   };
-  get('workspace-export').onclick=()=>download(JSON.stringify({exportedAt:new Date().toISOString(),items:records},null,2),'nexus-workspace.json','application/json');
+  const exportJSON=()=>JSON.stringify({exportedAt:new Date().toISOString(),items:records},null,2);
+  get('workspace-export').onclick=()=>download(exportJSON(),'nexus-workspace.json','application/json');
   const report=()=>records.map(row=>kinds[row.kind]+' — '+row.title+'\n'+row.date+'\n'+row.detail).join('\n\n');
+  const headings=['النوع','العنوان','التفاصيل','التاريخ','الحالة'];
+  const sheetRows=()=>[headings,...records.map(row=>[kinds[row.kind],row.title,row.detail,row.date,row.kind==='task'?(row.completed?'مكتملة':'مفتوحة'):''])];
+  get('workspace-zip').onclick=async()=>{
+    try{
+      const [{zipSync,strToU8},{wordDocument,spreadsheet}]=await Promise.all([import('fflate'),import('./omni-office.js')]);
+      download(zipSync({
+        'workspace.json':strToU8(exportJSON()),
+        'report.txt':strToU8(report()),
+        'report.docx':wordDocument(report()),
+        'workspace.xlsx':spreadsheet(sheetRows())
+      }),'nexus-workspace.zip','application/zip');
+    }catch{status.textContent='تعذّر إنشاء الحزمة.';}
+  };
+  get('workspace-import').onchange=async event=>{
+    const input=event.currentTarget,file=input.files[0];
+    input.value='';
+    if(!file)return;
+    try{
+      if(file.size>150000)throw Error();
+      const data=JSON.parse(await file.text());
+      if(!Array.isArray(data?.items)||data.items.length>50)throw Error();
+      const next=cleanRecords(data.items);
+      if(next.length!==data.items.length)throw Error();
+      if(!confirm('استبدال مساحة العمل بالنسخة المحلية؟ يمكنك التراجع.'))return;
+      checkpoint();
+      records=next;editing=null;get('workspace-form').reset();paint();
+      if(persist())status.textContent='استُعيدت مساحة العمل.';
+    }catch{status.textContent='تعذّر استعادة ملف مساحة العمل. اختر نسخة JSON مصدّرة من لينا.';}
+  };
   get('workspace-report').onclick=()=>download(report(),'nexus-workspace-report.txt');
   get('workspace-pdf').onclick=()=>{
     if(!records.length){status.textContent='أضف عنصرًا قبل طباعة التقرير.';return;}
@@ -115,8 +149,7 @@ export function attachOmniTools({get,node,download,request,start,external}){
   get('workspace-excel').onclick=async()=>{
     try{
       const {spreadsheet}=await import('./omni-office.js');
-      const rows=records.map(row=>[kinds[row.kind],row.title,row.detail,row.date,row.kind==='task'?(row.completed?'مكتملة':'مفتوحة'):'']);
-      download(spreadsheet([['النوع','العنوان','التفاصيل','التاريخ','الحالة'],...rows]),'nexus-workspace.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      download(spreadsheet(sheetRows()),'nexus-workspace.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }catch{status.textContent='تعذّر تصدير ملف Excel.';}
   };
   get('workspace-calendar').onclick=()=>{
@@ -132,6 +165,28 @@ export function attachOmniTools({get,node,download,request,start,external}){
       const data=inspectLink(get('guardian-url').value.trim());
       response.textContent=['المضيف الفعلي: '+data.host,...(data.flags.length?data.flags:['لم تظهر إشارات من الفحوص الشكلية.']), 'لم يتم فتح الرابط أو الحكم على سلامته.'].join('\n');
     }catch{response.textContent='أدخل رابطًا كاملًا يبدأ بـ HTTPS أو HTTP.';}
+  };
+  let reputationJob;
+  get('guardian-reputation').onclick=()=>{
+    if(reputationJob?.state==='running')return;
+    const out=get('guardian-reputation-result');
+    let host;
+    try{host=inspectLink(get('guardian-url').value.trim()).host.replace(/\.$/,'');}
+    catch{out.textContent='أدخل رابطًا عامًا صالحًا أولًا.';return;}
+    if(!/^[a-z0-9.-]+\.[a-z][a-z0-9-]+$/i.test(host)){
+      out.textContent='فحص الحظر متاح لأسماء النطاقات العامة فقط.';return;
+    }
+    if(!confirm('إرسال اسم النطاق '+host+' إلى Cloudflare لفحص حظر DNS؟ لن يُرسل مسار الرابط أو بيانات الدخول.'))return;
+    out.textContent='أتحقق من حظر النطاق…';
+    reputationJob=start('فحص حظر نطاق',async({signal})=>{
+      const result=await request('/api/nexus?kind=reputation&q='+encodeURIComponent(host),signal);
+      const info={
+        blocked:'رصد Cloudflare حظر هذا النطاق.',
+        not_blocked:'لم يرصد هذا الفحص حظر النطاق. قد تظل بعض صفحاته خطرة.',
+        inconclusive:'لم يُحسم وضع هذا النطاق عبر DNS.'
+      };
+      out.textContent=host+' — '+(info[result.status]||info.inconclusive)+' المصدر: '+result.source;
+    },stopped=>{out.textContent=stopped?'أُوقف الفحص.':'تعذّر الوصول إلى نتيجة من المصدر.';});
   };
 
   get('twin-form').onsubmit=event=>{
@@ -153,7 +208,10 @@ export function attachOmniTools({get,node,download,request,start,external}){
       [/OUT_OF_MEMORY|out of memory|ذاكرة غير كافية/i,'يشير النص إلى نقص ذاكرة. أغلق التطبيقات غير اللازمة وتحقق من استهلاك الذاكرة في أداة النظام.'],
       [/ENOSPC|disk full|no space left/i,'يشير النص إلى عدم توفر مساحة. راجع المساحة المتاحة قبل حذف أي ملف.'],
       [/ERR_CONNECTION_TIMED_OUT|ETIMEDOUT|timeout/i,'تظهر مهلة اتصال. قارن بين اتصال آخر وخدمة أخرى وافحص حالة الخدمة من GLOBAL RADAR.'],
-      [/0xC0000005/i,'يظهر رمز 0xC0000005. راجع سجل التطبيق وتحديثاته، واحتفظ بنسخة من الملفات قبل تعديل إعدادات النظام.']
+      [/0xC0000005/i,'يظهر رمز 0xC0000005. راجع سجل التطبيق وتحديثاته، واحتفظ بنسخة من الملفات قبل تعديل إعدادات النظام.'],
+      [/DXGI_ERROR_DEVICE_(?:REMOVED|HUNG)|VK_ERROR_DEVICE_LOST/i,'فقدت اللعبة الاتصال بواجهة الرسومات. أعد الإعدادات الرسومية الافتراضية وتحقّق من إصدار التعريف من الشركة المصنّعة.'],
+      [/Clear.*shader cache|shader compilation|compile shaders/i,'يذكر السجل تجميع المظلّلات. أعد تشغيل المشهد بعد انتهاء التجميع وقارن زمن الإطار قبل تعديل عدة إعدادات دفعة واحدة.'],
+      [/0xC000007B|VCRUNTIME\d*\.DLL|MSVCP\d*\.DLL/i,'يذكر السجل خطأ تحميل مكوّن للتطبيق. تحقّق من ملفات اللعبة عبر المشغّل وراجع حزم التشغيل الرسمية المطابقة لمعمارية البرنامج.']
     ];
     const found=rules.filter(([pattern])=>pattern.test(text)).map(([,tip])=>tip);
     get('rescue-result').textContent=found.length
@@ -166,6 +224,26 @@ export function attachOmniTools({get,node,download,request,start,external}){
     if(!Number.isFinite(fps)||!Number.isFinite(hz)||fps<=0||hz<=0)return;
     const advice=fps<hz?'ابدأ بتقليل تتبع الأشعة أو الظلال، ثم أعد القياس في المشهد نفسه.':'قارن ثبات زمن الإطار في المشهد نفسه، واختر حد FPS مفيدًا لشاشتك إذا كان التذبذب ملحوظًا.';
     get('coach-result').textContent='زمن الإطار التقريبي: '+(1000/fps).toFixed(2)+' ms. فرق القياس عن تردد الشاشة: '+(fps-hz).toFixed(0)+' إطار/ث.\n'+advice+'\nالحساب مبني على الأرقام التي أدخلتها.';
+  };
+  let requirementsJob;
+  get('coach-requirements-form').onsubmit=event=>{
+    event.preventDefault();
+    if(requirementsJob?.state==='running')return;
+    const out=get('coach-requirements');
+    const value=get('coach-app').value.trim();
+    const app=/^(?:https:\/\/store\.steampowered\.com\/app\/)?([1-9]\d{0,9})(?:\/[^\s]*)?$/i.exec(value)?.[1];
+    if(!app){out.textContent='أدخل رقم اللعبة أو رابطها الرسمي على Steam.';return;}
+    out.textContent='جارٍ جلب متطلبات الناشر…';
+    requirementsJob=start('متطلبات لعبة على Steam',async({signal})=>{
+      const data=await request('/api/nexus?kind=game-requirements&q='+app,signal);
+      const link=external({title:'صفحة Steam الأصلية',url:data.url});
+      const details=node('pre',[data.minimum,data.recommended].filter(Boolean).join('\n\n'));
+      details.dir='ltr';
+      out.replaceChildren(node('p','متطلبات الناشر للكمبيوتر. التوافق الفعلي يعتمد على مكونات جهازك وإعداداته.'),details);
+      if(link)out.append(link);
+    },(stopped,error)=>{
+      out.textContent=stopped?'أوقف جلب المتطلبات.':error?.message==='no_requirements'?'لم ينشر Steam متطلبات كمبيوتر لهذه اللعبة في المصدر.':'تعذّر جلب المتطلبات من Steam.';
+    });
   };
   let exercise;
   get('teacher-new').onclick=()=>{

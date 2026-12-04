@@ -34,8 +34,28 @@ function queryURL(endpoint,params){
   return url;
 }
 function year(value){return Number.isInteger(value)&&value>=0&&value<10000?String(value):'';}
+async function reputation(host){
+  const endpoints=['https://security.cloudflare-dns.com/dns-query','https://cloudflare-dns.com/dns-query'];
+  const results=await Promise.all(endpoints.map(async endpoint=>{
+    const url=queryURL(endpoint,{name:host,type:'A'});
+    const response=await fetch(url,{headers:{Accept:'application/dns-json'},redirect:'error',signal:AbortSignal.timeout(4000)});
+    if(!response.ok)throw Error('dns_status');
+    const data=await response.json();
+    return Array.isArray(data.Answer)?data.Answer.filter(row=>row.type===1).map(row=>row.data):[];
+  }));
+  const [filtered,regular]=results;
+  if(!regular.some(ip=>ip!=='0.0.0.0'&&/^\d+(?:\.\d+){3}$/.test(ip)))return 'inconclusive';
+  if(filtered.includes('0.0.0.0'))return 'blocked';
+  if(filtered.some(ip=>/^\d+(?:\.\d+){3}$/.test(ip)))return 'not_blocked';
+  return 'inconclusive';
+}
 function excerpt(value){
  return typeof value==='string'?value.slice(0,5000).replace(/<[^<>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,780):'';
+}
+function steamRequirements(value){
+ if(typeof value!=='string')return '';
+ return value.slice(0,6000).replace(/<br\s*\/?\s*>|<\/li>|<\/p>/gi,'\n')
+  .replace(/<[^<>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\n{2,}/g,'\n').trim().slice(0,2200);
 }
 async function research(query){
   const lang=/\p{Script=Arabic}/u.test(query)?'ar':'en';
@@ -72,6 +92,24 @@ module.exports = async (req, res) => {
     return res.status(405).json({error: 'method'});
   }
   const {kind, q} = req.query || {};
+  if(kind==='game-requirements'){
+    if(typeof q!=='string'||!/^[1-9]\d{0,9}$/.test(q))return res.status(400).json({error:'app'});
+    if(!allowResearch(req)){res.setHeader('Retry-After','60');return res.status(429).json({error:'rate_limit'});}
+    const url=queryURL('https://store.steampowered.com/api/appdetails',{appids:q,cc:'sa',l:'english'});
+    try{
+      const rows=await upstream(url,AbortSignal.timeout(6500));
+      const requirements=rows[q]?.data?.pc_requirements;
+      const minimum=steamRequirements(requirements?.minimum),recommended=steamRequirements(requirements?.recommended);
+      if(!minimum&&!recommended)return res.status(404).json({error:'no_requirements'});
+      return res.json({minimum,recommended,url:'https://store.steampowered.com/app/'+q+'/',source:'Steam',checkedAt:new Date().toISOString()});
+    }catch{return res.status(502).json({error:'steam_unavailable'});}
+  }
+  if(kind==='reputation'){
+    if(typeof q!=='string'||q.length>253||!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/i.test(q)||/\.(?:local|internal|localhost|test|invalid|example|onion)$/i.test(q))return res.status(400).json({error:'domain'});
+    if(!allowResearch(req)){res.setHeader('Retry-After','60');return res.status(429).json({error:'rate_limit'});}
+    try{return res.json({status:await reputation(q),source:'Cloudflare 1.1.1.1 for Families'});}
+    catch{return res.status(502).json({error:'reputation_unavailable'});}
+  }
   if (kind === 'ping') return res.json({ok: true});
   if (kind === 'capabilities') {
     const image=process.env.SB_IMAGE_ENABLED==='true'&&[process.env.SB_CF_ACCOUNT_ID,process.env.SB_CF_AI_TOKEN,process.env.SB_AI_API_KEY,process.env.SB_AI_MODEL].every(value=>Boolean(value?.trim()));

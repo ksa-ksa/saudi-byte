@@ -89,7 +89,7 @@
  <footer><a data-copy-en="Saudi Byte services" href="/#section=home">جميع وظائف سعودي بايت</a><a data-copy-en="Privacy" href="/privacy.html">الخصوصية</a><a data-copy-en="About" href="/about.html">عن الموقع</a></footer>
 
  <dialog id="menu" aria-labelledby="menu-name"><header><h2 data-copy-en="Explore Saudi Byte" id="menu-name">أقسام سعودي بايت</h2><button type="button" data-close aria-label="إغلاق">×</button></header><div id="section-links" class="dialog-links"></div></dialog>
- <dialog id="tasks" aria-labelledby="tasks-name"><header><h2 data-copy-en="Notifications and tasks" id="tasks-name">الإشعارات والمهام</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p id="task-message" role="status">لا توجد مهام في هذه الجلسة.</p><div id="task-list"></div></dialog>
+ <dialog id="tasks" aria-labelledby="tasks-name"><header><h2 data-copy-en="Notifications and tasks" id="tasks-name">الإشعارات والمهام</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p id="task-message" role="status">لا توجد مهام في هذه الجلسة.</p><div id="task-list"></div><details><summary>السجل المحلي</summary><label class="toggle"><input id="task-history-enabled" type="checkbox"> احفظ أسماء المهام وحالتها وتوقيتها</label><button type="button" id="task-history-clear">امسح السجل</button><ol id="task-history-list"></ol></details></dialog>
  <dialog id="health" aria-labelledby="health-name"><header><h2 data-copy-en="Device health" id="health-name">مركز صحة الجهاز</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>يعرض الفحص ما يتيحه المتصفح فعليًا. عدد الخيوط المتاحة والسعة التقريبية لا يمثلان نسبة استهلاك الجهاز. قياس التخزين يخص هذا الموقع.</p><div class="actions"><button type="button" class="red" id="scan-again">ابدأ الفحص</button><a href="/#section=health">أدوات صحة الجهاز الحالية</a></div><pre id="health-result" aria-live="polite"></pre><button type="button" id="health-to-lina">أرسل ملخص الفحص إلى لينا محليًا</button></dialog>
  <dialog id="blackbox" aria-labelledby="box-name"><header><h2 id="box-name">BLACK BOX BYTE</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>اختر سجلًا نصيًا حتى 8 ميغابايت. يُقرأ محليًا، ويعرض الأسطر المطابقة فقط.</p><form id="blackbox-form"><label>ملف السجل<input id="log-file" required type="file" accept=".log,.txt,.json,.csv"></label><label>رشّح بفاصلة عمودية <input id="log-filter" value="error|fatal|crash|exception" required maxlength="120"></label><button class="red">حلّل الملف</button></form><pre id="log-result" aria-live="polite"></pre><button type="button" id="export-log" hidden>نزّل التقرير</button><button type="button" id="blackbox-to-lina">أرفق التقرير في لينا</button></dialog>
  <dialog id="radar" aria-labelledby="radar-name"><header><h2 id="radar-name">GLOBAL RADAR</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>البيانات من صفحات الحالة الرسمية. تظهر الخدمة المتعذّرة على حدة.</p><button type="button" class="red" id="refresh-radar">حدّث الحالة</button><label class="toggle"><input type="checkbox" id="radar-watch"> تابع الحالة كل 60 ثانية ما دامت الصفحة مفتوحة</label><ul id="radar-results"></ul></dialog>
@@ -97,7 +97,7 @@
  <dialog id="omni-tools" class="omni-local" aria-labelledby="omni-tools-title">
    <header><h2 id="omni-tools-title">أدوات لينا OMNI</h2><button type="button" data-close aria-label="إغلاق">×</button></header>
    <details open><summary>مساحة العمل والروتين</summary>
-     <form id="workspace-form"><label>النوع<select id="workspace-kind"><option value="note">ملاحظة</option><option value="task">مهمة</option><option value="routine">روتين</option></select></label>
+     <form id="workspace-form"><label>النوع<select id="workspace-kind"><option value="note">ملاحظة</option><option value="task">مهمة</option><option value="routine">روتين</option><option value="project">مشروع</option></select></label>
        <label>العنوان<input id="workspace-title" required maxlength="100"></label>
        <label>التفاصيل<textarea id="workspace-detail" rows="4" maxlength="1600"></textarea></label>
        <label>التاريخ اختياري<input id="workspace-date" type="date"></label>
@@ -108,6 +108,8 @@
      <ul id="workspace-items"></ul>
      <button type="button" id="workspace-undo">تراجع عن آخر تعديل</button>
      <button type="button" id="workspace-export">صدّر JSON</button>
+     <button type="button" id="workspace-zip">نزّل حزمة ZIP</button>
+     <label>استعادة نسخة مساحة العمل <input type="file" id="workspace-import" accept=".json,application/json"></label>
      <button type="button" id="workspace-report">صدّر تقريرًا نصيًا</button>
      <button type="button" id="workspace-word">صدّر Word</button>
      <button type="button" id="workspace-excel">صدّر Excel</button>
@@ -117,6 +119,8 @@
    <details><summary>GUARDIAN · قراءة عنوان الرابط</summary>
      <form id="guardian-form"><label>الرابط<input id="guardian-url" type="url" maxlength="1500" required></label><button class="red">افحص صيغة الرابط</button></form>
      <output id="guardian-result" aria-live="polite"></output>
+     <button type="button" id="guardian-reputation">تحقّق من حظر النطاق</button>
+     <output id="guardian-reputation-result" aria-live="polite"></output>
    </details>
    <details><summary>RESCUE · فرز رسالة عطل</summary>
      <form id="rescue-form"><label>رسالة العطل أو نتيجة الفحص<textarea id="rescue-message" rows="4" maxlength="1800" required></textarea></label><button class="red">راجع الأدلة</button></form>
@@ -128,6 +132,10 @@
        <label>معدل الشاشة Hz<input id="coach-hz" type="number" min="1" step="any" required></label>
        <button class="red">احسب الفجوة</button>
      </form><output id="coach-result" aria-live="polite"></output>
+     <form id="coach-requirements-form">
+       <label>رابط لعبة Steam أو رقمها <input id="coach-app" required maxlength="180" dir="ltr"></label>
+       <button type="submit">اعرض متطلبات التشغيل المنشورة</button>
+     </form><div id="coach-requirements" aria-live="polite"></div>
    </details>
    <details><summary>TEACHER · تمارين حسابية</summary>
      <form id="teacher-form"><label>المستوى<select id="teacher-level"><option value="quick">أساسي</option><option value="standard">قياسي</option></select></label>
@@ -178,6 +186,7 @@
   <details class="lina-preferences"><summary>الملفات والذاكرة وإعدادات لينا</summary>
     <label>الوضع <select id="lina-mode"><option value="fast">FAST</option><option value="deep">DEEP</option><option value="live">LIVE</option><option value="vision">VISION</option><option value="search">SEARCH</option><option value="creative">CREATIVE</option><option value="code">CODE</option><option value="agent">AGENT</option><option value="memory">MEMORY</option><option value="research">RESEARCH</option><option value="translate">الترجمة إلى اللغة المختارة</option></select></label>
     <label>لغة الترجمة <select id="lina-translate"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option></select></label>
+    <label class="toggle"><input type="checkbox" id="lina-translate-auto"> ترجمة الصوت بالتناوب بين العربية والإنجليزية في وضع الترجمة السحابي</label>
     <label>الأسلوب <select id="lina-tone"><option value="friendly">ودّي</option><option value="concise">مختصر</option><option value="detailed">مفصّل</option></select></label>
     <label>الميكروفون <select id="lina-device"><option value="">افتراضي</option></select></label>
     <label>سرعة الصوت <select id="lina-rate"><option value="0.85">هادئة</option><option value="1" selected>عادية</option><option value="1.15">سريعة</option></select></label>
@@ -189,14 +198,22 @@
     <label class="toggle"><input type="checkbox" id="lina-local-model"> استخدم نموذج المتصفح المحلي إن كان مثبتًا</label>
     <button type="button" id="lina-memory">عرض وتعديل المحادثة المحفوظة</button>
     <div id="lina-memory-panel" hidden>
-      <label>سجل المحادثة بصيغة JSON<textarea id="lina-memory-value" rows="8" maxlength="14000" spellcheck="false" dir="auto"></textarea></label>
+      <label>سجل المحادثة بصيغة JSON<textarea id="lina-memory-value" rows="8" maxlength="70000" spellcheck="false" dir="auto"></textarea></label>
       <button type="button" id="lina-memory-save">احفظ التعديل</button>
+      <details><summary>أرشيف المحادثات المحلي</summary>
+        <label>عنوان المحادثة <input id="archive-title" maxlength="80" dir="auto"></label>
+        <div class="actions"><button type="button" id="archive-save">احفظ في الأرشيف</button><button type="button" id="archive-new">محادثة جديدة</button><button type="button" id="archive-erase">امسح الأرشيف</button></div>
+        <label>ابحث في الأرشيف <input id="archive-search" maxlength="100" type="search" dir="auto"></label>
+        <p id="archive-status" role="status">تُحفظ الرسائل النصية فقط على هذا المتصفح.</p>
+        <ul id="archive-results"></ul>
+      </details>
     </div>
     <div class="actions"><button type="button" id="lina-camera">التقط من الكاميرا</button><button type="button" id="lina-screen">التقط من الشاشة</button><button type="button" id="lina-clear-attachment">أزل المرفق</button></div>
     <label class="toggle"><input type="checkbox" id="remember"> احفظ آخر المحادثات في هذا المتصفح</label><button type="button" id="forget">امسح المحادثة والذاكرة</button>
     <label class="toggle"><input type="checkbox" id="cloud" disabled> أوافق على إرسال الطلب وسياقه والمرفق المختار إلى مزوّد الذكاء الاصطناعي</label>
     <p id="cloud-note">جارٍ التحقق من اتصال المزوّد…</p>
     <label>اختر ملفًا <input type="file" id="attachment" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,audio/*,video/*,.docx,.xlsx,.txt,.json,.js,.py,.md,.log"></label>
+    <label id="lina-ocr-choice" class="toggle" hidden><input type="checkbox" id="lina-ocr"> OCR للـPDF المصوّر — أول صفحتين</label>
     <output id="attachment-note"></output><div id="attachment-preview"></div>
   </details>
  </dialog>

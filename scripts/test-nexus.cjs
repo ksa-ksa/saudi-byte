@@ -9,7 +9,7 @@ const {chromium}=require('playwright-core');
 const {parseAttachment}=require('../lib/omni-attachment.cjs');
 const root=process.env.NEXUS_TEST_ROOT||path.join(__dirname,'..','public');
 const config=require('../vercel.json');
-const type={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.zip':'application/zip','.xml':'application/xml'};
+const type={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.zip':'application/zip','.xml':'application/xml'};
 const api=Object.fromEntries(['nexus','sb-ai-beta','sb-steam-catalog','sb-anime-catalog','sb-cinema-catalog'].map(name=>[name,require('../api/'+name+'.js')]));
 
 function localServer() {
@@ -102,10 +102,13 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#health-result').filter({hasText:'جارٍ الفحص'}).waitFor();
     await page.locator('#health [data-close]').click();
     await page.locator('[data-panel=tasks]').click();
+    await page.locator('#tasks details summary').click();
+    await page.locator('#task-history-enabled').check();
     const first=page.locator('#task-list .task').first();
     await first.getByRole('button',{name:'أوقف المهمة'}).click();
     assert.match(await first.textContent(),/توقفت/);
     assert(Number(await first.locator('progress').getAttribute('value'))<100);
+    await page.locator('#task-history-list li').filter({hasText:'توقفت'}).waitFor();
     await page.unroute(route);
     await page.locator('#tasks [data-close]').click();
 
@@ -160,9 +163,23 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.getByRole('button',{name:'افحص المحتوى'}).click();
     await page.locator('#code-result').filter({hasText:'JSON صالح'}).waitFor();
     await page.locator('#workbench [data-close]').click();
-    await page.locator('#lina summary').click();
+    await page.locator('#lina > .lina-preferences > summary').click();
     await page.locator('#remember').check();
     assert(await page.evaluate(()=>localStorage.getItem('nexus-omni-chat-1')));
+    await page.locator('#lina-memory').click();
+    await page.locator('#lina-memory-panel summary').click();
+    await page.locator('#archive-title').fill('محفوظات التجربة');
+    await page.locator('#archive-save').click();
+    await page.locator('#archive-search').fill('محفوظات');
+    await page.locator('#archive-results button').filter({hasText:'محفوظات التجربة'}).waitFor();
+    allowVoice=true;
+    await page.locator('#archive-new').click();
+    assert.equal(await page.locator('#chat p').count(),0);
+    await page.locator('#archive-results button').filter({hasText:'محفوظات التجربة'}).click();
+    assert(await page.locator('#chat p').count()>0);
+    await page.locator('#archive-results button').filter({hasText:'احذف'}).click();
+    assert.equal(await page.locator('#archive-results li').count(),0);
+    allowVoice=false;
     await page.locator('#forget').click();
     assert.equal(await page.evaluate(()=>localStorage.getItem('nexus-omni-chat-1')),null);
     await page.locator('#lina [data-close]').click();
@@ -210,6 +227,12 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     const workspace=page.waitForEvent('download');
     await page.locator('#workspace-export').click();
     assert.equal((await workspace).suggestedFilename(),'nexus-workspace.json');
+    const zipEvent=page.waitForEvent('download');
+    await page.locator('#workspace-zip').click();
+    const zip=await zipEvent;
+    assert.equal(zip.suggestedFilename(),'nexus-workspace.zip');
+    const bundle=require('fflate').unzipSync(fs.readFileSync(await zip.path()));
+    assert.deepEqual(Object.keys(bundle).sort(),['report.docx','report.txt','workspace.json','workspace.xlsx']);
     for(const [button,extension,mime] of [
       ['word','docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
       ['excel','xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']

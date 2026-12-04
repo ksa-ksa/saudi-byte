@@ -2,6 +2,12 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
   let stream, context, analyser, recorder, generation = 0, frame = 0, pending, muted = false;
   let onset = 0, lastSpeech = 0, began = 0, lastPaint = 0, ambient = .009;
   const maxLength = 12000;
+  const discard = new WeakSet();
+  function discardRecording(){
+    pending?.abort();
+    if(recorder?.state==='recording'){discard.add(recorder);recorder.stop();}
+    onset=0;
+  }
 
   function stop() {
     generation++;
@@ -60,7 +66,7 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
     active.onstop=async()=>{
       if(recorder===active)recorder=undefined;
       onset=0;
-      if(current!==generation||muted)return;
+      if(current!==generation||muted||discard.has(active))return;
       const mime=(active.mimeType||type||'').split(';')[0];
       const data=new Blob(chunks,{type:mime});
       if(data.size<256){onState('listening');return;}
@@ -113,12 +119,10 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
     muted=value;
     stream?.getAudioTracks().forEach(track=>{track.enabled=!value;});
     if(muted){
-      pending?.abort();
-      if(recorder?.state==='recording')recorder.stop();
-      onset=0;
+      discardRecording();
       onLevel(null);
     }
   }
 
-  return {start,stop,setMuted};
+  return {start,stop,setMuted,discardRecording};
 }
