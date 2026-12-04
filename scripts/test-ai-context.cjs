@@ -115,7 +115,8 @@ async function request(question=req.body.question){
    return {ok:false,status:503,json:async()=>({})};
   }
   assert.equal(host,'api.groq.com');
-  assert.equal(data.messages.at(-1).content,query);
+  assert(data.messages.at(-1).content.endsWith(query));
+  for(let i=1;i<data.messages.length;i++)assert.notEqual(data.messages[i].role,data.messages[i-1].role);
   return {ok:true,json:async()=>({choices:[{message:{content:'خلّ ميزانيتك ١٢٠٠ ريال وركّز على أداء 1080p.'}}]})};
  };
  assert.equal((await arabicRequest()).body.provider,'groq');
