@@ -1,11 +1,13 @@
 export function createVoiceTransport({transcribe, onText, onLevel, onState, onError, canRecord, onInterrupt}) {
   let stream, context, analyser, recorder, generation = 0, frame = 0, pending, muted = false;
   let onset = 0, lastSpeech = 0, began = 0, lastPaint = 0, ambient = .009;
+  let pcmNode, pcmCapture, lookback=[];
   const maxLength = 12000;
   const discard = new WeakSet();
   function discardRecording(){
     pending?.abort();
     if(recorder?.state==='recording'){discard.add(recorder);recorder.stop();}
+    lookback=[];
     onset=0;
   }
 
@@ -16,6 +18,11 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
     pending = undefined;
     if (recorder?.state === 'recording') recorder.stop();
     recorder = undefined;
+    pcmCapture=undefined;
+    lookback=[];
+    pcmNode?.port.close();
+    pcmNode?.disconnect();
+    pcmNode=undefined;
     stream?.getTracks().forEach(track => track.stop());
     stream = undefined;
     const previous = context;
@@ -48,7 +55,10 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
       lastSpeech=now;
       if(!recorder && now-onset>(eligibility==='interrupt'?155:45)){
         if(eligibility==='interrupt')onInterrupt();
-        try {record(current,now);}
+        try {
+          if(eligibility==='interrupt'&&pcmNode&&lookback.length)recordWithPrefix(current,now);
+          else record(current,now);
+        }
         catch(error){stop();onError(error);}
       }
     }else if(!recorder)onset=0;
@@ -63,29 +73,85 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
     const chunks=[];
     active.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
     active.onerror=event=>{if(current===generation){stop();onError(event.error||Error('recording'));}};
-    active.onstop=async()=>{
-      if(recorder===active)recorder=undefined;
-      onset=0;
-      if(current!==generation||muted||discard.has(active))return;
+    active.onstop=()=>{
       const mime=(active.mimeType||type||'').split(';')[0];
-      const data=new Blob(chunks,{type:mime});
-      if(data.size<256){onState('listening');return;}
-      const controller=new AbortController();
-      pending=controller;
-      onState('transcribing');
-      try {
-        const text=await transcribe(data,controller.signal);
-        if(current!==generation||controller.signal.aborted)return;
-        if(text)onText(text);
-        else onState('listening');
-      }catch(error){
-        if(current===generation&&!controller.signal.aborted)onError(error);
-      }finally{
-        if(pending===controller)pending=undefined;
-      }
+      void finishClip(active,current,new Blob(chunks,{type:mime}));
     };
     active.start();
     onState('listening');
+  }
+
+  async function finishClip(active,current,data) {
+    if(recorder===active)recorder=undefined;
+    onset=0;
+    if(current!==generation||muted||discard.has(active))return;
+    if(data.size<256){onState('listening');return;}
+    const controller=new AbortController();
+    pending=controller;
+    onState('transcribing');
+    try {
+      const text=await transcribe(data,controller.signal);
+      if(current!==generation||controller.signal.aborted)return;
+      if(text)onText(text);
+      else onState('listening');
+    }catch(error){
+      if(current===generation&&!controller.signal.aborted)onError(error);
+    }finally{
+      if(pending===controller)pending=undefined;
+    }
+  }
+
+  function recordWithPrefix(current,now){
+    const pieces=lookback.slice(),rate=context.sampleRate;
+    const active={state:'recording',stop(){
+      active.state='inactive';
+      pcmCapture=undefined;
+      const ignored=current!==generation||muted||discard.has(active);
+      void finishClip(active,current,ignored?new Blob():pcmWave(pieces,rate));
+    }};
+    pcmCapture=samples=>pieces.push(samples);
+    recorder=active;
+    began=now;
+    onState('listening');
+  }
+
+  function pcmWave(chunks,rate){
+    const total=chunks.reduce((sum,piece)=>sum+piece.length,0);
+    const samples=new Float32Array(total);
+    let offset=0;
+    for(const chunk of chunks){samples.set(chunk,offset);offset+=chunk.length;}
+    const target=16000,length=Math.floor(total*target/rate);
+    const bytes=new ArrayBuffer(44+length*2),view=new DataView(bytes);
+    for(const [i,text] of [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']]){
+      for(let n=0;n<text.length;n++)view.setUint8(i+n,text.charCodeAt(n));
+    }
+    view.setUint32(4,36+length*2,true);
+    view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+    view.setUint32(24,target,true);view.setUint32(28,target*2,true);
+    view.setUint16(32,2,true);view.setUint16(34,16,true);view.setUint32(40,length*2,true);
+    for(let i=0;i<length;i++){
+      const from=Math.floor(i*rate/target),until=Math.max(from+1,Math.floor((i+1)*rate/target));
+      let sum=0;
+      for(let n=from;n<until;n++)sum+=samples[n];
+      view.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(1,sum/(until-from)))*32767),true);
+    }
+    return new Blob([bytes],{type:'audio/wav'});
+  }
+
+  function warmPrefix(ctx,source,current){
+    if(!ctx.audioWorklet||!globalThis.AudioWorkletNode)return;
+    void ctx.audioWorklet.addModule('/nexus/omni-pcm.js').then(()=>{
+      if(generation!==current)return;
+      const keep=Math.ceil(ctx.sampleRate*.4/1024);
+      pcmNode=new AudioWorkletNode(ctx,'nexus-lina-input');
+      pcmNode.port.onmessage=({data})=>{
+        if(generation!==current||muted||!navigator.onLine)return;
+        pcmCapture?.(data);
+        lookback.push(data);
+        if(lookback.length>keep)lookback.shift();
+      };
+      source.connect(pcmNode).connect(ctx.destination);
+    }).catch(()=>{});
   }
 
   async function start(deviceId) {
@@ -103,7 +169,9 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
       if(current!==generation)return false;
       analyser=context.createAnalyser();
       analyser.fftSize=1024;
-      context.createMediaStreamSource(stream).connect(analyser);
+      const source=context.createMediaStreamSource(stream);
+      source.connect(analyser);
+      warmPrefix(context,source,current);
       for(const track of stream.getAudioTracks())track.addEventListener('ended',()=>{
         if(current===generation){stop();onError(Error('microphone_ended'));}
       },{once:true});
