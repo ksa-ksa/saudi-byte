@@ -2,6 +2,7 @@
 const limits=new Map();let total=0,reset=0,probeAt=new Map(),quotaUntil=0;const independentCooldown=new Map();
 const model='gemini-3.8-flash-lite-tts';
 const allowed=new Set(['Kore','Aoede']);
+const saudiVoices=new Set(['aisha','lulwa','noura']);
 const arabicVoices = {
  Aoede: 'Natural Saudi Arabic pronunciation. Warm, friendly, and composed with clear articulation, a relaxed conversational pace, and gentle pauses at punctuation.',
 };
@@ -69,14 +70,15 @@ async function omniSaudiVoice(body,res){
  const key=process.env.SB_GROQ_API_KEY?.trim();
  if(process.env.VERCEL_ENV!=='preview'||!key)return fail(res,503,'not_configured');
  const input=body.text.trim();
- if(input.length>190)return fail(res,400,'invalid_request');
+ const voice=body.saudiVoice??'noura';
+ if(input.length>190||!saudiVoices.has(voice))return fail(res,400,'invalid_request');
  const client=new AbortController();
  res.once?.('close',()=>{if(!res.writableEnded)client.abort();});
  try{
   const response=await fetch('https://api.groq.com/openai/v1/audio/speech',{
    method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
    body:JSON.stringify({
-    model:'canopylabs/orpheus-arabic-saudi',voice:'noura',input,response_format:'wav'
+    model:'canopylabs/orpheus-arabic-saudi',voice,input,response_format:'wav'
    }),signal:AbortSignal.any([client.signal,AbortSignal.timeout(15000)])
   });
   if(response.status===429)return quota(res,'provider_quota',Math.max(5,Math.min(600,Number(response.headers.get('retry-after'))||60)));

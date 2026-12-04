@@ -95,6 +95,17 @@ export function attachOmniTools({get,node,download,request,start,external}){
   get('workspace-export').onclick=()=>download(JSON.stringify({exportedAt:new Date().toISOString(),items:records},null,2),'nexus-workspace.json','application/json');
   const report=()=>records.map(row=>kinds[row.kind]+' — '+row.title+'\n'+row.date+'\n'+row.detail).join('\n\n');
   get('workspace-report').onclick=()=>download(report(),'nexus-workspace-report.txt');
+  get('workspace-pdf').onclick=()=>{
+    if(!records.length){status.textContent='أضف عنصرًا قبل طباعة التقرير.';return;}
+    const print=get('workspace-print');
+    print.querySelector('pre').textContent=report();
+    document.body.dataset.nexusPrint='workspace';
+    window.addEventListener('afterprint',()=>{
+      delete document.body.dataset.nexusPrint;
+      print.querySelector('pre').replaceChildren();
+    },{once:true});
+    window.print();
+  };
   get('workspace-word').onclick=async()=>{
     try{
       const {wordDocument}=await import('./omni-office.js');

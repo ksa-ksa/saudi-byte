@@ -344,7 +344,7 @@
           "value": "(?<section>[a-zA-Z0-9-]{1,35})"
         }
       ],
-      "destination": "/classic.html?sb-section=:section",
+      "destination": "/?nexus-section=:section",
       "permanent": false
     },
     {

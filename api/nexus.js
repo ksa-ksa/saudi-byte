@@ -34,17 +34,20 @@ function queryURL(endpoint,params){
   return url;
 }
 function year(value){return Number.isInteger(value)&&value>=0&&value<10000?String(value):'';}
+function excerpt(value){
+ return typeof value==='string'?value.slice(0,5000).replace(/<[^<>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,780):'';
+}
 async function research(query){
   const lang=/\p{Script=Arabic}/u.test(query)?'ar':'en';
   const wiki='https://'+lang+'.wikipedia.org';
   const jobs=[
-    ['Wikipedia',queryURL(wiki+'/w/api.php',{action:'query',list:'search',srsearch:query,srlimit:'4',format:'json'}),data=>{
-      if(!Array.isArray(data.query?.search))throw Error('format');
-      return data.query.search.map(row=>({title:row.title,url:wiki+'/wiki/'+encodeURIComponent(String(row.title).replaceAll(' ','_'))}));
+    ['Wikipedia',queryURL(wiki+'/w/api.php',{action:'query',generator:'search',gsrsearch:query,gsrlimit:'4',prop:'extracts',exintro:'1',explaintext:'1',exlimit:'4',format:'json',formatversion:'2'}),data=>{
+      if(!Array.isArray(data.query?.pages)){if(data.error)throw Error('format');return [];}
+      return data.query.pages.sort((a,b)=>(a.index||0)-(b.index||0)).map(row=>({title:row.title,url:wiki+'/wiki/'+encodeURIComponent(String(row.title).replaceAll(' ','_')),excerpt:excerpt(row.extract)}));
     }],
-    ['Crossref',queryURL('https://api.crossref.org/works',{query,rows:'4',select:'title,DOI,published'}),data=>{
+    ['Crossref',queryURL('https://api.crossref.org/works',{query,rows:'4',select:'title,DOI,published,abstract'}),data=>{
       if(!Array.isArray(data.message?.items))throw Error('format');
-      return data.message.items.map(row=>({title:row.title?.[0],url:typeof row.DOI==='string'?'https://doi.org/'+row.DOI.split('/').map(encodeURIComponent).join('/'):'',date:year(row.published?.['date-parts']?.[0]?.[0])}));
+      return data.message.items.map(row=>({title:row.title?.[0],url:typeof row.DOI==='string'?'https://doi.org/'+row.DOI.split('/').map(encodeURIComponent).join('/'):'',date:year(row.published?.['date-parts']?.[0]?.[0]),excerpt:excerpt(row.abstract)}));
     }],
     ['Open Library',queryURL('https://openlibrary.org/search.json',{q:query,limit:'3',fields:'key,title,first_publish_year'}),data=>{
       if(!Array.isArray(data.docs))throw Error('format');

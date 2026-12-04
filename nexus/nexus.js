@@ -11,13 +11,14 @@ import {attachOmniTools} from './omni-tools.js';
     if (className) value.className = className;
     return value;
   };
-  const classic = section => '/classic.html?sb-section=' + encodeURIComponent(section);
+  const sectionURL = section => '/#section=' + encodeURIComponent(section);
   const sections = [
-    ['games','الألعاب'],['mods','المودات'],['apps','البرامج والأدوات'],['lab','التجميعات ومختبر الأداء'],
-    ['deals','العروض'],['free','المجانيات'],['upcoming','الألعاب القادمة'],['guides','الشروحات والأخبار'],
-    ['health','صحة الجهاز'],['movies','الأفلام والمسلسلات'],['anime','الأنمي'],['tv','التلفزيون'],
-    ['themes','الثيمات'],['trending','الرائج']
+    ['games','الألعاب','Games'],['mods','المودات','Mods'],['apps','البرامج والأدوات','Software and tools'],['lab','التجميعات ومختبر الأداء','PC builds and benchmarks'],
+    ['deals','العروض','Deals'],['free','المجانيات','Free games'],['upcoming','الألعاب القادمة','Upcoming games'],['guides','الشروحات والأخبار','Guides and news'],
+    ['health','صحة الجهاز','Device health'],['movies','الأفلام والمسلسلات','Film and TV'],['anime','الأنمي','Anime'],['tv','التلفزيون','Television'],
+    ['themes','الثيمات','Themes'],['trending','الرائج','Trending']
   ];
+  const contents=new Map([...sections,['home','خدمات سعودي بايت','Saudi Byte services']].map(([id,ar,en])=>[id,{ar,en}]));
   const link = (txt, href) => {
     const a = node('a', txt);
     a.href = href;
@@ -34,8 +35,8 @@ import {attachOmniTools} from './omni-tools.js';
     } catch { return null; }
   }
 
-  for (const [slug, title] of sections) get('section-links').append(link(title, classic(slug)));
-  get('section-links').append(link('تطبيق الموقع للمتصفح', classic('home')), link('إضافة Chrome وEdge', '/nexus/extension/'));
+  for (const [slug, title] of sections) get('section-links').append(link(title, sectionURL(slug)));
+  get('section-links').append(link('تطبيق الموقع للمتصفح', sectionURL('home')), link('إضافة Chrome وEdge', '/nexus/extension/'));
   for (const [id, label] of [['health','مركز صحة الجهاز'],['blackbox','BLACK BOX BYTE'],['radar','GLOBAL RADAR'],['lina','لينا OMNI'],['workbench','محرر الأكواد والملفات'],['omni-tools','أدوات لينا ومساحة العمل']]) {
     const b = node('button', label);
     b.type = 'button';
@@ -43,6 +44,89 @@ import {attachOmniTools} from './omni-tools.js';
     get('section-links').append(b);
   }
   let unread = 0;
+  const frame=get('nexus-content'), shell=get('nexus-section'), heading=get('nexus-section-heading');
+  let language='ar', frameReady=false, activeSection='';
+  try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
+  function frameLanguage(){
+    const doc=frame.contentDocument;
+    if(doc&&doc.documentElement.lang!==language)doc.querySelector('.lang-switch button[data-lang="'+language+'"]')?.click();
+  }
+  function syncSection(){
+    const slug=new URLSearchParams(location.hash.slice(1)).get('section');
+    activeSection=contents.has(slug)?slug:'';
+    shell.hidden=!activeSection;
+    get('nexus-home').hidden=Boolean(activeSection);
+    for(const item of document.querySelectorAll('.primary a')){
+      const current=activeSection?item.hash==='#section='+activeSection:item.getAttribute('href')==='/';
+      item.classList.toggle('is-current',current);
+      if(current)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
+    }
+    if(!activeSection)return;
+    heading.textContent=contents.get(activeSection)[language];
+    if(!frame.hasAttribute('src'))frame.src='/nexus/content.html?sb-section='+activeSection;
+    if(!frameReady)return;
+    const child=frame.contentDocument;
+    if(child?.querySelector('.page.show')?.id!==activeSection)child?.querySelector('#tabs button[data-p="'+activeSection+'"]:not([data-sb-lab-shortcut])')?.click();
+    get('menu').close();
+    document.querySelectorAll('dialog[open]:not(#lina)').forEach(dialog=>dialog.close());
+    heading.focus({preventScroll:true});
+  }
+  frame.addEventListener('load',()=>{
+    const child=frame.contentDocument;
+    if(!child?.documentElement.classList.contains('nexus-section-page'))return;
+    frameReady=true;
+    frameLanguage();
+    frame.contentWindow.addEventListener('sb-page-opened',event=>{
+      const slug=event.detail?.id;
+      if(!activeSection||!contents.has(slug)||activeSection===slug)return;
+      if(slug==='home'){location.hash='';return;}
+      activeSection=slug;
+      heading.textContent=contents.get(slug)[language];
+      history.replaceState(null,'',sectionURL(slug));
+    });
+    child.addEventListener('click',event=>{
+      const anchor=event.target.closest('a[href]');
+      if(!anchor||anchor.hasAttribute('download')||event.defaultPrevented)return;
+      const url=new URL(anchor.href,location.origin);
+      if(url.origin!==location.origin&&url.protocol==='https:'){
+        anchor.target='_blank';anchor.rel='noopener noreferrer';return;
+      }
+      const slug=url.searchParams.get('sb-section');
+      if(url.origin===location.origin&&contents.has(slug)&&url.pathname==='/'){
+        event.preventDefault();location.hash='section='+slug;
+      }
+    });
+    syncSection();
+  });
+  window.addEventListener('hashchange',syncSection);
+  function setLanguage(next){
+    language=next;
+    document.documentElement.lang=next;
+    document.documentElement.dir=next==='ar'?'rtl':'ltr';
+    get('nexus-language').textContent=next==='ar'?'EN':'ع';
+    get('nexus-language').setAttribute('aria-label',next==='ar'?'Switch to English':'التبديل إلى العربية');
+    for(const item of document.querySelectorAll('[data-copy-en]')){
+      const text=[...item.childNodes].find(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim());
+      if(!text)continue;
+      item.dataset.copyAr??=text.textContent;
+      text.textContent=next==='ar'?item.dataset.copyAr:item.dataset.copyEn;
+    }
+    for(const [slug,ar,en] of sections){
+      const item=get('section-links').querySelector('a[href="/#section='+slug+'"]');
+      if(item)item.textContent=next==='ar'?ar:en;
+    }
+    frameLanguage();
+    if(activeSection)heading.textContent=contents.get(activeSection)[language];
+  }
+  get('nexus-language').onclick=()=>{
+    const next=language==='ar'?'en':'ar';
+    try{localStorage.setItem('directory_lang',next);}catch{}
+    setLanguage(next);
+  };
+  setLanguage(language);
+  const redirectedSection=new URL(location.href).searchParams.get('nexus-section');
+  if(!location.hash&&contents.has(redirectedSection))history.replaceState(null,'',sectionURL(redirectedSection));
+  syncSection();
   function show(id) {
     const dialog = get(id);
     if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
@@ -57,10 +141,11 @@ import {attachOmniTools} from './omni-tools.js';
       if (parent && parent.id !== 'lina') parent.close();
     }
     if (item?.hasAttribute('data-close')) item.closest('dialog')?.close();
-    const section = event.target.closest('a[href^="/classic.html?sb-section="]');
-    if(voiceOn && section && !event.ctrlKey && !event.metaKey){
+    const section = event.target.closest('a[href="/"], a[href^="/#section="]');
+    if(section&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&event.button===0){
       event.preventDefault();
-      window.open(section.href,'_blank','noopener,noreferrer');
+      get('menu').close();
+      if(location.hash===section.hash)syncSection();else location.hash=section.hash;
     }
   });
 
@@ -75,9 +160,10 @@ import {attachOmniTools} from './omni-tools.js';
     task.bar.value = task.percent;
     task.status.textContent = task.percent + '% · ' + states[task.state] + (task.ended ? ' · '+Math.round((task.ended-task.began)/100)/10+' ث' : '');
     task.stop.disabled = task.state !== 'running';
+    if(task.retry)task.retry.hidden=!['failed','stopped'].includes(task.state);
     taskBadge();
   }
-  function start(title, work, failed) {
+  function start(title, work, failed, retry) {
     const controller = new AbortController();
     const row = node('article', null, 'task');
     const task = {controller, row, state:'running', percent:0, bar:node('progress'), status:node('span'), stop:node('button','أوقف المهمة')};
@@ -95,6 +181,12 @@ import {attachOmniTools} from './omni-tools.js';
       failed?.(true);
     };
     row.append(node('strong',title),task.bar,task.status,task.stop);
+    if(retry){
+      task.retry=node('button','أعد المحاولة');
+      task.retry.type='button';
+      task.retry.onclick=retry;
+      row.append(task.retry);
+    }
     get('task-list').prepend(row);
     get('task-message').textContent = 'بدأت مهمة ' + title;
     tasks.unshift(task);
@@ -327,9 +419,11 @@ import {attachOmniTools} from './omni-tools.js';
     const q = get('search-query').value.trim();
     const list = get('search-results');
     const exportSearch=get('omni-export-search');
+    const compare=get('omni-compare-research');
     if (!q) return;
     const research=get('omni-research').checked;
     exportSearch.hidden=true;
+    compare.hidden=true;
     list.replaceChildren(node('li','جارٍ البحث…'));
     searchJob = start(research?'بحث في المصادر العامة':'البحث في ويكيبيديا',async ({signal,progress}) => {
       const data = await request('/api/nexus?kind='+(research?'research':'search')+'&q='+encodeURIComponent(q),signal);
@@ -339,6 +433,7 @@ import {attachOmniTools} from './omni-tools.js';
       const rows=items.map(({a,row})=>{
         const li=node('li');li.append(a);
         if(row.source)li.append(' · '+row.source+(row.date?' · '+row.date:''));
+        if(row.excerpt){const excerpt=node('p',row.excerpt,'research-excerpt');excerpt.dir='auto';li.append(excerpt);}
         return li;
       });
       if(research)rows.push(node('li',sources.join(' | ')));
@@ -346,10 +441,24 @@ import {attachOmniTools} from './omni-tools.js';
       list.replaceChildren(...rows);
       exportSearch.hidden=!items.length;
       exportSearch.onclick=()=>download(
-        ['بحث: '+q,'وقت الجلب: '+(data.checkedAt||new Date().toISOString()),'هذه النتائج عناوين وبيانات مصادر. افتح الروابط لمراجعة المحتوى الكامل.',...sources,...items.map(({row,a},i)=>(i+1)+'. '+a.textContent+' '+(row.date||'')+'\n'+a.href)].join('\n'),
+        ['بحث: '+q,'وقت الجلب: '+(data.checkedAt||new Date().toISOString()),'تتضمن هذه النتائج مقتطفات حين يوفرها المصدر. افتح الروابط لمراجعة المحتوى الكامل.',...sources,...items.map(({row,a},i)=>(i+1)+'. '+a.textContent+' '+(row.date||'')+'\n'+a.href+(row.excerpt?'\n'+row.excerpt:''))].join('\n'),
         'nexus-research.txt'
       );
-    }, stopped => list.replaceChildren(node('li',stopped?'أوقف البحث.':'تعذّر البحث في المصادر.')));
+      const excerpts=items.filter(({row})=>row.excerpt);
+      compare.hidden=!research||excerpts.length<2;
+      compare.onclick=()=>{
+        const reading=excerpts.slice(0,6).map(({row,a},i)=>'['+(i+1)+'] '+a.textContent+' — '+row.source+'\n'+a.href+'\n'+row.excerpt).join('\n\n');
+        attachLocalReport('الموضوع: '+q+'\n'+reading,'search','research-excerpts.txt');
+        get('lina-mode').value='deep';
+        get('chat-input').value='قارني المقتطفات المرفقة، وانسبي الادعاءات إلى أرقام المصادر. افصلي الاتفاق والاختلاف، وحددي ما تعجز المقتطفات عن إثباته.';
+      };
+    }, stopped => list.replaceChildren(node('li',stopped?'أوقف البحث.':'تعذّر البحث في المصادر.')),()=>{
+      if(searchJob?.state==='running')return;
+      get('search-query').value=q;
+      get('omni-research').checked=research;
+      show('search');
+      get('search-form').requestSubmit();
+    });
   };
 
   const endpoints = {
@@ -451,12 +560,14 @@ import {attachOmniTools} from './omni-tools.js';
     }catch{}
   }
   function renderTurn(role,text) {
-    chat.append(node('p',text,role));
+    const turn=node('p',text,role);
+    turn.dir='auto';
+    chat.append(turn);
     chat.scrollTop=chat.scrollHeight;
   }
   for (const turn of turns) renderTurn(turn.role,turn.text);
   const preferencesKey='nexus-omni-preferences-v1';
-  const preferenceIds=['lina-tone','voice-language','lina-translate'];
+  const preferenceIds=['lina-tone','voice-language','lina-translate','lina-rate','lina-saudi-voice'];
   function savePreferences(){
     if(get('lina-private').checked)return;
     try{
@@ -546,6 +657,7 @@ import {attachOmniTools} from './omni-tools.js';
     attachment.dispatchEvent(new Event('change'));
     get(dialog).close();
     show('lina');
+    if(get('lina').classList.contains('lina-live')&&!get('lina').classList.contains('lina-writing'))get('lina-write').click();
     get('lina-mode').value='vision';
     get('chat-input').value='حللي التقرير واذكري القياسات الفعلية والخطوات الآمنة التالية.';
   }
@@ -625,6 +737,7 @@ import {attachOmniTools} from './omni-tools.js';
   }
   window.addEventListener('pagehide',releaseImages);
   function requestCreativeImage(question){
+    if(omniTask?.state==='running')return;
     if(!capabilities?.image||!get('cloud').checked){
       reply('توليد الصور يحتاج مزوّدًا مفعّلًا وموافقتك على الإرسال. لا يوجد توليد متاح هنا حاليًا.');
       return;
@@ -635,7 +748,11 @@ import {attachOmniTools} from './omni-tools.js';
     omniTask=start('توليد صورة لينا',async({signal,progress})=>{
       progress(1,2);
       const response=await fetch('/api/sb-ai-image',{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(28000)]),headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:question,lang:'en',imageMode:true,consent:true})});
-      if(!response.ok||response.headers.get('content-type')?.split(';')[0]!=='image/jpeg')throw Error('image_provider');
+      if(!response.ok){
+        const reason=await response.json().catch(()=>null);
+        throw Error(reason?.error||'image_provider');
+      }
+      if(response.headers.get('content-type')?.split(';')[0]!=='image/jpeg')throw Error('image_provider');
       const picture=await response.blob();
       if(picture.size>3500000||picture.size<4)throw Error('image_size');
       const url=URL.createObjectURL(picture);
@@ -646,10 +763,13 @@ import {attachOmniTools} from './omni-tools.js';
       img.src=url;img.alt='صورة مولدة من وصفك';
       const save=node('button','نزّل الصورة');save.type='button';
       save.onclick=()=>download(picture,'lina-generated.jpg','image/jpeg');
-      chat.append(img,save);
-    },stopped=>{
+      const regenerate=node('button','أعد التوليد');regenerate.type='button';
+      regenerate.onclick=()=>requestCreativeImage(question);
+      chat.append(img,save,regenerate);
+    },(stopped,error)=>{
       if(stopped){voiceWaiting=false;queueListening();return;}
-      reply('تعذّر توليد الصورة من المزوّد. يمكنك إعادة المحاولة لاحقًا.');
+      const notices={image_disabled:'توليد الصور غير مهيأ في هذه النسخة.',image_safety_unavailable:'خدمة مراجعة الصور غير متاحة حاليًا.',image_blocked:'تعذّر الموافقة على وصف الصورة.',image_provider_busy:'مزوّد الصور مشغول مؤقتًا.',image_provider_limit:'بلغ مزوّد الصور حد الاستخدام.'};
+      reply(notices[error?.message]||'تعذّر توليد الصورة من المزوّد. يمكنك إعادة المحاولة لاحقًا.');
     });
   }
 
@@ -789,7 +909,7 @@ import {attachOmniTools} from './omni-tools.js';
     const requested = question.replace(/^(?:افتحي?|انتقلي? إلى|روح(?:ي)? إلى|open)\s+/iu,'');
     if (requested !== question) {
       const section = sections.find(([key,label]) => requested.toLowerCase()===key || label.includes(requested));
-      if (section) return {label:'افتح '+section[1],href:classic(section[0])};
+      if (section) return {label:'افتح '+section[1],href:sectionURL(section[0])};
     }
     return null;
   }
@@ -995,18 +1115,19 @@ import {attachOmniTools} from './omni-tools.js';
     const chunks=text.replace(/```[\s\S]*?```/g,'').match(/.{1,175}(?:\s|$)|.{1,175}/gs)||[];
     let reason='';
     try{
-      for(const chunk of chunks.slice(0,3)){
+      for(const chunk of chunks){
         const words=chunk.trim();
         if(!words)continue;
         const resp=await fetch('/api/sb-ai-voice',{
           method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),
-          body:JSON.stringify({text:words,dialect:language==='ar'?'ar-SA':'en-US',voice:language==='ar'?'Aoede':'Kore',engine:language==='ar'?'omni-groq':'kokoro',consent:true})
+          body:JSON.stringify({text:words,dialect:language==='ar'?'ar-SA':'en-US',voice:language==='ar'?'Aoede':'Kore',engine:language==='ar'?'omni-groq':'kokoro',saudiVoice:get('lina-saudi-voice').value,consent:true})
         });
         if(!resp.ok||resp.headers.get('content-type')?.split(';')[0]!=='audio/wav')throw Error('cloud_voice');
         const blob=await resp.blob();
         signal.throwIfAborted();
         const url=URL.createObjectURL(blob);
         const audio=new Audio(url);
+        audio.playbackRate=Number(get('lina-rate').value)||1;
         try{
           await new Promise((resolve,reject)=>{
             const done=error=>{
@@ -1028,7 +1149,6 @@ import {attachOmniTools} from './omni-tools.js';
           if(speechRequest===controller)speaking=false;
         }
       }
-      if(chunks.length>3)reason='بقية الرد موجودة كتابة.';
     }catch{
       if(!signal.aborted)reason='تعذّر تشغيل الرد الصوتي. الرد الكامل ظاهر كتابة.';
     }finally{
@@ -1047,6 +1167,10 @@ import {attachOmniTools} from './omni-tools.js';
     cancelPlayback();
     const voices=window.speechSynthesis?.getVoices().filter(item=>item.localService)||[];
     const language=/\p{Script=Arabic}/u.test(text)?'ar':'en';
+    if(language==='ar'&&cloudVoice&&get('cloud').checked&&!get('lina-output').value){
+      void speakCloud(text,language);
+      return;
+    }
     const voice=voices.find(item=>item.voiceURI===get('lina-output').value&&item.lang.toLowerCase().startsWith(language))||
       voices.find(item=>item.lang.toLowerCase().startsWith(language)&&/female|zira|samantha|layla|salma|hala/i.test(item.name))||
       voices.find(item=>item.lang.toLowerCase().startsWith(language));
@@ -1066,6 +1190,7 @@ import {attachOmniTools} from './omni-tools.js';
       const utterance=new SpeechSynthesisUtterance(chunk.trim());
       utterance.voice=voice;
       utterance.lang=voice.lang;
+      utterance.rate=Number(get('lina-rate').value)||1;
       utterance.onend=()=>{if(sequence===playback){clearTimeout(playbackWatchdog);next();}};
       utterance.onerror=()=>{
         if(sequence!==playback)return;
@@ -1118,8 +1243,9 @@ import {attachOmniTools} from './omni-tools.js';
     voiceEpoch++;
     voiceOn=false; voiceWaiting=false; muted=false;cloudVoice=false; clearTimeout(voiceTimer);
     transport.stop();
+    clearCapture();
     get('lina-mute').setAttribute('aria-pressed','false');
-    get('lina-mute').textContent='كتم الميكروفون';
+    labelControl('lina-mute','كتم الميكروفون');
     delete orb.dataset.voice;
     const current=recognition;
     recognition=null;
@@ -1169,7 +1295,28 @@ import {attachOmniTools} from './omni-tools.js';
     if(!dialog.open)dialog.show();
     if(!voiceOn)void activateVoice();
   }
+  function labelControl(id,text){
+    const button=get(id);
+    button.title=text;
+    button.querySelector('span').textContent=text;
+  }
+  function toggleLivePanel(key,klass,off,on){
+    const button=get(key);
+    const pressed=get('lina').classList.toggle(klass);
+    button.setAttribute('aria-pressed',String(pressed));
+    labelControl(key,pressed?on:off);
+    return pressed;
+  }
   get('voice-start').onclick=()=>{void activateVoice();};
+  get('lina-mic').onclick=()=>{void activateVoice();};
+  get('lina-write').onclick=()=>{
+    if(toggleLivePanel('lina-write','lina-writing','عرض المحادثة','إخفاء المحادثة'))get('chat-input').focus();
+  };
+  get('lina-settings').onclick=()=>{
+    get('lina').querySelector('.lina-preferences').open=toggleLivePanel('lina-settings','lina-settings-open','إعدادات الصوت','إخفاء الإعدادات');
+  };
+  get('lina-live-file').onclick=()=>attachment.click();
+  get('lina-live-camera').onclick=()=>get('lina-camera').click();
   get('cloud').addEventListener('change',()=>{
     if(get('cloud').checked)return;
     if(omniTask?.state==='running')omniTask.stop.click();
@@ -1180,7 +1327,7 @@ import {attachOmniTools} from './omni-tools.js';
     if(!voiceOn)return;
     muted=!muted;
     get('lina-mute').setAttribute('aria-pressed',String(muted));
-    get('lina-mute').textContent=muted?'إلغاء الكتم':'كتم الميكروفون';
+    labelControl('lina-mute',muted?'إلغاء الكتم':'كتم الميكروفون');
     if(cloudVoice)transport.setMuted(muted);
     else if(muted){
       const current=recognition;recognition=null;current?.abort();
@@ -1194,19 +1341,18 @@ import {attachOmniTools} from './omni-tools.js';
     catch{stopVoice('تعذّر تشغيل الميكروفون المحدد.');}
   };
   for(const [key,klass,off,on] of [['lina-float','lina-mini','تصغير','تكبير'],['lina-expand','lina-full','ملء النافذة','استعادة الحجم']]){
-    const button=get(key);
-    button.onclick=()=>{
-      const panel=get('lina');
-      const pressed=panel.classList.toggle(klass);
-      button.setAttribute('aria-pressed',String(pressed));button.textContent=pressed?on:off;
-    };
+    get(key).onclick=()=>toggleLivePanel(key,klass,off,on);
   }
   get('voice-stop').onclick=()=>stopVoice();
   get('lina-end').onclick=()=>stopVoice();
   get('lina').addEventListener('close',()=>{
     if(get('lina').open)return;
     stopVoice();
-    get('lina').classList.remove('lina-live','lina-mini','lina-full');
+    get('lina').classList.remove('lina-live','lina-mini','lina-full','lina-writing','lina-settings-open');
+    for(const [id,label] of [['lina-float','تصغير'],['lina-expand','ملء النافذة'],['lina-write','عرض المحادثة'],['lina-settings','إعدادات الصوت']]){
+      get(id).setAttribute('aria-pressed','false');
+      labelControl(id,label);
+    }
     clearCapture();
   });
   window.addEventListener('pagehide',()=>{stopVoice();clearCapture();});

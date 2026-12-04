@@ -30,7 +30,7 @@ function localServer() {
       return;
     }
     if(url.pathname==='/' && url.searchParams.has('sb-section')){
-      response.writeHead(307,{Location:'/classic.html?sb-section='+encodeURIComponent(url.searchParams.get('sb-section'))});
+      response.writeHead(307,{Location:'/?nexus-section='+encodeURIComponent(url.searchParams.get('sb-section'))});
       response.end();return;
     }
     if(url.pathname==='/')for(const {key,value} of config.headers.find(rule=>rule.source==='/').headers)response.setHeader(key,value);
@@ -168,9 +168,30 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#lina [data-close]').click();
 
     allowVoice=true;
-    await page.locator('[data-live-entry]').click();
+    await page.locator('.stage [data-live-entry]').click();
     await page.locator('#lina.lina-live').waitFor();
     await page.locator('#lina-state').filter({hasText:'أستمع لك'}).waitFor();
+    assert(!await page.locator('#chat-form').isVisible());
+    await page.locator('#lina-write').click();
+    assert(await page.locator('#chat-form').isVisible());
+    await page.locator('#lina-write').click();
+    const tabs=page.context().pages().length;
+    await page.locator('.primary a[href="/#section=games"]').click();
+    await page.locator('#nexus-section:not([hidden])').waitFor();
+    await page.frameLocator('#nexus-content').locator('#games').waitFor();
+    assert.equal(page.context().pages().length,tabs);
+    assert(await page.locator('#lina.lina-live').isVisible());
+    assert(await page.evaluate(()=>window.voiceStarts)>2);
+    await page.locator('#nexus-language').click();
+    assert.equal(await page.locator('html').getAttribute('lang'),'en');
+    assert.equal(await page.locator('#nexus-section-heading').textContent(),'Games');
+    const frame=page.frameLocator('#nexus-content');
+    await frame.locator('html[lang=en]').waitFor();
+    await page.locator('#nexus-language').click();
+    await frame.locator('html[lang=ar]').waitFor();
+    await page.locator('a.brand').click();
+    await page.locator('#nexus-home:not([hidden])').waitFor();
+    assert(await page.locator('#lina.lina-live').isVisible());
     await page.locator('#lina-mute').click();
     assert.equal(await page.locator('#lina-mute').getAttribute('aria-pressed'),'true');
     await page.locator('#lina-float').click();
@@ -200,6 +221,12 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
       const extracted=await parseAttachment({mime,data},AbortSignal.timeout(4000));
       assert.match(extracted.text,/تحقق من التقرير/);
     }
+    await page.evaluate(()=>{ window.print=()=>{}; });
+    await page.locator('#workspace-pdf').click();
+    assert.equal(await page.locator('body').getAttribute('data-nexus-print'),'workspace');
+    const pdf=await page.pdf({printBackground:false});
+    assert.equal(pdf.subarray(0,4).toString(),'%PDF');
+    await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
     await page.locator('#workspace-undo').click();
     assert.equal(await page.locator('#workspace-items li').count(),0);
 
@@ -221,8 +248,9 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     assert.equal(origin.status(),403);
     assert.equal((await page.request.get(base+'/api/nexus?kind=ping')).status(),200);
     const old=await page.request.get(base+'/?sb-section=games');
-    assert(old.url().includes('/classic.html?sb-section=games'));
-    assert((await old.text()).includes('id="health"'));
+    assert((await old.text()).includes('id="nexus-content"'));
+    const modules=await page.request.get(base+'/nexus/content.html?sb-section=games');
+    assert((await modules.text()).includes('id="health"'));
     const addon=await page.request.get(base+'/nexus/extension/saudi-byte-nexus.zip');
     assert.equal((await addon.body()).subarray(0,2).toString(),'PK');
     assert.deepEqual(errors,[]);

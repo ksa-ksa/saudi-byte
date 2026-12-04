@@ -25,3 +25,33 @@
 .lina-stage .live-orb[data-voice="speaking"] svg {animation:lina-playback-wave .65s ease-in-out alternate infinite}
 @keyframes lina-playback-wave {from{transform:scaleY(.55)}to{transform:scaleY(1.15)}}
 #chat .lina-generated-image {display:block;max-width:100%;height:auto}
+
+[hidden]{display:none!important}
+#nexus-section{min-height:70vh;max-width:1660px;margin-inline:auto;padding:14px clamp(14px,3vw,46px)}
+#nexus-section-heading{font-size:clamp(17px,2.2vw,25px);margin:4px 0 10px}
+#nexus-content{display:block;width:100%;height:calc(100dvh - 146px);min-height:480px;border:1px solid #51212a;border-radius:14px;background:#080609}
+.top .brand img{width:80%;height:auto;margin-inline:auto}
+.stage .identity h1 img{max-width:80%}
+.stage .identity p{font-size:clamp(13px,1.3vw,21px);white-space:normal}
+:is(.stage .health h2,.stage .omni h2,.catalogue h2){font-size:clamp(15px,1.35vw,23px)}
+.quick a,.top .primary :is(a,button){font-size:clamp(12px,1.12vw,17px)}
+#nexus-language{font-size:12px;font-weight:800}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#lina.lina-live[open]:not(.lina-mini):not(.lina-full){inset:auto 12px 12px auto;width:min(100% - 24px,560px)}
+.lina-stage .live-orb{width:clamp(145px,41vw,248px)}
+.lina-stage .live-orb[data-voice="listening"]{border-color:#ff526b;box-shadow:0 0 29px #ef133c80,inset 0 0 23px #f5174a96}
+.lina-stage .live-orb[data-voice="waiting"]{border-color:#bdb1bb;box-shadow:0 0 12px #92818c64}
+.lina-controls button{display:grid;place-items:center;padding:0;inline-size:42px;block-size:42px;margin:0;flex:none}
+.lina-controls svg{inline-size:20px;block-size:20px}
+#lina-end{color:#fff;background:#a20c29;border-color:#e44b66}
+#lina.lina-live .lina-text-controls,#lina.lina-live:not(.lina-writing) :is(#chat,#chat-form),#lina.lina-live:not(.lina-settings-open) .lina-preferences{display:none}
+#lina.lina-live.lina-mini .lina-controls button:is(#lina-settings,#lina-live-camera,#lina-live-file,#lina-write,#lina-expand){display:none}
+#lina.lina-live.lina-full[open]{display:grid;align-content:center}
+#lina.lina-live :is(#chat,#chat-form,.lina-preferences){min-width:0;margin-inline:auto;width:min(100%,640px)}
+#chat p{text-align:start;unicode-bidi:plaintext;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:480px){#nexus-section{padding-inline:9px}#nexus-content{height:calc(100dvh - 138px);min-height:390px}.lina-stage{gap:8px}.lina-controls{gap:5px}}
+@media print{
+  body[data-nexus-print=workspace]>:not(#workspace-print){display:none!important}
+  body[data-nexus-print=workspace] #workspace-print{display:block!important;color:#111;background:white;padding:20mm;line-height:1.6}
+  #workspace-print pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+}

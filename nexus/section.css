@@ -1,0 +1,12 @@
+@font-face{font-family:Cairo Nexus;src:url('/nexus/cairo-arabic.woff2') format('woff2');font-style:normal;font-weight:500 900;font-display:swap}
+.nexus-section-page{color-scheme:dark}
+.nexus-section-page body{background:#080609;color:#f9f0f3;font-family:"Cairo Nexus",Tahoma,Arial,sans-serif}
+.nexus-section-page .shell{display:block;max-width:1540px;margin:auto}
+.nexus-section-page :is(.sidebar,.topbar){display:none!important}
+.nexus-section-page .main{margin-inline:0;max-width:none;width:auto}
+.nexus-section-page main.content{padding:0 clamp(12px,3vw,44px) 32px}
+.nexus-section-page .page :is(.card,.panel,.launch,.item,.game,.sb-stream-card){background-color:#150a0d;border-color:#52242b;border-radius:14px}
+.nexus-section-page .page :is(button,input,select,textarea){border-radius:8px;font-family:inherit}
+.nexus-section-page .page :is(input,select,textarea){color:#fff;background-color:#190d12;border-color:#68313a}
+.nexus-section-page .page :is(h1,h2,h3){line-height:1.35}
+.nexus-section-page a:focus-visible,.nexus-section-page button:focus-visible{outline:2px solid #ff8290;outline-offset:3px}
