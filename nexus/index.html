@@ -160,6 +160,13 @@
      <form id="shopper-form"><label>اسم اللعبة<input id="shopper-query" required minlength="2" maxlength="120"></label><p>ترسل العبارة لمتجر Steam. يظهر السعر بالريال عندما يورده المتجر.</p><button class="red">استعلم عن السعر</button></form>
      <ul id="shopper-results"></ul>
    </details>
+   <details><summary data-copy-en="Compare Saudi store prices">مقارنة أسعار المتاجر السعودية</summary>
+     <form id="retail-form">
+       <label><span data-copy-en="Jarir product link">رابط المنتج من جرير</span><input id="retail-jarir" maxlength="1200" type="url" dir="ltr" required></label>
+       <label><span data-copy-en="eXtra product link">رابط المنتج من إكسترا</span><input id="retail-extra" maxlength="1200" type="url" dir="ltr" required></label>
+       <button class="red" data-copy-en="Compare published prices">قارن السعرين المنشورين</button>
+     </form><div id="retail-results" aria-live="polite"></div>
+   </details>
  </dialog>
  <article id="workspace-print" hidden><h1>مساحة عمل سعودي بايت</h1><pre dir="auto"></pre></article>
  <dialog id="workbench" aria-labelledby="code-name"><header><h2 id="code-name">محرر الأكواد والملفات</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>اكتب JSON أو الصق نصًا برمجيًا. تعرض الأداة فحص البنية لـ JSON وإحصاءات النص، دون تشغيل الكود.</p><form id="code-form"><label>النوع<select id="code-type"><option value="json">JSON</option><option value="text">نص أو كود</option></select></label><label>المحتوى<textarea id="code-input" rows="8" maxlength="100000" required spellcheck="false" dir="ltr"></textarea></label><button class="red">افحص المحتوى</button></form><pre id="code-result" aria-live="polite"></pre><button type="button" id="export-code" hidden>نزّل الناتج</button></dialog>
@@ -212,6 +219,11 @@
     <label class="toggle"><input type="checkbox" id="remember"> احفظ آخر المحادثات في هذا المتصفح</label><button type="button" id="forget">امسح المحادثة والذاكرة</button>
     <label class="toggle"><input type="checkbox" id="cloud" disabled> أوافق على إرسال الطلب وسياقه والمرفق المختار إلى مزوّد الذكاء الاصطناعي</label>
     <p id="cloud-note">جارٍ التحقق من اتصال المزوّد…</p>
+    <label class="toggle"><input type="checkbox" id="lina-free-fallback" disabled> <span data-copy-en="Allow OpenRouter’s free text fallback if Groq is unavailable">اسمح ببديل OpenRouter المجاني للنص إذا تعذّر Groq</span></label>
+    <details><summary data-copy-en="Provider usage for this session">استهلاك المزوّدات في هذه الجلسة</summary>
+      <p data-copy-en="The limits shown here come from provider responses. This is not an account billing report.">الحدود المعروضة من ردود المزوّدات، وقد تتغير بين الطلبات.</p>
+      <ul id="provider-usage" aria-live="polite"></ul>
+    </details>
     <label>اختر ملفًا <input type="file" id="attachment" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,audio/*,video/*,.docx,.xlsx,.txt,.json,.js,.py,.md,.log"></label>
     <label id="lina-ocr-choice" class="toggle" hidden><input type="checkbox" id="lina-ocr"> OCR للـPDF المصوّر — أول صفحتين</label>
     <output id="attachment-note"></output><div id="attachment-preview"></div>

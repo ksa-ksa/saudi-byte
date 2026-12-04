@@ -2,8 +2,9 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync(require('node:path').join(__dirname,'../api/sb-ai-beta.js'),'utf8');
-const sandbox={module:{exports:{}},console,URL,URLSearchParams,AbortSignal,AbortController,process:{env:{}}};
+const entry=require('node:path').join(__dirname,'../api/sb-ai-beta.js');
+const source=fs.readFileSync(entry,'utf8');
+const sandbox={module:{exports:{}},require:require('node:module').createRequire(entry),console,URL,URLSearchParams,AbortSignal,AbortController,process:{env:{}}};
 vm.createContext(sandbox);
 vm.runInContext(source,sandbox,{filename:'sb-ai-beta.js'});
 const run=(q,h=[])=>sandbox.contextRoute(q,h.map(([role,text])=>({role,parts:[{text}]})));

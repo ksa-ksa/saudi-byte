@@ -48,6 +48,39 @@ import {translated,staticTranslations} from './omni-language.js';
   let unread = 0;
   const frame=get('nexus-content'), shell=get('nexus-section'), heading=get('nexus-section-heading');
   const localize=staticTranslations(document.body);
+  const providerEvents=new Map();
+  function renderProviderUsage(){
+    const text=(ar,en)=>language==='en'?en:ar;
+    const rows=[...providerEvents.values()].reverse().map(item=>{
+      const meta=[item.label,text('ردود ناجحة','Successful replies')+' '+item.success,
+        text('أخطاء','Errors')+' '+item.errors];
+      if(item.used!==null)meta.push(text('توكنات أبلغ عنها المزوّد','Provider-reported tokens')+' '+item.used);
+      if(item.remaining!==null)meta.push(text('طلبات متبقية عند آخر رد','Requests left on last reply')+' '+item.remaining);
+      if(item.tokensLeft!==null)meta.push(text('توكنات متبقية عند آخر رد','Tokens left on last reply')+' '+item.tokensLeft);
+      if(item.retry!==null)meta.push(text('مهلة إعادة المحاولة','Retry delay')+' '+item.retry+'s');
+      return node('li',meta.join(' · '));
+    });
+    get('provider-usage').replaceChildren(...rows);
+  }
+  function observeProvider(response){
+    const names={groq:'Groq',groq_vision:'Groq Vision',groq_transcription:'Groq Whisper',groq_voice:'Groq Orpheus',
+      gemini:'Gemini',openrouter:'OpenRouter Free',cloudflare_image:'Cloudflare Workers AI',kokoro:'Kokoro'};
+    const id=response.headers.get('x-sb-provider');
+    if(!Object.hasOwn(names,id)||get('lina-private').checked)return;
+    const count=key=>{
+      const value=response.headers.get(key);
+      return value!==null&&/^\d{1,9}$/.test(value)?Number(value):null;
+    };
+    const entry=providerEvents.get(id)||{label:names[id],success:0,errors:0,used:null};
+    if(response.ok)entry.success++;else entry.errors++;
+    const used=count('x-sb-tokens-used');
+    if(used!==null)entry.used=(entry.used??0)+used;
+    entry.remaining=count('x-sb-requests-left');
+    entry.tokensLeft=count('x-sb-tokens-left');
+    entry.retry=count('retry-after');
+    providerEvents.delete(id);providerEvents.set(id,entry);
+    renderProviderUsage();
+  }
   let language='ar', frameReady=false, activeSection='';
   try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
   function frameLanguage(){
@@ -107,6 +140,7 @@ import {translated,staticTranslations} from './omni-language.js';
     document.documentElement.lang=next;
     document.documentElement.dir=next==='ar'?'rtl':'ltr';
     localize(next);
+    renderProviderUsage();
     get('nexus-language').textContent=next==='ar'?'EN':'ع';
     get('nexus-language').setAttribute('aria-label',next==='ar'?'Switch to English':'التبديل إلى العربية');
     for(const item of document.querySelectorAll('[data-copy-en]')){
@@ -228,6 +262,7 @@ import {translated,staticTranslations} from './omni-language.js';
 
   async function request(path, signal, options) {
     const resp = await fetch(path, {...options,signal:AbortSignal.any([signal, AbortSignal.timeout(27000)])});
+    observeProvider(resp);
     if (!resp.ok) {
       const details=await resp.json().catch(()=>null);
       throw Error(details?.error||String(resp.status));
@@ -607,6 +642,7 @@ import {translated,staticTranslations} from './omni-language.js';
   const cloudStatus=fetch('/api/nexus?kind=capabilities',{signal:AbortSignal.timeout(5500)}).then(r=>r.ok?r.json():null).then(value=>{
     capabilities=value;
     get('cloud').disabled=!value?.assistant;
+    get('lina-free-fallback').disabled=!value?.fallback;
     get('cloud-note').textContent=value?.assistant?'المزوّد مهيّأ. الطلبات والمرفقات المختارة تُرسل بموافقتك.':'المعاينة تعمل بالأدوات المحلية. مزوّد المحادثة العامة غير مهيّأ.';
   }).catch(()=>{get('cloud-note').textContent='تعذّر التحقق من اتصال المزوّد.';});
 
@@ -722,6 +758,7 @@ import {translated,staticTranslations} from './omni-language.js';
       previousTurns=turns.slice();
       turns=[];
       get('cloud').checked=false;
+      get('lina-free-fallback').checked=false;
       get('lina-memory-panel').hidden=true;
       get('lina-clear-attachment').click();
       if(voiceOn)stopVoice('المحادثة الخاصة جاهزة. أعد تشغيل الصوت إذا رغبت.');
@@ -766,18 +803,29 @@ import {translated,staticTranslations} from './omni-language.js';
     imageURLs.clear();
   }
   window.addEventListener('pagehide',releaseImages);
-  function requestCreativeImage(question){
+  function requestCreativeImage(question,reference){
     if(omniTask?.state==='running')return;
     if(!capabilities?.image||!get('cloud').checked){
       reply('توليد الصور يحتاج مزوّدًا مفعّلًا وموافقتك على الإرسال. لا يوجد توليد متاح هنا حاليًا.');
       return;
     }
-    if(!confirm('إرسال وصف الصورة إلى مزوّد التوليد؟ لا ترسل وصفًا يتضمن معلومات خاصة.'))return;
+    if(reference&&(!capabilities.imageEdit||!['image/png','image/jpeg','image/webp'].includes(selectedMime(reference))||reference.size>1250000)){
+      reply('اختر صورة PNG أو JPEG أو WebP بحجم لا يتجاوز 1.25 ميغابايت لاستخدامها في التعديل.');
+      return;
+    }
+    if(!confirm(reference?'إرسال وصف التعديل والصورة إلى Gemini للمراجعة وإلى Cloudflare للتعديل؟':'إرسال وصف الصورة إلى Gemini للمراجعة وإلى Cloudflare للتوليد؟'))return;
     voiceWaiting=voiceOn;
     if(voiceOn)setVoiceState('thinking');
     omniTask=start('توليد صورة لينا',async({signal,progress})=>{
       progress(1,2);
-      const response=await fetch('/api/sb-ai-image',{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(28000)]),headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:question,lang:'en',imageMode:true,consent:true})});
+      const payload={prompt:question,lang:'en',imageMode:true,consent:true,operation:reference?'edit':'generate'};
+      if(reference){
+        payload.attachmentConsent=true;
+        payload.attachment={mime:selectedMime(reference),data:await base64(reference)};
+      }
+      signal.throwIfAborted();
+      const response=await fetch('/api/sb-ai-image',{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(51000)]),headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      observeProvider(response);
       if(!response.ok){
         const reason=await response.json().catch(()=>null);
         throw Error(reason?.error||'image_provider');
@@ -788,13 +836,13 @@ import {translated,staticTranslations} from './omni-language.js';
       const url=URL.createObjectURL(picture);
       imageURLs.add(url);
       if(imageURLs.size>6){const first=imageURLs.values().next().value;URL.revokeObjectURL(first);imageURLs.delete(first);}
-      reply('اكتمل توليد الصورة. يمكنك تنزيلها.');
+      reply(reference?'اكتمل تعديل الصورة. يمكنك تنزيل النتيجة.':'اكتمل توليد الصورة. يمكنك تنزيلها.');
       const img=node('img',null,'lina-generated-image');
-      img.src=url;img.alt='صورة مولدة من وصفك';
+      img.src=url;img.alt=reference?'الصورة المعدلة':'صورة مولدة من وصفك';
       const save=node('button','نزّل الصورة');save.type='button';
       save.onclick=()=>download(picture,'lina-generated.jpg','image/jpeg');
       const regenerate=node('button','أعد التوليد');regenerate.type='button';
-      regenerate.onclick=()=>requestCreativeImage(question);
+      regenerate.onclick=()=>requestCreativeImage(question,reference);
       chat.append(img,save,regenerate);
     },(stopped,error)=>{
       if(stopped){voiceWaiting=false;queueListening();return;}
@@ -998,6 +1046,12 @@ import {translated,staticTranslations} from './omni-language.js';
       return;
     }
     if(mode==='memory'){get('lina-memory').click();return;}
+    if(mode==='creative'&&/^(?:عدّل|عدل|حرّر|حرر|edit|modify|retouch)\s/iu.test(question)){
+      const image=attachment.files[0];
+      if(image)requestCreativeImage(question,image);
+      else reply('أرفق الصورة التي تريد تعديلها أولًا.');
+      return;
+    }
     if(mode==='creative'&&/^(?:ارسم|ولّد|ولد|أنشئ صورة|اصنع صورة|generate an image|draw|illustrate)/iu.test(question)){requestCreativeImage(question);return;}
     if((mode==='search'||mode==='research')&&!attachment.files[0]){
       get('search-query').value=question.slice(0,120);
@@ -1032,7 +1086,8 @@ import {translated,staticTranslations} from './omni-language.js';
       const language=/\p{Script=Arabic}/u.test(question)?'ar':'en';
       const target=spoken&&!file&&cloudVoice&&mode==='translate'&&get('lina-translate-auto').checked
         ?(language==='ar'?'en':'ar'):get('lina-translate').value;
-      const payload={question,lang:language,history:past,voice:voiceOn,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:'omni',consent:true,omniProfile:{mode,tone:get('lina-tone').value,target}};
+      const payload={question,lang:language,history:past,voice:voiceOn,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:'omni',consent:true,
+        fallbackConsent:!file&&get('lina-free-fallback').checked,omniProfile:{mode,tone:get('lina-tone').value,target}};
       if(ocr){
         const {scannedPdfImage}=await import('./omni-pdf.js');
         const scan=await scannedPdfImage(file,signal);
@@ -1180,6 +1235,7 @@ import {translated,staticTranslations} from './omni-language.js';
           method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),
           body:JSON.stringify({text:words,dialect:language==='ar'?'ar-SA':'en-US',voice:language==='ar'?'Aoede':'Kore',engine:language==='ar'?'omni-groq':'kokoro',saudiVoice:get('lina-saudi-voice').value,consent:true})
         });
+        observeProvider(resp);
         if(!resp.ok||resp.headers.get('content-type')?.split(';')[0]!=='audio/wav')throw Error('cloud_voice');
         const blob=await resp.blob();
         signal.throwIfAborted();

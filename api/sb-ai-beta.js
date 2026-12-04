@@ -1,4 +1,5 @@
 'use strict';
+const meter=require('../lib/nexus-provider-meter.cjs');
 const providerCooldown=new Map();
 const groqDefaultModel='openai/gpt-oss-20b';
 let groqDefaultUntil=0;
@@ -120,7 +121,7 @@ module.exports=async function(req,res){
  let answer=(c?.content?.parts||[]).filter(x=>!x.thought&&typeof x.text==='string').map(x=>x.text).join('\n').trim();if(!answer)throw Error('empty_reply');
  if(c?.finishReason==='MAX_TOKENS')answer+='\n\n'+(arabic?'توقف الرد عند حد الطول.':'The reply reached its length limit.');
  const sources=[];for(const item of c?.groundingMetadata?.groundingChunks||[]){try{const u=new URL(item.web?.uri);if(u.protocol==='https:'&&!sources.some(s=>s.url===u.href))sources.push({url:u.href,title:String(item.web?.title||u.hostname).slice(0,200)});}catch{}}
- return {answer,sources};}});
+ return {answer,sources,metric:meter.observed(r,data.usageMetadata)};}});
  // Classic attachments retain Gemini routing. Omni explicitly consents to the bounded text and image routes.
 
  const fallbackInstruction=target?instruction:instruction+(uploaded?.text?' Use the attached text excerpt. Identify partial extraction as a limit.':fresh.length?' Live search records were supplied by the server. Use them and never claim you fetched full articles.':' This fallback has NO live browsing or file access. Disclose this for current questions. Do not invent sources.');
@@ -135,13 +136,22 @@ module.exports=async function(req,res){
   providers.push({name:'groq_vision',run:signal=>compatibleChat('https://api.groq.com/openai/v1/chat/completions',process.env.SB_GROQ_API_KEY,groqVisionModel,multimodal,signal,'quick')});
  }
  if(!newsTopic&&!inline&&process.env.SB_GROQ_API_KEY)providers.push({name:'groq',run:signal=>groqChat(messages,signal,effort)});
- if(!newsTopic&&!inline&&process.env.SB_OPENROUTER_API_KEY)providers.push({name:'openrouter',run:signal=>compatibleChat('https://openrouter.ai/api/v1/chat/completions',process.env.SB_OPENROUTER_API_KEY,process.env.SB_OPENROUTER_MODEL||'openrouter/free',messages,signal,effort)});
+ if(!newsTopic&&!attachment&&!inline&&process.env.SB_OPENROUTER_API_KEY&&(!omni||b.fallbackConsent===true))providers.push({
+  name:'openrouter',
+  run:signal=>compatibleChat('https://openrouter.ai/api/v1/chat/completions',process.env.SB_OPENROUTER_API_KEY,
+   omni||probe?'openrouter/free':process.env.SB_OPENROUTER_MODEL||'openrouter/free',messages,signal,effort,omni||probe)
+ });
  const applicable=probeProvider==='auto'?providers:providers.filter(p=>p.name===probeProvider);
  if(!applicable.length)return fail(res,503,'not_configured');
  const deadline=Date.now()+24000;let last='provider_unavailable';
  for(const p of applicable){if(closed.signal.aborted)return;if(Date.now()>=deadline)break;if((providerCooldown.get(p.name)||0)>Date.now()){last='provider_quota';continue;}
- try{const result=await p.run(AbortSignal.any([closed.signal,AbortSignal.timeout(Math.max(1,Math.min(applicable.length===1?23000:p===applicable.at(-1)?20000:7000,deadline-Date.now())))]));if(newsTopic&&!result.sources.length)return newsUnavailable();console.info('SB_AI success',p.name);return res.status(200).json({answer:result.answer.slice(0,12000),sources:[...result.sources,...fresh.map(x=>({title:x.title,url:x.url}))].filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i).slice(0,10),media,provider:p.name,route:routing.kind});}
- catch(e){if(closed.signal.aborted)return;last=e.code||'provider_unavailable';if(e.terminal)return fail(res,422,'blocked');if(e.status===429)providerCooldown.set(p.name,Date.now()+60000);if([401,403,404].includes(e.status))providerCooldown.set(p.name,Date.now()+120000);console.warn('SB_AI provider failed',p.name,last,e.status||e.name);}
+ try{const result=await p.run(AbortSignal.any([closed.signal,AbortSignal.timeout(Math.max(1,Math.min(applicable.length===1?23000:p===applicable.at(-1)?20000:7000,deadline-Date.now())))]));if(newsTopic&&!result.sources.length)return newsUnavailable();res.removeHeader?.('Retry-After');meter.emit(res,p.name,result.metric);console.info('SB_AI success',p.name,JSON.stringify(result.metric||{}));return res.status(200).json({answer:result.answer.slice(0,12000),sources:[...result.sources,...fresh.map(x=>({title:x.title,url:x.url}))].filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i).slice(0,10),media,provider:p.name,route:routing.kind});}
+ catch(e){if(closed.signal.aborted)return;last=e.code||'provider_unavailable';if(e.terminal)return fail(res,422,'blocked');if(e.status===429){
+  const seconds=Math.max(5,Math.min(300,e.metric?.retryAfter??60));
+  providerCooldown.set(p.name,Date.now()+seconds*1000);
+  res.setHeader('Retry-After',String(seconds));
+ }
+ meter.emit(res,p.name,e.metric);if([401,403,404].includes(e.status))providerCooldown.set(p.name,Date.now()+120000);console.warn('SB_AI provider failed',p.name,last,e.status||e.name);}
  }
  if(newsTopic)return newsUnavailable();
  if(fresh.length)return res.status(200).json({answer:(arabic?'هذه أحدث النتائج المتاحة من المصدر، دون تحليل إضافي:':'Here are the retrieved results, without further AI analysis:')+'\n'+fresh.map(x=>x.title+(x.date?' ('+x.date+')':'')+(x.detail?' — '+x.detail:'')).join('\n'),sources:fresh.map(x=>({title:x.title,url:x.url})),media:[],provider:'search'});
@@ -184,19 +194,20 @@ async function groqChat(messages,signal,effort){
   return result;
  }
 }
-async function compatibleChat(url,key,model,messages,signal,effort){
+async function compatibleChat(url,key,model,messages,signal,effort,privacy=false){
  const router=new URL(url).hostname==='openrouter.ai';
  const payload={model,messages,max_tokens:effort==='quick'?(router?1200:600):effort==='deep'?2300:(router?1800:1400),temperature:.4,stream:false};
- if(router)payload.reasoning={effort:'low',exclude:true};
+ if(router&&privacy)payload.provider={data_collection:'deny',zdr:true};
+ else if(router)payload.reasoning={effort:'low',exclude:true};
  if(!router&&model===groqDefaultModel){payload.reasoning_effort=effort==='deep'?'medium':'low';payload.max_tokens=effort==='quick'?1200:payload.max_tokens;}
  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key.trim()},body:JSON.stringify(payload),signal});
  const data=await r.json().catch(()=>({}));
- if(!r.ok||data.error)throw providerError(r.ok?Number(data.error?.code)||502:r.status);
+ if(!r.ok||data.error)throw Object.assign(providerError(r.ok?Number(data.error?.code)||502:r.status),{metric:meter.observed(r,data.usage)});
  const choice=data.choices?.[0];
  if(choice?.finish_reason==='content_filter'||choice?.native_finish_reason==='SAFETY'||choice?.message?.refusal)throw Object.assign(Error('blocked'),{terminal:true});
  const answer=typeof choice?.message?.content==='string'?choice.message.content.trim():'';
  if(!answer)throw Object.assign(Error('empty reply'),{code:'empty_reply'});
- return {answer,sources:[]};
+ return {answer,sources:[],metric:meter.observed(r,data.usage)};
 }
 function normalizeRoute(q){
  return String(q||'').normalize('NFKC').replace(/[\u064b-\u065f]/g,'').replace(/[أإآ]/g,'ا').replace(/\b(wether|weater|waether)\b/gi,'weather').replace(/\b(stem|steeam)\s+(deals?|discounts?)\b/gi,'steam $2').replace(/\b(anmie|animie|anme)\b/gi,'anime').replace(/\b(latset|lastest)\b/gi,'latest').replace(/\b(sofware|softwear)\b/gi,'software').replace(/\b(calcluate|calcuate)\b/gi,'calculate').replace(/\s+/g,' ').trim();

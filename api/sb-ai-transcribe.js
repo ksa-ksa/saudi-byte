@@ -1,4 +1,5 @@
 'use strict';
+const meter=require('../lib/nexus-provider-meter.cjs');
 
 const formats = {
   'audio/webm': 'webm',
@@ -51,7 +52,12 @@ module.exports = async (req, res) => {
       body: form,
       signal: AbortSignal.any([client.signal,AbortSignal.timeout(10000)]),
     });
-    if (response.status === 429) return fail(429, 'rate_limit');
+    const metric=meter.observed(response);
+    meter.emit(res,'groq_transcription',metric);
+    if (response.status === 429) {
+      res.setHeader('Retry-After',String(Math.max(5,Math.min(300,metric.retryAfter??60))));
+      return fail(429, 'rate_limit');
+    }
     if (!response.ok) return fail(502, 'transcription_unavailable');
     const result = await response.json();
     if (typeof result.text !== 'string') return fail(502, 'transcription_unavailable');

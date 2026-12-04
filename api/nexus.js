@@ -1,6 +1,8 @@
 'use strict';
 
 const {capabilities}=require('../lib/omni-attachment.cjs');
+const {compareProducts}=require('../lib/nexus-retail.cjs');
+const {imageSettings}=require('../lib/nexus-image-settings.cjs');
 
 const monitored = [
   {name: 'GitHub', origin: 'https://www.githubstatus.com'},
@@ -87,6 +89,13 @@ async function research(query){
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  if(req.method==='POST'&&req.query?.kind==='shop-compare'){
+    if(req.headers.origin!=='https://'+req.headers.host)return res.status(403).json({error:'origin'});
+    if(req.body?.consent!==true)return res.status(400).json({error:'consent'});
+    if(!allowResearch(req)){res.setHeader('Retry-After','60');return res.status(429).json({error:'rate_limit'});}
+    try{return res.json(await compareProducts(req.body.links));}
+    catch(error){return res.status(400).json({error:error.message==='different_retailers'?'different_retailers':'product_url'});}
+  }
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({error: 'method'});
@@ -112,8 +121,9 @@ module.exports = async (req, res) => {
   }
   if (kind === 'ping') return res.json({ok: true});
   if (kind === 'capabilities') {
-    const image=process.env.SB_IMAGE_ENABLED==='true'&&[process.env.SB_CF_ACCOUNT_ID,process.env.SB_CF_AI_TOKEN,process.env.SB_AI_API_KEY,process.env.SB_AI_MODEL].every(value=>Boolean(value?.trim()));
-    return res.json({...capabilities(process.env),image});
+    const image=imageSettings().available;
+    const fallback=Boolean(process.env.SB_OPENROUTER_API_KEY?.trim());
+    return res.json({...capabilities(process.env),image,imageEdit:image,fallback});
   }
   if (kind === 'radar') {
     const items = await Promise.all(monitored.map(async ({name, origin}) => {

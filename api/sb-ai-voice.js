@@ -1,4 +1,5 @@
 'use strict';
+const meter=require('../lib/nexus-provider-meter.cjs');
 const limits=new Map();let total=0,reset=0,probeAt=new Map(),quotaUntil=0;const independentCooldown=new Map();
 const model='gemini-3.8-flash-lite-tts';
 const allowed=new Set(['Kore','Aoede']);
@@ -43,6 +44,7 @@ module.exports=async(req,res)=>{
    const {synthesizeKokoro}=await import('../scripts/kokoro-server.mjs');
    const audio=await synthesizeKokoro(b.text,'af_heart');
    res.setHeader('X-SB-Voice-Provider','kokoro');
+   meter.emit(res,'kokoro');
    res.setHeader('Content-Type','audio/wav');
    return res.status(200).send(audio);
   }catch(error){
@@ -81,7 +83,9 @@ async function omniSaudiVoice(body,res){
     model:'canopylabs/orpheus-arabic-saudi',voice,input,response_format:'wav'
    }),signal:AbortSignal.any([client.signal,AbortSignal.timeout(15000)])
   });
-  if(response.status===429)return quota(res,'provider_quota',Math.max(5,Math.min(600,Number(response.headers.get('retry-after'))||60)));
+  const metric=meter.observed(response);
+  meter.emit(res,'groq_voice',metric);
+  if(response.status===429)return quota(res,'provider_quota',Math.max(5,Math.min(600,metric.retryAfter??60)));
   if(!response.ok)return fail(res,502,response.status===401||response.status===403?'provider_auth':'provider_unavailable');
   const data=Buffer.from(await response.arrayBuffer());
   if(data.length<45||data.length>2500000||data.toString('ascii',0,4)!=='RIFF'||data.toString('ascii',8,12)!=='WAVE')return fail(res,502,'audio_format');
