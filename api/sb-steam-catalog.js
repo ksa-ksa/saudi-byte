@@ -46,7 +46,7 @@ module.exports = async function handler(req, res) {
     if (!data || typeof data !== 'object' || data.success === false) throw Error('Invalid Steam response');
     if (path === '/api/storesearch/') return res.json({items:(Array.isArray(data.items) ? data.items : []).slice(0,24)});
     res.setHeader('Cache-Control', term ? 'no-store' : 'public, s-maxage=120, stale-while-revalidate=600');
-    if (path === '/api/featuredcategories/') return res.json({specials:data.specials});
+    if (path === '/api/featuredcategories/') return res.json({specials:data.specials,new_releases:data.new_releases});
     return res.json({results_html:data.results_html ?? data.resultsHtml, total_count:data.total_count});
   } catch {
     return res.status(502).json({error:'Steam temporarily unavailable'});

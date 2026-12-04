@@ -103,10 +103,12 @@ module.exports=async function(req,res){
  if(!newsTopic&&!inline&&process.env.SB_OPENROUTER_API_KEY)providers.push({name:'openrouter',run:signal=>compatibleChat('https://openrouter.ai/api/v1/chat/completions',process.env.SB_OPENROUTER_API_KEY,process.env.SB_OPENROUTER_MODEL||'openrouter/free',messages,signal,effort)});
  const applicable=probeProvider==='auto'?providers:providers.filter(p=>p.name===probeProvider);
  if(!applicable.length)return fail(res,503,'not_configured');
+ const closed=new AbortController();
+ res.once?.('close',()=>{if(!res.writableEnded)closed.abort();});
  const deadline=Date.now()+24000;let last='provider_unavailable';
- for(const p of applicable){if(Date.now()>=deadline)break;if((providerCooldown.get(p.name)||0)>Date.now()){last='provider_quota';continue;}
- try{const result=await p.run(AbortSignal.timeout(Math.max(1,Math.min(applicable.length===1?23000:p===applicable.at(-1)?20000:7000,deadline-Date.now()))));if(newsTopic&&!result.sources.length)return newsUnavailable();console.info('SB_AI success',p.name);return res.status(200).json({answer:result.answer.slice(0,12000),sources:[...result.sources,...fresh.map(x=>({title:x.title,url:x.url}))].filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i).slice(0,10),media,provider:p.name,route:routing.kind});}
- catch(e){last=e.code||'provider_unavailable';if(e.terminal)return fail(res,422,'blocked');if(e.status===429)providerCooldown.set(p.name,Date.now()+60000);if([401,403,404].includes(e.status))providerCooldown.set(p.name,Date.now()+120000);console.warn('SB_AI provider failed',p.name,last,e.status||e.name);}
+ for(const p of applicable){if(closed.signal.aborted)return;if(Date.now()>=deadline)break;if((providerCooldown.get(p.name)||0)>Date.now()){last='provider_quota';continue;}
+ try{const result=await p.run(AbortSignal.any([closed.signal,AbortSignal.timeout(Math.max(1,Math.min(applicable.length===1?23000:p===applicable.at(-1)?20000:7000,deadline-Date.now())))]));if(newsTopic&&!result.sources.length)return newsUnavailable();console.info('SB_AI success',p.name);return res.status(200).json({answer:result.answer.slice(0,12000),sources:[...result.sources,...fresh.map(x=>({title:x.title,url:x.url}))].filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i).slice(0,10),media,provider:p.name,route:routing.kind});}
+ catch(e){if(closed.signal.aborted)return;last=e.code||'provider_unavailable';if(e.terminal)return fail(res,422,'blocked');if(e.status===429)providerCooldown.set(p.name,Date.now()+60000);if([401,403,404].includes(e.status))providerCooldown.set(p.name,Date.now()+120000);console.warn('SB_AI provider failed',p.name,last,e.status||e.name);}
  }
  if(newsTopic)return newsUnavailable();
  if(fresh.length)return res.status(200).json({answer:(arabic?'هذه أحدث النتائج المتاحة من المصدر، دون تحليل إضافي:':'Here are the retrieved results, without further AI analysis:')+'\n'+fresh.map(x=>x.title+(x.date?' ('+x.date+')':'')+(x.detail?' — '+x.detail:'')).join('\n'),sources:fresh.map(x=>({title:x.title,url:x.url})),media:[],provider:'search'});

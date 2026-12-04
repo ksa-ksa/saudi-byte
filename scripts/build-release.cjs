@@ -76,3 +76,6 @@ run(["scripts/build-section-guides.cjs"]);
 // Final post-generation regression checks with the production CSP, isolated network fixtures.
 for(const file of ["assets/sb-cinematic-home.js","assets/sb-ai-navigation.js","assets/sb-ai-beta.js","assets/sb-ai-lite.js","api/csp-report.js"])run(["--check",file]);
 run(["scripts/test-scan-audit.cjs"]);
+
+// Install the Nexus entry page after the existing build and regression checks.
+run(["scripts/build-nexus.cjs"]);

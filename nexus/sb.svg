@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 116" role="img" aria-label="SB">
+<defs><linearGradient id="r" x2="0" y2="1"><stop stop-color="#ff3f4d"/><stop offset=".48" stop-color="#fa1027"/><stop offset="1" stop-color="#98000c"/></linearGradient><linearGradient id="s" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".4" stop-color="#ecedf0"/><stop offset=".56" stop-color="#868890"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+<path fill="url(#r)" d="M86 22h62l-16 16H84c-6 0-11 4-13 9h47l-15 15H68c-5 0-12 7-14 12h51L87 92H14l21-20h2l14-15c-10-3-10-13-2-22 7-9 20-13 37-13z"/>
+<path fill="url(#s)" d="M159 22h51c20 0 24 11 11 25-4 4-9 8-16 10 8 2 9 8 2 17-9 13-20 18-39 18h-64l17-18h52c4 0 9-2 12-6 3-4 1-6-4-6h-48l14-15h43c5 0 9-2 12-6 2-3 1-4-5-4h-54z"/>
+<path fill="#e90020" d="M126 74h49l-12 18h-54z" opacity=".86"/>
+</svg>

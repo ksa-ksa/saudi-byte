@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Saudi Byte Nexus",
+  "version": "0.1.0",
+  "description": "Export a local diagnostic snapshot for BLACK BOX BYTE.",
+  "permissions": ["activeTab"],
+  "action": {"default_popup": "popup.html", "default_title": "Saudi Byte Nexus"}
+}

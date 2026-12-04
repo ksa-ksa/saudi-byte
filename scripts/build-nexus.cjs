@@ -1,0 +1,24 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const {execFileSync} = require('node:child_process');
+const {buildSync} = require('esbuild');
+const root = path.resolve(__dirname,'..');
+const publicDir = path.join(root,'public');
+const artifacts = path.join(publicDir,'nexus');
+const classic = path.join(publicDir,'classic.html');
+const homepage = path.join(publicDir,'index.html');
+const isProduction = process.env.VERCEL_ENV === 'production';
+
+fs.rmSync(artifacts,{recursive:true,force:true});
+fs.mkdirSync(path.join(artifacts,'extension'),{recursive:true});
+for(const asset of ['eclipse.webp','eclipse-mobile.webp','sb.svg','nexus.css'])fs.copyFileSync(path.join(root,'nexus',asset),path.join(artifacts,asset));
+buildSync({entryPoints:[path.join(root,'nexus/nexus.js')],outfile:path.join(artifacts,'nexus.js'),bundle:true,minify:true,target:'es2022'});
+fs.copyFileSync(path.join(root,'nexus','extension.html'),path.join(artifacts,'extension','index.html'));
+execFileSync('zip',['-q',path.join(artifacts,'extension','saudi-byte-nexus.zip'),'manifest.json','popup.html','popup.css','popup.js'],{cwd:path.join(root,'extension')});
+
+const old = fs.readFileSync(homepage,'utf8').replace(/<meta name="robots"[^>]*>/gi,'');
+fs.writeFileSync(classic,old.replace('</head>','<meta name="robots" content="noindex,follow"></head>'));
+const replacement = fs.readFileSync(path.join(root,'nexus','index.html'),'utf8').replace('<!-- NEXUS_ROBOTS -->',isProduction?'':'<meta name="robots" content="noindex,nofollow">');
+fs.writeFileSync(homepage,replacement);

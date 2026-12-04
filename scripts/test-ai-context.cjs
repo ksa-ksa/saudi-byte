@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../api/sb-ai-beta.js'),'utf8');
-const sandbox={module:{exports:{}},console,URL,URLSearchParams,AbortSignal,process:{env:{}}};
+const sandbox={module:{exports:{}},console,URL,URLSearchParams,AbortSignal,AbortController,process:{env:{}}};
 vm.createContext(sandbox);
 vm.runInContext(source,sandbox,{filename:'sb-ai-beta.js'});
 const run=(q,h=[])=>sandbox.contextRoute(q,h.map(([role,text])=>({role,parts:[{text}]})));
@@ -133,5 +133,13 @@ async function request(question=req.body.question){
  sandbox.fetch=async input=>{calls.push(new URL(input).hostname);return {ok:true,json:async()=>({candidates:[{finishReason:'PROHIBITED_CONTENT'}]})};};
  assert.equal((await arabicRequest()).code,422);
  assert.deepEqual(calls,['generativelanguage.googleapis.com']);
- console.log('Routing, Arabic context budget, failover, attachment privacy, and provider safeguards passed');
+ let close;
+ const disconnected={setHeader(){},once(event,handler){assert.equal(event,'close');close=handler;},status(){throw Error('Unexpected response after disconnect');}};
+ sandbox.fetch=async (_input,{signal})=>{
+  close();
+  assert(signal.aborted,'The cloud request must be aborted on client close');
+  signal.throwIfAborted();
+ };
+ await sandbox.module.exports({...req,headers:{...req.headers,'x-vercel-forwarded-for':'fixture-close'},body:{question:'Explain merge sort in one sentence',lang:'en'}},disconnected);
+ console.log('Routing, Arabic context budget, failover, attachment privacy, cancellation, and provider safeguards passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

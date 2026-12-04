@@ -1,0 +1,150 @@
+'use strict';
+
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const http=require('node:http');
+const path=require('node:path');
+const {test}=require('node:test');
+const {chromium}=require('playwright-core');
+const root=process.env.NEXUS_TEST_ROOT||path.join(__dirname,'..','public');
+const config=require('../vercel.json');
+const type={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.zip':'application/zip','.xml':'application/xml'};
+const api=Object.fromEntries(['nexus','sb-ai-beta','sb-steam-catalog','sb-anime-catalog','sb-cinema-catalog'].map(name=>[name,require('../api/'+name+'.js')]));
+
+function localServer() {
+  return http.createServer(async (request,response)=>{
+    const url=new URL(request.url,'http://localhost');
+    if(url.pathname.startsWith('/api/')){
+      const handler=api[url.pathname.slice(5)];
+      response.status=code=>{response.statusCode=code;return response;};
+      response.json=body=>{response.setHeader('Content-Type','application/json');response.end(JSON.stringify(body));};
+      if(!handler)return response.status(404).json({error:'missing'});
+      request.query=Object.fromEntries(url.searchParams);
+      if(request.method==='POST'){
+        const chunks=[];
+        for await(const chunk of request)chunks.push(chunk);
+        try{request.body=JSON.parse(Buffer.concat(chunks));}catch{}
+      }
+      try{await handler(request,response);}catch{if(!response.headersSent)response.status(500).json({error:'server'});}
+      return;
+    }
+    if(url.pathname==='/' && url.searchParams.has('sb-section')){
+      response.writeHead(307,{Location:'/classic.html?sb-section='+encodeURIComponent(url.searchParams.get('sb-section'))});
+      response.end();return;
+    }
+    if(url.pathname==='/')for(const {key,value} of config.headers.find(rule=>rule.source==='/').headers)response.setHeader(key,value);
+    const file=path.join(root,url.pathname==='/'?'index.html':url.pathname.replace(/\/$/,'/index.html'));
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){
+      response.writeHead(404);response.end();return;
+    }
+    response.setHeader('Content-Type',type[path.extname(file)]||'application/octet-stream');
+    fs.createReadStream(file).pipe(response);
+  });
+}
+
+test('Nexus Chromium: local tools, privacy, cancellation and regression anchors', {timeout:60000},async()=>{
+  const server=localServer();
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+server.address().port;
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:1440,height:920},acceptDownloads:true});
+    page.setDefaultTimeout(7000);
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.addInitScript(()=>{
+      window.voiceStarts=0;
+      window.SpeechRecognition=class {
+        start(){window.voiceStarts++;this.onstart?.();}
+        abort(){this.onend?.();}
+      };
+    });
+    page.on('dialog',dialog=>dialog.dismiss());
+    const response=await page.goto(base,{waitUntil:'domcontentloaded'});
+    assert.equal(response.status(),200);
+    assert((await response.allHeaders())['content-security-policy'].includes("object-src 'none'"));
+    assert.equal(await page.title(),'سعودي بايت | الألعاب والكمبيوتر والتقنية');
+    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
+    assert.equal(JSON.parse(await page.locator('script[type="application/ld+json"]').textContent()).name,'سعودي بايت');
+    assert.equal(await page.evaluate(()=>window.voiceStarts),0);
+    await page.locator('.hero-art img').evaluate(img=>img.decode());
+    if(process.env.NEXUS_SHOTS)await page.screenshot({path:path.join(process.env.NEXUS_SHOTS,'nexus-desktop.png')});
+    for(const width of [320,390,768,1024,1440]){
+      await page.setViewportSize({width,height:920});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),String(width));
+    }
+    await page.locator('#scan').click();
+    await page.locator('#health-result').filter({hasText:'ردود: 3 من 3'}).waitFor();
+    assert.equal(await page.locator('#gauge-value').textContent(),'100%');
+    await page.locator('#health [data-close]').click();
+
+    const route='**/api/nexus?kind=ping';
+    await page.route(route,()=>{});
+    await page.locator('#scan').click();
+    await page.locator('#health-result').filter({hasText:'جارٍ الفحص'}).waitFor();
+    await page.locator('#health [data-close]').click();
+    await page.locator('[data-panel=tasks]').click();
+    const first=page.locator('#task-list .task').first();
+    await first.getByRole('button',{name:'أوقف المهمة'}).click();
+    assert.match(await first.textContent(),/توقفت/);
+    assert(Number(await first.locator('progress').getAttribute('value'))<100);
+    await page.unroute(route);
+    await page.locator('#tasks [data-close]').click();
+
+    let leaked=false;
+    page.on('request',r=>{if((r.postData()||'').includes('nexus-private-marker'))leaked=true;});
+    await page.locator('[data-panel=blackbox]').first().click();
+    await page.locator('#log-file').setInputFiles({name:'sample.log',mimeType:'text/plain',buffer:Buffer.from('ok\nerror nexus-private-marker\nnormal')});
+    await page.getByRole('button',{name:'حلّل الملف'}).click();
+    await page.locator('#log-result').filter({hasText:'السطور المطابقة: 1 من 3'}).waitFor();
+    const log=page.waitForEvent('download');
+    await page.locator('#export-log').click();
+    assert.equal((await log).suggestedFilename(),'black-box-byte-report.txt');
+    assert.equal(leaked,false);
+    await page.locator('#blackbox [data-close]').click();
+
+    await page.locator('.orb').click();
+    await page.locator('#voice-start').click();
+    assert.equal(await page.evaluate(()=>window.voiceStarts),0);
+    await page.locator('#chat-input').fill('احسب ٢٢ × ٣');
+    await page.locator('#chat-form button').click();
+    await page.locator('#chat p').filter({hasText:/^66$/}).waitFor();
+    await page.locator('#chat-input').fill('ابحثي بالويب عن Saudi Arabia ثم افتحي فحص الجهاز');
+    await page.locator('#chat-form button').click();
+    await page.getByRole('button',{name:'راجع البحث وأرسله'}).click();
+    assert.equal(await page.locator('#search-query').inputValue(),'Saudi Arabia');
+    await page.locator('#search [data-close]').click();
+    await page.locator('#chat-input').fill('افتحي محرر الأكواد');
+    await page.locator('#chat-form button').click();
+    await page.locator('#code-input').fill('{"test":1}');
+    await page.getByRole('button',{name:'افحص المحتوى'}).click();
+    await page.locator('#code-result').filter({hasText:'JSON صالح'}).waitFor();
+    await page.locator('#workbench [data-close]').click();
+    await page.locator('#lina summary').click();
+    await page.locator('#remember').check();
+    assert(await page.evaluate(()=>localStorage.getItem('nexus-omni-chat-1')));
+    await page.locator('#forget').click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('nexus-omni-chat-1')),null);
+    await page.locator('#lina [data-close]').click();
+
+    const searchError=await page.request.get(base+'/api/nexus?kind=search');
+    assert.equal(searchError.status(),400);
+    const origin=await page.request.post(base+'/api/sb-ai-beta',{headers:{Origin:'https://unrelated.example'},data:{question:'Hello',lang:'en'}});
+    assert.equal(origin.status(),403);
+    assert.equal((await page.request.get(base+'/api/nexus?kind=ping')).status(),200);
+    const old=await page.request.get(base+'/?sb-section=games');
+    assert(old.url().includes('/classic.html?sb-section=games'));
+    assert((await old.text()).includes('id="health"'));
+    const addon=await page.request.get(base+'/nexus/extension/saudi-byte-nexus.zip');
+    assert.equal((await addon.body()).subarray(0,2).toString(),'PK');
+    assert.deepEqual(errors,[]);
+    if(process.env.NEXUS_SHOTS){
+      await page.setViewportSize({width:390,height:844});
+      await page.screenshot({path:path.join(process.env.NEXUS_SHOTS,'nexus-mobile.png')});
+    }
+  } finally {
+    await browser.close();
+    server.closeAllConnections();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});
