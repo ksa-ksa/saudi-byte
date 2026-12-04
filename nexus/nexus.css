@@ -55,33 +55,103 @@ dialog textarea,dialog select{width:100%;color:var(--white);background:#0a080a;b
 .stage::after{background:linear-gradient(0deg,var(--black) 30%,transparent 78%)}
 }
 
-/* Cinematic focal area: preserve existing DOM and behavior. */
+/* Frame the artwork and keep the primary controls legible over it. */
+.stage{
+  --hero-fade:linear-gradient(to bottom,#08080a1a 0%,transparent 28%,transparent 78%,var(--black) 100%);
+  isolation:isolate;
+}
 .stage .hero-art{pointer-events:none;overflow:hidden}
-.stage .identity{position:relative;z-index:1}
-.stage .health,.stage .omni{background:linear-gradient(145deg,rgba(18,17,20,.84),rgba(9,9,11,.92));border-color:#513139}
+.stage .hero-art img{
+  object-position:50% 51%;
+  filter:saturate(.86);
+}
+.stage::after{background:var(--hero-fade)}
+.stage .identity{
+  position:relative;
+  z-index:1;
+  filter:none;
+  text-shadow:0 2px 9px #080809;
+}
+.stage .identity img{
+  display:block;
+  width:clamp(97px,9.2vw,163px);
+  height:auto;
+  margin:0 auto 7px;
+  filter:drop-shadow(0 3px 9px #090507) drop-shadow(0 0 13px #a32c494d);
+}
+.stage .identity h1 span{
+  font-size:clamp(30px,3.15vw,53px);
+  letter-spacing:-.035em;
+}
+.stage .identity h1 em{color:#f34056}
+.stage .identity small{color:#e4dce1}
+.stage .health,.stage .omni{
+  background:linear-gradient(135deg,#111013ef,#101013cf 54%,#111012ee);
+  border-color:#56343e;
+  box-shadow:0 12px 34px #0005;
+}
 .health-metrics dd{min-width:0;overflow-wrap:anywhere}
-.stage .orb{background:radial-gradient(circle at 48% 46%,#5b1828 0%,#210e18 38%,#09090d 73%);border-color:#d15a69;box-shadow:0 0 0 5px #bf314016,0 0 24px #b52a3540,inset 0 0 20px #dd52602b}
-.stage .orb:focus-visible,.stage .orb:hover{border-color:#ff9ca6;box-shadow:0 0 0 5px #bf314026,0 0 25px #d84f5d66}
-.stage .orb svg{color:#fff4f5;filter:drop-shadow(0 0 5px #ef8591)}
+.stage .omni{border-color:#69404c}
+.stage .omni .orb{
+  position:relative;
+  max-width:196px;
+  background:radial-gradient(circle at 52% 41%,#68182d 0%,#340f20 38%,#140d17 67%,#0c0a10 78%);
+  border:1px solid #e58090;
+  box-shadow:0 0 0 5px #a83b511f,0 10px 24px #080609,0 0 23px #c3294a38,inset 0 0 16px #f2728a3d;
+}
+.stage .omni .orb::before,.stage .omni .orb::after{
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  border-radius:50%;
+}
+.stage .omni .orb::before{inset:6px;border:1px solid #f378914d}
+.stage .omni .orb::after{inset:12px;border:1px solid #eb658328}
+.stage .omni .orb:focus-visible,.stage .omni .orb:hover{
+  border-color:#ffc4cb;
+  box-shadow:0 0 0 5px #bf314031,0 0 24px #d84f5d66,inset 0 0 16px #f2728a40;
+}
+.stage .omni .orb svg{
+  position:relative;
+  z-index:1;
+  width:82%;
+  color:#fff3f5;
+  filter:drop-shadow(0 0 5px #ee7891);
+}
+.quick a{border-color:#443137}
+.quick svg,.modules svg{color:#eda6af;filter:none}
 @media(min-width:1101px){
-.stage{grid-template-columns:minmax(260px,1fr) minmax(0,1.65fr) minmax(260px,1fr);align-items:end;padding-bottom:64px;min-height:clamp(540px,43vw,820px)}
-.stage .identity{align-self:start;margin-top:-36px}
-.stage .health,.stage .omni{align-self:end}
-.stage .omni{grid-template-columns:minmax(0,1fr) minmax(105px,1.12fr)}
-.stage .orb{max-width:174px}
-.stage .hero-art img{object-fit:cover;object-position:center center;filter:saturate(.76)}
+  .stage{
+    grid-template-columns:minmax(255px,1fr) minmax(0,1.67fr) minmax(265px,1fr);
+    align-items:end;
+    gap:clamp(17px,2.4vw,42px);
+    min-height:clamp(545px,44.5vw,820px);
+    padding-bottom:64px;
+  }
+  .stage .identity{align-self:start;margin-top:clamp(-53px,-3.9vw,-35px)}
+  .stage .health,.stage .omni{align-self:end;margin-bottom:5px}
+  .stage .omni{grid-template-columns:minmax(0,.92fr) minmax(115px,1.35fr);gap:11px}
+  .stage .omni h2{font-size:clamp(16px,1.53vw,25px)}
+}
+@media(min-width:821px) and (max-width:1100px){
+  .stage .omni .orb{max-width:139px}
+  .stage .identity{margin-top:-30px}
 }
 @media(max-width:820px){
-.stage .hero-art{height:clamp(310px,64vw,510px)}
-.stage .hero-art img{height:100%;object-position:center center}
-.stage::after{background:linear-gradient(to bottom,#08080915 0,transparent 20%,transparent 38%,#080809 70%)}
-.stage .identity{min-height:clamp(280px,56vw,430px)}
+  .stage{--hero-height:clamp(365px,68vw,510px)}
+  .stage .hero-art,.stage::after{height:var(--hero-height)}
+  .stage .hero-art img{height:100%;object-position:50% 52%}
+  .stage .identity{min-height:calc(var(--hero-height) - 73px)}
+  .stage .omni .orb{max-width:174px}
+}
+@media(min-width:821px) and (max-width:900px){
+  .top{gap:9px}
 }
 @media(max-width:525px){
-.stage .omni{grid-template-columns:minmax(0,1fr) minmax(100px,1fr)}
-.stage .orb{max-width:150px}
-.stage .identity{min-height:300px}
-.stage .hero-art{height:340px}
+  .stage .omni{grid-template-columns:minmax(0,1fr) minmax(110px,1.15fr);gap:11px}
+  .stage .omni .orb{width:100%;max-width:158px}
+  .stage .identity img{width:97px}
+  .stage .identity h1 span{font-size:clamp(29px,8vw,41px)}
 }
 
 /* Crowned cinematic scene: artwork and controls remain separate. */
