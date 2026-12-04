@@ -61,6 +61,7 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     });
     let allowVoice=false;
     page.on('dialog',dialog=>allowVoice?dialog.accept():dialog.dismiss());
+    await page.route('**/api/sb-steam-catalog?*',route=>route.fulfill({json:{new_releases:{items:Array.from({length:7},(_,i)=>({id:100+i,name:'Catalogue fixture '+(i+1)}))}}}));
     const response=await page.goto(base,{waitUntil:'domcontentloaded'});
     assert.equal(response.status(),200);
     assert((await response.allHeaders())['content-security-policy'].includes("object-src 'none'"));
@@ -68,7 +69,22 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
     assert.equal(JSON.parse(await page.locator('script[type="application/ld+json"]').textContent()).name,'سعودي بايت');
     assert.equal(await page.evaluate(()=>window.voiceStarts),0);
-    await page.locator('.hero-art img').evaluate(img=>img.decode());
+    await page.locator('.hero-art picture img').evaluate(img=>img.decode());
+    await page.locator('.reference-warrior').evaluate(img=>img.decode());
+    const catalogue=page.locator('[data-catalogue=games]');
+    await catalogue.scrollIntoViewIfNeeded();
+    await catalogue.locator('.poster').first().waitFor();
+    assert.equal(await catalogue.locator('.poster').count(),4);
+    const next=catalogue.getByRole('button',{name:'العناصر التالية'});
+    const previous=catalogue.getByRole('button',{name:'العناصر السابقة'});
+    assert(await previous.isDisabled());
+    await next.click();
+    assert.equal(await catalogue.locator('.poster').count(),3);
+    assert.equal(await catalogue.locator('.poster').first().getAttribute('href'),'https://store.steampowered.com/app/104/');
+    assert(await next.isDisabled());
+    await previous.click();
+    assert.equal(await catalogue.locator('.poster').first().getAttribute('href'),'https://store.steampowered.com/app/100/');
+    await page.evaluate(()=>scrollTo(0,0));
     if(process.env.NEXUS_SHOTS)await page.screenshot({path:path.join(process.env.NEXUS_SHOTS,'nexus-desktop.png')});
     for(const width of [320,390,768,1024,1440]){
       await page.setViewportSize({width,height:920});

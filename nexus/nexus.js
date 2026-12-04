@@ -296,37 +296,75 @@
   };
 
   const endpoints = {
-    anime: ['/api/sb-anime-catalog',data => (data.data?.trending?.media||[]).map(item => ({title:item.title?.english||item.title?.romaji,url:item.siteUrl,image:item.coverImage?.medium}))],
+    anime: ['/api/sb-anime-catalog',data => (data.data?.newest?.media||data.data?.trending?.media||[]).map(item => ({
+      title:item.title?.english||item.title?.romaji,url:item.siteUrl,image:item.coverImage?.large||item.coverImage?.medium
+    }))],
     cinema: ['/api/sb-cinema-catalog?type=movie',data=>data.items],
-    games: ['/api/sb-steam-catalog?path=%2Fapi%2Ffeaturedcategories%2F&l=arabic',data=>(data.new_releases?.items||[]).map(item => ({title:item.name,url:'https://store.steampowered.com/app/'+Number(item.id)+'/',image:item.large_capsule_image||item.small_capsule_image}))]
+    games: ['/api/sb-steam-catalog?path=%2Fapi%2Ffeaturedcategories%2F&l=arabic',data=>(data.new_releases?.items||[])
+      .filter(item=>Number.isSafeInteger(Number(item.id))&&Number(item.id)>0)
+      .map(item => ({
+        title:item.name,
+        url:'https://store.steampowered.com/app/'+Number(item.id)+'/',
+        image:'https://cdn.cloudflare.steamstatic.com/steam/apps/'+Number(item.id)+'/library_600x900.jpg',
+        fallback:item.large_capsule_image||item.small_capsule_image
+      }))]
   };
+  function poster(item) {
+    const a=external(item);
+    if(!a)return null;
+    a.className='poster';
+    const caption=node('span',a.textContent,'poster-caption');
+    caption.title=caption.textContent;
+    const img=node('img');
+    img.alt='';
+    img.loading='lazy';
+    const missing=node('span','—','art-empty');
+    const image=external({url:item.image,title:'صورة'});
+    let fallback=external({url:item.fallback,title:'صورة'});
+    if(image){
+      img.onerror=()=>{
+        if(fallback) {
+          img.src=fallback.href;
+          fallback=null;
+        } else img.replaceWith(missing);
+      };
+      img.src=image.href;
+    }
+    a.replaceChildren(image?img:missing,caption);
+    return a;
+  }
   function showCatalogue(card) {
-    const [path, normalize] = endpoints[card.dataset.catalogue];
-    const container = card.querySelector('.posters');
-    fetch(path,{signal:AbortSignal.timeout(10500)}).then(result => {
-      if (!result.ok) throw Error('upstream');
+    const [path,normalize]=endpoints[card.dataset.catalogue];
+    const container=card.querySelector('.posters');
+    fetch(path,{signal:AbortSignal.timeout(10500)}).then(result=>{
+      if(!result.ok)throw Error('upstream');
       return result.json();
-    }).then(data => {
-      const rows = (normalize(data)||[]).slice(0,4).map(item => {
-        const a = external(item);
-        if (!a) return null;
-        a.className = 'poster';
-        const caption = node('span',a.textContent);
-        caption.title = caption.textContent;
-        const img = node('img');
-        img.alt = '';
-        img.loading = 'lazy';
-        const replacement = node('span','—','art-empty');
-        const image = external({url:item.image,title:'صورة'});
-        a.replaceChildren(image ? img : replacement,caption);
-        if (image) {
-          img.onerror = () => img.replaceWith(replacement);
-          img.src = image.href;
-        }
-        return a;
-      }).filter(Boolean);
-      container.replaceChildren(...(rows.length ? rows : [node('p','لا توجد عناصر من المصدر الآن.')]));
-    }).catch(() => container.replaceChildren(node('p','المصدر غير متاح الآن. يمكنك فتح القسم.')));
+    }).then(data=>{
+      const rows=(normalize(data)||[]).slice(0,24).filter(item=>external(item));
+      if(!rows.length){
+        container.replaceChildren(node('p','لا توجد عناصر من المصدر الآن.'));
+        return;
+      }
+      const frame=node('div',null,'carousel-frame');
+      const previous=node('button','›','catalogue-arrow');
+      const next=node('button','‹','catalogue-arrow');
+      previous.type=next.type='button';
+      previous.setAttribute('aria-label','العناصر السابقة');
+      next.setAttribute('aria-label','العناصر التالية');
+      let offset=0;
+      const pageSize=4;
+      function render() {
+        const end=Math.min(rows.length,offset+pageSize);
+        container.replaceChildren(...rows.slice(offset,end).map(poster));
+        previous.disabled=offset===0;
+        next.disabled=end===rows.length;
+      }
+      previous.addEventListener('click',()=>{if(offset>0){offset-=pageSize;render();}});
+      next.addEventListener('click',()=>{if(offset+pageSize<rows.length){offset+=pageSize;render();}});
+      container.replaceWith(frame);
+      frame.append(previous,container,next);
+      render();
+    }).catch(()=>container.replaceChildren(node('p','المصدر غير متاح الآن. يمكنك فتح القسم.')));
   }
   const catalogueCards = document.querySelectorAll('[data-catalogue]');
   if ('IntersectionObserver' in window) {
