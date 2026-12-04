@@ -327,7 +327,7 @@
   },
   "buildCommand": "node scripts/build-release.cjs",
   "outputDirectory": "public",
-  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF:$VERCEL_PROJECT_ID:$VERCEL_URL\" in production:*|*:signature-edition-20261202:*|*:fix/scan-saudi-live-20261204:*|preview:nexus/edition-preview:prj_lCCtUkF03hVu0twKTGWVOvz26Gd0:*|preview:nexus/edition-preview:*:saudi-99-preview-*-saudi-byte.vercel.app) exit 1;; *) exit 0;; esac",
+  "ignoreCommand": "sh scripts/vercel-build-gate.sh",
   "rewrites": [
     {
       "source": "/admin",
