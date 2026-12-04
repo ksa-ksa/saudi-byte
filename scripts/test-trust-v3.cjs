@@ -22,15 +22,14 @@ for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:144
   assert.equal(await page.locator('.page#'+id).count(),1,'Missing section '+id);
   assert(await page.locator('#tabs button[data-p="'+id+'"]').count()>0,'Missing navigation '+id);
  }
- // The new dashboards must initialize at every supported viewport.
- await page.locator('#health .sb3-health-layout').waitFor({state:'attached'});
+ // Dashboard tools load on navigation, while the overview stays independent.
+ assert.equal(await page.locator('#health .sb3-health-layout').count(),0);
+ await page.locator('#tabs button[data-p="health"]').first().evaluate(e=>e.click());
+ await page.locator('#health.show .sb3-health-layout').waitFor({state:'visible'});
  assert.equal(await page.locator('#health .sb3-health-layout .sb3-action').count(),6);
  assert.equal(await page.locator('#movies .sb3-feature').count(),1); assert.equal(await page.locator('#health .sb3-health-toolhub').count(),0); assert.equal(await page.locator('#movies .sb3-cinema-rail').count(),2);
  assert.equal(await page.locator('#anime #sb-anime-news .sb3-panel').count(),1);
  assert.equal(await page.locator('#health .sb3-ring').count(),2); for(const gauge of await page.locator('#health .sb3-ring').all())assert.equal(await gauge.textContent(),'—');
- await page.locator('#tabs button[data-p="health"]').first().evaluate(e=>e.click());
- await page.locator('#health.show').waitFor({state:'visible'});
- await page.locator('#health .sb3-health-layout').waitFor({state:'visible'});
  assert.equal(await page.locator('#health #sb-builder,#health #sb-upgrade,#health #sb-compare').count(),0);
  for(const id of ['sb-protection-health','sb-pc','sb-compat','sb-speed','sb-safe-guide']){
   await page.evaluate(id=>window.sbChooseLabTool(id),id);
