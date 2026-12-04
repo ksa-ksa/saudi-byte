@@ -115,3 +115,43 @@ body{background:radial-gradient(ellipse at 50% 42%,#181019 0,#0b0a10 48%,#08080c
 .catalogues{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Full-body composition and Lina motion: no fake metrics or audio capture. */
+.stage .hero-art>picture{position:absolute;inset:0;display:block}
+.stage .hero-art>picture img{width:100%;height:100%;inset:0;object-fit:cover;object-position:center 20%;mask-image:linear-gradient(to bottom,#000 0%,#000 22%,#000a 32%,transparent 52%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 22%,#000a 32%,transparent 52%)}
+.stage .hero-art>.hero-full-body{position:absolute;z-index:1;inset:auto;left:50%;bottom:5px;transform:translateX(-50%);width:min(70%,calc(var(--hero-height)*1.55));height:auto;max-height:70%;object-fit:contain;object-position:center bottom;filter:none;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.stage .identity{min-width:0}
+.stage .identity img{width:clamp(88px,7.3vw,123px);margin:0 auto 1px}
+.stage .identity h1 span{font-size:clamp(25px,2.72vw,45px);letter-spacing:-.04em}
+.stage .identity small{font-size:clamp(9px,.93vw,16px);letter-spacing:.32em;padding:3px 0;gap:9px}
+.stage .identity p{font-size:clamp(12px,.98vw,17px);line-height:1.35;margin:2px 0 0}
+.stage .omni .orb{isolation:isolate;overflow:visible;animation:lina-ring-breathe 3.2s ease-in-out infinite}
+.stage .omni .orb svg{animation:none;overflow:visible}
+.stage .omni .orb svg path{transform-box:fill-box;transform-origin:center;animation:lina-wave-idle 2.4s ease-in-out infinite;will-change:transform}
+.stage .omni .orb[data-voice="listening"] svg path{animation:lina-wave-listen .84s ease-in-out infinite}
+.stage .omni .orb[data-voice="speaking"] svg path{animation:lina-wave-speak .58s ease-in-out infinite}
+.stage .omni .orb::after{animation:lina-inner-pulse 3.2s ease-in-out infinite}
+@keyframes lina-ring-breathe{0%,100%{box-shadow:0 0 0 2px #ff2541,0 0 13px 3px #f9213b80,inset 0 0 20px #e8163d55}50%{box-shadow:0 0 0 2px #ff3b55,0 0 22px 5px #ff203fa3,inset 0 0 27px #f0193c85}}
+@keyframes lina-inner-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes lina-wave-idle{0%,100%{transform:scaleY(.7)}20%{transform:scaleY(.96)}37%{transform:scaleY(.78)}58%{transform:scaleY(1.04)}78%{transform:scaleY(.83)}}
+@keyframes lina-wave-listen{0%,100%{transform:scaleY(.55)}25%{transform:scaleY(.95)}55%{transform:scaleY(1.16)}78%{transform:scaleY(.77)}}
+@keyframes lina-wave-speak{0%,100%{transform:scaleY(.64)}19%{transform:scaleY(1.17)}39%{transform:scaleY(.87)}61%{transform:scaleY(1.25)}82%{transform:scaleY(.75)}}
+@media(min-width:1181px){
+.stage{--hero-height:clamp(390px,min(29.8vw,55vh),520px);height:var(--hero-height);min-height:var(--hero-height)}
+.stage .identity{padding-top:7px}
+.stage .hero-art>.hero-full-body{bottom:7px;width:min(67%,calc(var(--hero-height)*1.58));max-height:70%}
+.quick{margin-top:0}
+}
+@media(max-width:1180px){
+.stage .identity img{width:clamp(88px,10vw,120px)}
+.stage .identity h1 span{font-size:clamp(27px,3.7vw,44px)}
+.stage .hero-art>.hero-full-body{width:min(90%,calc(var(--hero-height)*1.56));max-height:70%;bottom:5px}
+}
+@media(max-width:525px){
+.stage{--hero-height:clamp(315px,85vw,400px)}
+.stage .identity img{width:91px}
+.stage .identity h1 span{font-size:clamp(26px,7vw,34px)}
+.stage .identity p{font-size:13px}
+.stage .hero-art>.hero-full-body{width:100%;max-width:100%;max-height:65%}
+}
+@media(prefers-reduced-motion:reduce){.stage .omni .orb,.stage .omni .orb svg path,.stage .omni .orb::after{animation:none!important}}
