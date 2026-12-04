@@ -1,6 +1,9 @@
 'use strict';
 const assert=require('node:assert/strict');
 const handler=require('../api/sb-ai-image.js');
+process.env.VERCEL_ENV='test';
+delete process.env.SB_IMAGE_GEMINI_API_KEY;
+delete process.env.SB_IMAGE_GEMINI_MODEL;
 process.env.SB_IMAGE_ENABLED='true';process.env.SB_CF_ACCOUNT_ID='0'.repeat(32);process.env.SB_CF_AI_TOKEN='test';process.env.SB_AI_API_KEY='test';process.env.SB_AI_MODEL='test';
 let calls=[],decision='ALLOW',finish='STOP',providerStatus=200,providerCodes=[],providerImage=Buffer.from([255,216,255,217]).toString('base64'),transportTimeout=false;
 global.fetch=async(url,opt)=>{calls.push({url,body:JSON.parse(opt.body)});if(url.includes('generativelanguage'))return {ok:true,json:async()=>({candidates:[{finishReason:finish,content:{parts:[{text:decision}]}}]})};if(transportTimeout){const e=Error('timeout');e.name='TimeoutError';throw e;}return {ok:providerStatus===200,status:providerStatus,headers:{get:()=>null},json:async()=>({success:providerStatus===200,errors:providerCodes.map(code=>({code})),result:{image:providerImage}})};};
