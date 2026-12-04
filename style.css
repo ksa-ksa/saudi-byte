@@ -62,3 +62,5 @@ nav button {text-align:start}
 @media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.hero{min-height:0}}
 @media(max-width:540px){.official{display:none}.hero h1{font-size:clamp(28px,8vw,43px)}.hero{padding:20px}.orb-stage{width:132px}.heroOrb{justify-content:start}.orbName{font-size:12px}.heroOrb small{font-size:11px}#lina{max-height:79dvh}.lina-actions .icon{min-width:36px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.input-test{width:100%;min-height:130px;border:1px dashed var(--line);touch-action:none}

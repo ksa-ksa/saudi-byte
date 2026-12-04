@@ -106,6 +106,18 @@ test('One workspace, devices, protected actions and files', {timeout:90000}, asy
   assert.equal(cross.status(),403);
   assert.equal(await page.evaluate(()=>window.permissionCalls),0);
   assert.deepEqual(errors,[]);
+  const catalogue=await page.evaluate(()=>{
+   const ids=[...new Set(flat.filter(tool=>tool.status==='live').map(tool=>tool.id))];
+   const empty=[];
+   for(const id of ids){
+    openTool(id);
+    if(!document.querySelector('#toolBody button, #toolBody a, #toolBody input, #toolBody textarea, #toolBody select'))empty.push(id);
+    document.getElementById('toolDialog').close();
+   }
+   return {count:ids.length,empty};
+  });
+  assert.equal(catalogue.count,90);
+  assert.deepEqual(catalogue.empty,[]);
   await page.setViewportSize({width:390,height:844});
   await page.goto(base);
   if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/saudi-one-mobile.png'});

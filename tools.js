@@ -307,7 +307,32 @@ const OneTools = (() => {
     });
     reportButton(host,o,'pc-build');
   }
+  function inputTest(host,id) {
+    const keyboard=id==='keyboard';
+    const target=el('button',keyboard?ar('ركّز هنا ثم اضغط مفتاحًا','Focus here, then press a key'):ar('المس هذه المساحة أو اسحب داخلها','Tap or drag in this area'),'input-test');
+    target.type='button';
+    const o=output(host);
+    let hits=0;
+    function update(event,value){
+      hits++;
+      o.textContent=ar('الأحداث','Events')+' · '+hits+'\n'+event+' · '+value;
+    }
+    if(keyboard){
+      target.addEventListener('keydown',event=>{
+        const shown=event.code||ar('مفتاح غير مُعرّف','Unknown key');
+        update('keydown',shown+(event.repeat?' · repeat':''));
+      });
+    }else{
+      target.addEventListener('pointerdown',event=>update('pointerdown',event.pointerType));
+      target.addEventListener('pointerup',event=>update('pointerup',event.pointerType));
+      target.addEventListener('pointercancel',event=>update('pointercancel',event.pointerType));
+    }
+    target.addEventListener('blur',()=>{if(keyboard)hits=0;});
+    host.insertBefore(target,o);
+    localPage(host,'تُفحص الأحداث هنا فقط، وتُمسح عند إغلاق الأداة.','Events are read only inside this area and cleared when the tool closes.');
+  }
   const registry={
+    touch:p=>inputTest(p,'touch'),keyboard:p=>inputTest(p,'keyboard'),
     build:pcBuild,
     passport:p=>recordsTool(p,'passport',[['name','اسم الجهاز','Device name'],['platform','النظام أو المنصة','OS or platform'],['model','الموديل','Model'],['notes','ملاحظات دون أرقام تسلسلية','Notes without serial numbers','textarea']]),
     gamepass:p=>recordsTool(p,'gamepass',[['name','اسم اللعبة','Game title'],['platform','المنصة','Platform'],['status','حالة اللعب','Play status'],['notes','ملاحظات','Notes','textarea']]),
