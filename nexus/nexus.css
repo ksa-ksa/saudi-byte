@@ -15,3 +15,42 @@ dialog{color:inherit;background:#151013;border:1px solid #a3293b;border-radius:1
 .extension-document{max-width:720px;margin:35px auto;padding:0 var(--edge);line-height:1.8}.extension-document p{margin-block:12px}
 dialog textarea,dialog select{width:100%;color:var(--white);background:#0a080a;border:1px solid #6c3b46;border-radius:8px;padding:10px;font:inherit}dialog textarea{resize:vertical;min-height:92px;font-family:monospace}#attachment-preview :is(video,audio){max-width:100%;max-height:180px}
 .orb[data-voice] svg{animation:voice-wave .65s ease-in-out infinite alternate;transform-origin:center}.orb[data-voice="listening"]{border-color:#ff8191}@keyframes voice-wave{0%{transform:scaleY(.73)}100%{transform:scaleY(1.12)}}
+
+/* NEXUS cinematic layout refinement: preview only */
+:root{--border:#39272c;--panel:#100e10}
+.brand img{width:clamp(45px,4.1vw,72px)}
+.brand strong{font-size:clamp(16px,1.55vw,26px)}
+.brand small{font-size:clamp(7px,.7vw,10px)}
+.surface,.quick a{background:linear-gradient(155deg,#171417e6,#0b090ce8);border-block-start-color:#54353b;box-shadow:inset 0 -1px #65212c,0 5px 18px #0005}
+.red,.primary .is-current{background:linear-gradient(180deg,#42121a,#241014);box-shadow:inset 0 1px 7px #fa2b3d24;border-color:#8f333f}
+.orb{border-width:2px;box-shadow:0 0 13px #a4162e88,inset 0 0 18px #a9072166;background:radial-gradient(circle,#430913,#17090d 48%,#080709 72%)}
+.quick svg,.modules svg{filter:drop-shadow(0 0 4px #ec102d40)}
+@media(min-width:821px){
+.stage{min-height:clamp(520px,42.5vw,800px);grid-template-columns:minmax(0, .88fr) minmax(0,1.5fr) minmax(0,.88fr);padding-top:clamp(55px,5vw,84px);gap:clamp(12px,2vw,36px)}
+.hero-art img{object-position:center center;filter:saturate(.78)}
+.stage::after{background:linear-gradient(0deg,var(--black),transparent 16%,transparent 90%,#09090a22)}
+.identity{margin-top:-42px;filter:drop-shadow(0 2px 6px #080205)}
+.identity img{width:clamp(64px,5.5vw,96px);margin-block-end:-5px;filter:drop-shadow(0 0 5px #bc102b66)}
+.identity h1 span{font-size:clamp(25px,2.7vw,44px);letter-spacing:-.035em}
+.identity small{font-size:clamp(10px,1vw,16px);padding-block:4px}
+.identity p{font-size:clamp(12px,1.05vw,17px)}
+.health,.omni{padding:12px;min-height:0}
+.health h2{font-size:clamp(14px,1.35vw,22px)}
+.omni{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+.omni h2{font-size:clamp(16px,1.65vw,27px)}
+.omni ul{font-size:clamp(10px,.8vw,13px);gap:5px}
+.omni p{font-size:clamp(10px,.85vw,14px)}
+.health-body{min-height:115px}
+.gauge strong{font-size:clamp(20px,2.1vw,34px)}
+.quick{margin-top:-24px}
+.quick a{min-height:82px;font-size:clamp(12px,1.05vw,17px)}
+}
+@media(min-width:821px) and (max-width:1100px){.omni{grid-template-columns:1fr}.orb{max-width:110px;grid-row:1}.omni-copy{text-align:center}.omni ul{text-align:center}.health-body{grid-template-columns:1fr}.gauge svg{max-width:120px}.health-metrics{font-size:12px}}
+@media(max-width:820px){
+.identity img{width:76px;margin-block-end:-5px}
+.identity h1 span{font-size:clamp(28px,5.5vw,44px)}
+.identity small{font-size:12px}.identity p{font-size:14px}
+.identity{min-height:clamp(280px,55vw,440px)}
+.hero-art img{height:clamp(350px,75vw,580px);object-fit:cover;object-position:center top;filter:saturate(.8)}
+.stage::after{background:linear-gradient(0deg,var(--black) 30%,transparent 78%)}
+}
