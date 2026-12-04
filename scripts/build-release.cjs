@@ -64,6 +64,13 @@ pausePcCare();
  console.log('SB_CONTACT_BUILD_OK');
 }
 
+// Keep preview URLs out of search indexes even when accessed with a share link.
+if (process.env.VERCEL_ENV !== 'production') {
+ for (const name of ['index.html','trust.html','privacy.html','about.html','terms.html']) {
+  edit(name, html => html.replace(/<meta name="robots"[^>]+>/i, '').replace('</head>', '<meta name="robots" content="noindex,nofollow"></head>'));
+ }
+}
+
 // Final post-generation regression checks with the production CSP, isolated network fixtures.
 for(const file of ["assets/sb-cinematic-home.js","assets/sb-ai-navigation.js","assets/sb-ai-beta.js","assets/sb-ai-lite.js","api/csp-report.js"])run(["--check",file]);
 run(["scripts/test-scan-audit.cjs"]);

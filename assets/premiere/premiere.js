@@ -11,7 +11,7 @@
   document.documentElement.classList.add('sb-premiere-active');
   open.setAttribute('aria-expanded','true');
   message('جاري تجهيز العرض…','Preparing the premiere…');
-  video.src=src;video.muted=false;video.currentTime=0;
+  video.src=matchMedia('(max-width: 640px)').matches?'/assets/premiere/saudi-byte-trailer-mobile.mp4':src;video.muted=false;video.currentTime=0;
   void video.play().catch(()=>{if(active&&!video.error)message('اضغط تشغيل لبدء العرض.','Press Play to start the trailer.');});
   close.focus();
  }

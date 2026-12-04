@@ -17,6 +17,8 @@ async function main(){
  assert(new URL(page.url()).pathname==='/ai-assistant.html');
  await page.locator('#question').waitFor({state:'visible'});assert(await page.locator('#lina-cinema-open').count());assert(await page.locator('#create-image').count());
  await page.evaluate(()=>{const el=document.getElementById('lina-power-save');if(el.checked)el.click();const human=document.querySelector('[data-one-mode="human"]');if(document.body.dataset.oneMode==='lite')human.click();});
+ assert.equal(await page.locator('iframe.sb-lina-live-frame').count(),0);
+ await page.locator('#lina-avatar-opt-in').evaluate(button=>button.click());
  await page.locator('iframe.sb-lina-live-frame').waitFor({state:'attached',timeout:15000});
  const frame=page.frameLocator('iframe.sb-lina-live-frame');await frame.locator('#status').waitFor({state:'attached',timeout:15000});
  try{await poll(()=>page.evaluate(()=>document.querySelector('.one-persona[data-persona="lina"]')?.classList.contains('sb-live-avatar-ready')&&document.querySelector('iframe.sb-lina-live-frame')?.contentWindow?.SBLinaEmbedded?.isReady()),45000);}catch(e){const debug=await page.evaluate(()=>{const f=document.querySelector('iframe.sb-lina-live-frame'),host=document.querySelector('.one-persona[data-persona="lina"]');return {mode:document.body.dataset.oneMode,hidden:document.hidden,saver:document.getElementById('lina-power-save').checked,hostClass:host?.className,frameReady:f?.contentWindow?.SBLinaEmbedded?.isReady(),frameDataset:f?.contentDocument?.documentElement?.dataset.linaReady,frameStatus:f?.contentDocument?.getElementById('expressionStatus')?.textContent};});throw Error('Avatar did not initialize: '+await frame.locator('#status').textContent()+' '+JSON.stringify(debug));}

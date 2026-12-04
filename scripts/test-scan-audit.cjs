@@ -16,7 +16,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
   const base='http://127.0.0.1:'+server.address().port;
   const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
   const steam=[];
-  await context.route('**/*',route=>{const url=route.request().url();if(url.startsWith(base+'/'))return route.continue();if(url.includes('store.steampowered.com')){steam.push(url);const fixture=url.includes('/api/storesearch/')?{items:[{id:620,type:'app',name:'Portal 2',tiny_image:''}]}:{success:true,total_count:0,results_html:''};return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(fixture)});}return route.abort();});
+  await context.route('**/*',route=>{const url=route.request().url();if(url.startsWith(base+'/api/sb-steam-catalog?')){steam.push(url);const fixture=new URL(url).searchParams.get('path')==='/api/storesearch/'?{items:[{id:620,type:'app',name:'Portal 2',tiny_image:''}]}:{success:true,total_count:0,results_html:''};return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(fixture)});}if(url.startsWith(base+'/'))return route.continue();return route.abort();});
   await context.addInitScript(()=>{window.__auditCsp=[];document.addEventListener('securitypolicyviolation',e=>{if(e.disposition==='enforce')window.__auditCsp.push(e.effectiveDirective)});});
   const page=await context.newPage();page.setDefaultTimeout(15000);
   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
@@ -55,7 +55,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
   const violations=await page.evaluate(()=>window.__auditCsp);assert(!violations.some(x=>/script|trusted-types/.test(x)),'Enforced CSP violations: '+violations.join(','));
   console.log('SB_AUDIT_PASS mobile focus, responsive widths and enforced CSP');
   for(const name of ['trust','privacy','terms','about']){const r=await page.goto(base+'/'+name+'.html',{waitUntil:'domcontentloaded'});assert.equal(r.status(),200);await page.locator('main h1').waitFor();}
-  const html=await fs.readFile(path.join(root,'index.html'),'utf8');assert.match(html,/<meta name="robots" content="index,follow/);assert.match(html,/<meta property="og:image" content="https:\/\/saudi-byte\.vercel\.app\//);
+  const html=await fs.readFile(path.join(root,'index.html'),'utf8');assert.match(html,process.env.VERCEL_ENV==='production'?/<meta name="robots" content="index,follow/:/<meta name="robots" content="noindex,nofollow/);assert.match(html,/<meta property="og:image" content="https:\/\/saudi-byte\.vercel\.app\//);
   await page.goto(base+'/ai-assistant.html?lang=ar',{waitUntil:'domcontentloaded'});assert.equal(await page.locator('html').getAttribute('lang'),'ar');
   // The desktop privacy control is intentionally in the visible More menu.
   await page.locator('#lite-menu > summary').click();await page.locator('#lite-privacy-menu').click();
