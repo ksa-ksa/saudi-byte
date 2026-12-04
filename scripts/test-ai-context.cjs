@@ -91,5 +91,47 @@ async function request(question=req.body.question){
  assert.equal(world.body.sources[0].detail,'BBC News');
  sandbox.fetch=async()=>{throw Error('feeds unavailable');};
  assert.equal((await request('Give me update about anime')).body.provider,'news_unavailable');
- console.log('Routing and live news feed regressions passed');
+ sandbox.process.env.SB_AI_API_KEY='fixture';
+ sandbox.process.env.SB_AI_MODEL='gemini-2.5-flash';
+ sandbox.process.env.SB_GROQ_API_KEY='fixture';
+ sandbox.process.env.SB_GROQ_MODEL='retired-fixture';
+ const history=Array.from({length:22},(_,i)=>({role:i%2?'assistant':'user',text:'x'.repeat(1200)}));
+ history.push({role:'user',text:'ميزانيتي ١٢٠٠ ريال وأبي ألعب بدقة 1080p.'});
+ const query='طيب وش تنصحني بالكرت؟';
+ async function arabicRequest(attachment){
+  const res={setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;}};
+  await sandbox.module.exports({...req,headers:{...req.headers,'x-vercel-forwarded-for':'fixture-ar'},body:{question:query,lang:'ar',history,attachment}},res);
+  return res;
+ }
+ let calls=[],geminiPayload;const groqModels=[];
+ sandbox.fetch=async (input,options)=>{
+  const host=new URL(input).hostname;
+  calls.push(host);
+  const data=JSON.parse(options.body);
+  if(host==='generativelanguage.googleapis.com'){
+   geminiPayload=data;
+   return {ok:false,status:503,json:async()=>({})};
+  }
+  assert.equal(host,'api.groq.com');
+  groqModels.push(data.model);
+  if(data.model==='retired-fixture')return {ok:false,status:404,json:async()=>({})};
+  assert(data.messages.at(-1).content.endsWith(query));
+  for(let i=1;i<data.messages.length;i++)assert.notEqual(data.messages[i].role,data.messages[i-1].role);
+  return {ok:true,json:async()=>({choices:[{message:{content:'خلّ ميزانيتك ١٢٠٠ ريال وركّز على أداء 1080p.'}}]})};
+ };
+ assert.equal((await arabicRequest()).body.provider,'groq');
+ assert.deepEqual(groqModels,['retired-fixture','openai/gpt-oss-20b']);
+ assert.match(geminiPayload.systemInstruction.parts[0].text,/Saudi wording/);
+ const turns=geminiPayload.contents.flatMap(turn=>turn.parts).map(part=>part.text);
+ assert.equal(turns.pop(),query);
+ assert(turns.reduce((n,text)=>n+text.length,0)<=6500);
+ assert.match(turns.at(-1),/١٢٠٠/);
+ calls=[];
+ assert.equal((await arabicRequest({mime:'text/plain',data:'dGVzdA=='})).code,502);
+ assert.deepEqual(calls,['generativelanguage.googleapis.com']);
+ calls=[];
+ sandbox.fetch=async input=>{calls.push(new URL(input).hostname);return {ok:true,json:async()=>({candidates:[{finishReason:'PROHIBITED_CONTENT'}]})};};
+ assert.equal((await arabicRequest()).code,422);
+ assert.deepEqual(calls,['generativelanguage.googleapis.com']);
+ console.log('Routing, Arabic context budget, failover, attachment privacy, and provider safeguards passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

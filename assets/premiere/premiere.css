@@ -1,0 +1,31 @@
+/* SAUDI BYTE Premiere: scoped styles, independent of homepage layout. */
+#sb-premiere-open{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px 8px 16px;border:1px solid #ed405b8c;border-radius:12px;background:linear-gradient(115deg,#280d15e8,#111014f5);color:#fff;cursor:pointer;box-shadow:0 5px 25px #c5162726;transition:border-color .2s,box-shadow .2s,transform .2s;text-align:start;font:inherit;max-width:100%;direction:ltr}
+#sb-premiere-open:hover{border-color:#ff667b;box-shadow:0 5px 30px #ed244b45;transform:translateY(-2px)}
+#sb-premiere-open:focus-visible,#sb-premiere button:focus-visible{outline:2px solid #ff8fa3;outline-offset:4px}
+.sb-premiere-play{width:34px;height:34px;border-radius:50%;border:1px solid #ff6b81;display:grid;place-items:center;flex:none;background:#c81b35;color:white;font-size:14px;box-shadow:0 0 14px #e6244b48}
+.sb-premiere-text{display:grid;gap:2px;min-width:0}
+.sb-premiere-text b{font-size:11px;font-weight:800;letter-spacing:.14em;line-height:1.3;color:#fff;white-space:nowrap}
+.sb-premiere-text small{font-size:11px;color:#c9b9bf;line-height:1.4;unicode-bidi:plaintext;text-align:start}
+.sb-premiere-time{color:#f6a9b6;font-size:10px;font-variant-numeric:tabular-nums;letter-spacing:.04em;border-left:1px solid #63333c;padding-left:10px;margin-left:2px}
+#sb-premiere{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:clamp(12px,3vw,36px);border:0;background:#09090b;color:#fff;overflow:auto;z-index:2147483640;direction:ltr}
+#sb-premiere[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(10px,2vh,24px);animation:sb-premiere-enter .28s ease-out}
+#sb-premiere::backdrop{background:#050506ed}
+@keyframes sb-premiere-enter{from{opacity:0;transform:scale(.99)}to{opacity:1;transform:scale(1)}}
+.sb-premiere-header,.sb-premiere-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(1200px,100%);margin:auto}
+.sb-premiere-brand{display:grid;gap:5px;min-width:0}
+.sb-premiere-brand strong{font-size:clamp(15px,2.8vw,26px);letter-spacing:.09em;font-weight:850;line-height:1}
+.sb-premiere-brand em{font-style:normal;color:#ff3656}
+.sb-premiere-brand small{font-size:9px;letter-spacing:.2em;color:#c8a0a9}
+#sb-premiere-close{min-height:44px;display:flex;align-items:center;gap:8px;padding:9px 14px;background:#171419;color:#fff;border:1px solid #4b3540;border-radius:8px;cursor:pointer;font:inherit;font-size:12px}
+.sb-premiere-stage{position:relative;min-height:0;display:grid;place-items:center;isolation:isolate}
+.sb-premiere-stage::before{content:"";position:absolute;inset:8% 10%;background:radial-gradient(ellipse,#c800272b,transparent 72%);filter:blur(24px);z-index:-1}
+#sb-premiere-video{display:block;max-width:100%;max-height:100%;width:min(100%,1200px);height:auto;aspect-ratio:1368/768;object-fit:contain;background:#000;box-shadow:0 10px 70px #e5002626;border:1px solid #39232a;border-radius:8px}
+.sb-premiere-footer{font-size:11px;color:#a49ba0;line-height:1.5;flex-wrap:wrap}
+#sb-premiere-status{color:#ffadbc;unicode-bidi:plaintext}
+html.sb-premiere-active{overflow:hidden}
+@media(max-width:1024px){#sb-premiere-open{min-height:42px;gap:7px;padding:6px 9px;border-radius:9px}.sb-premiere-play{width:27px;height:27px;font-size:11px}.sb-premiere-text b{font-size:8px;letter-spacing:.08em}.sb-premiere-text small{font-size:9px}.sb-premiere-time{font-size:9px;padding-left:6px;margin-left:0}#sb-premiere{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}}
+@media(max-width:360px){.sb-premiere-time{display:none}}
+@media(prefers-reduced-motion:reduce){#sb-premiere[open]{animation:none}#sb-premiere-open{transition:none}}
+
+#home .sb-premiere-bar{display:flex;justify-content:flex-start;align-items:center;padding:12px clamp(12px,3.5%,42px);background:linear-gradient(90deg,#100d12,#170b10);border-block:1px solid #45202a;margin:0 0 16px;min-width:0}
+@media(max-width:1024px){#home .sb-premiere-bar{padding:8px 12px;margin:0 0 8px}#sb-premiere-open{width:100%;justify-content:flex-start}.sb-premiere-text{flex:1}.sb-premiere-time{margin-inline-start:auto}}

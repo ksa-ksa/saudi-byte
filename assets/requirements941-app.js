@@ -4,7 +4,7 @@ const sbTrusted = (() => {
  if(!purifier||!purifier.isSupported)throw new Error("HTML sanitizer unavailable");
  const sdk="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2";
  const clean=input=>purifier.sanitize(String(input??""),{USE_PROFILES:{html:true},ADD_ATTR:["target","rel"],FORBID_TAGS:["script","iframe","object","embed","base","form","style"],FORBID_ATTR:["srcdoc"],RETURN_TRUSTED_TYPE:false});
- const script=input=>{if(input===sdk)return sdk;const allowed=["/assets/sb-opt-v2/sections-watch.js","/assets/sb-opt-v2/anime-catalog.js","/assets/sb-opt-v2/anime.js"];if(typeof input==="string"&&allowed.includes(input))return new URL(input,location.origin).href;throw new TypeError("Unapproved script URL");};
+ const script=input=>{if(input===sdk)return sdk;const allowed=["/assets/sb-opt-v2/sections-watch.js","/assets/sb-opt-v2/anime-catalog.js","/assets/sb-opt-v2/anime.js","/assets/sb-smart-experience.js?v=7"];if(typeof input==="string"&&allowed.includes(input))return new URL(input,location.origin).href;throw new TypeError("Unapproved script URL");};
  const tt=window.trustedTypes;
  const htmlPolicy=tt?tt.createPolicy("sb-html",{createHTML:clean}):{createHTML:clean};
  const scriptPolicy=tt?tt.createPolicy("sb-script",{createScriptURL:script}):{createScriptURL:script};
@@ -17,7 +17,7 @@ document.addEventListener("click",event=>{
  const el=event.target instanceof Element?event.target.closest("[data-sb-nav],[data-sb-menu-open],[data-sb-refresh],[data-sb-anime-type],[data-sb-anime-genre],[data-sb-anime-open],[data-sb-anime-close]"):null;
  if(!el)return;
  if(el.hasAttribute("data-sb-nav")){const id=el.dataset.sbNav;if(["home","games","apps","mods","themes","movies","free","deals","upcoming","guides","lab","health","trending","tv","anime"].includes(id))goPage(id);}
- else if(el.hasAttribute("data-sb-menu-open"))document.getElementById("sb-menu-state").checked=true;
+ else if(el.hasAttribute("data-sb-menu-open")){const state=document.getElementById("sb-menu-state");state.checked=true;state.dispatchEvent(new Event("change"));}
  else if(el.hasAttribute("data-sb-refresh")){if(["free","deals","upcoming"].includes(el.dataset.sbRefresh))loadSteamCollection(el.dataset.sbRefresh,true);}
  else if(el.hasAttribute("data-sb-anime-type"))window.saAnimeSetType?.(el.dataset.sbAnimeType,el);
  else if(el.hasAttribute("data-sb-anime-genre"))window.saAnimeSetGenre?.(el.dataset.sbAnimeGenre,el);
@@ -33,7 +33,7 @@ document.addEventListener("error",event=>{const el=event.target;if(!(el instance
  const text=(el,ar,en)=>{el.dataset.ar=ar;el.dataset.en=en;el.textContent=document.documentElement.lang==='en'?en:ar;};
  root.querySelectorAll('.tv-channel').forEach(b=>b.addEventListener('click',()=>{delete player.dataset.initialSrc;root.querySelectorAll('.tv-channel').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});title.removeAttribute('data-ar');title.removeAttribute('data-en');title.textContent=b.dataset.title;fallback.hidden=false;
  if(b.dataset.external){player.src='about:blank';officialLink.href=b.dataset.external;text(mode,'مصدر رسمي خارجي','Official external source');text(note,'هذه القناة تُشغّل لدى الناشر مباشرة، وقد تحتاج اشتراكًا أو تكون مقيدة بالمنطقة.','This channel plays on its official platform and may require a subscription or be region restricted.');return;}
- const id=b.dataset.video;if(!/^UC[A-Za-z0-9_-]{22}$/.test(id||''))return;officialLink.href='https://www.youtube.com/channel/'+id+'/live';player.src='https://www.youtube.com/embed/live_stream?channel='+encodeURIComponent(id)+'&autoplay=1&mute=1&rel=0';text(mode,'مشغل البث الرسمي','Official live player');text(note,'إذا منع الناشر التضمين أو توقف البث، استخدم الرابط الرسمي.','If embedding is blocked or the stream ends, use the official link.');}));
+ const direct=b.dataset.youtubeLive;if(/^[A-Za-z0-9_-]{11}$/.test(direct||'')){officialLink.href='https://www.youtube.com/watch?v='+direct;player.src='https://www.youtube.com/embed/'+direct+'?autoplay=1&mute=1&rel=0';text(mode,'مشغل المصدر الرسمي','Official player');text(note,'قد يتوقف البث أو يمنع الناشر التضمين.','The stream may end or embedding may be restricted.');return;}const id=b.dataset.video;if(!/^UC[A-Za-z0-9_-]{22}$/.test(id||''))return;officialLink.href='https://www.youtube.com/channel/'+id+'/live';player.src='https://www.youtube.com/embed/live_stream?channel='+encodeURIComponent(id)+'&autoplay=1&mute=1&rel=0';text(mode,'مشغل البث الرسمي','Official live player');text(note,'إذا منع الناشر التضمين أو توقف البث، استخدم الرابط الرسمي.','If embedding is blocked or the stream ends, use the official link.');}));
  window.addEventListener('sb-page-opened',e=>{if(e.detail?.id==='tv'&&!root.querySelector('.tv-channel.active'))root.querySelector('.tv-channel[data-video]')?.click();});
       })();      
 ;
@@ -43,7 +43,7 @@ function sbLoadSdk(){if(window.sbSupabase)return Promise.resolve(window.sbSupaba
 function sbInitClient(){if(window.sbSupabase)return window.sbSupabase;window.sbSupabase = window.supabase.createClient(
  'https://fsctbkyzgckbuxejiaxe.supabase.co',
  'sb_publishable_XpTnggE5lZfaG334Il-eIg_utGn32dI'
-);window.dispatchEvent(new Event('sb-sdk-ready'));return window.sbSupabase;}
+, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});window.dispatchEvent(new Event('sb-sdk-ready'));return window.sbSupabase;}
 
 ;
 
@@ -98,7 +98,6 @@ const movies=[
 {id:"iqiyi",n:"iQIYI",i:"🎭",s:"أفلام ومسلسلات آسيوية وأنمي.",u:"https://www.iq.com/",promo:"دراما وأفلام آسيوية",bv:0,bd:0,bl:0},
 {id:"zee5",n:"ZEE5",i:"🎬",s:"أفلام ومسلسلات هندية ومحتوى متعدد اللغات.",u:"https://www.zee5.com/",promo:"سينما هندية",bv:0,bd:0,bl:0},
 {id:"tod",n:"TOD",i:"🏟️",s:"منصة beIN للمحتوى الرياضي والترفيهي حسب الباقة والمنطقة.",u:"https://www.tod.tv/",promo:"ترفيه ورياضة",bv:0,bd:0,bl:0},
-{id:"cineby",n:"Cineby",i:"🎬",s:"موقع لاستكشاف الأفلام.",u:"https://cineby.ws/movies",promo:"أفلام",bv:0,bd:0,bl:0},
 {id:"primevideo",n:"Prime Video",i:"▶️",s:"أفلام ومسلسلات أصلية ومكتبة عالمية؛ يختلف المحتوى حسب البلد.",u:"https://www.primevideo.com/",promo:"أعمال أصلية وأفلام",bv:0,bd:0,bl:0},
 {id:"starzplay",n:"STARZPLAY",i:"⭐",s:"منصة ترفيه تعرض أفلامًا ومسلسلات وقنوات حسب المنطقة.",u:"https://www.starzplay.com/",promo:"أفلام ومسلسلات",bv:0,bd:0,bl:0},
 {id:"apple-tv",n:"Apple TV",i:"🍎",s:"أعمال Apple Originals وأفلام للاستئجار أو الشراء حسب التوفر.",u:"https://tv.apple.com/",promo:"Apple Originals",bv:0,bd:0,bl:0},
@@ -149,7 +148,7 @@ const EN={
    revo:{c:"Maintenance",s:"Deep software uninstaller.",d:"Removes programs and leftover files.",f:["Deep removal","Leftovers","Free version"],w:"Uninstalling software."},
    steam:{c:"Games & Mods",s:"A major PC gaming platform.",d:"Buy, launch, and discover game sales.",f:["Large library","Sales","Workshop"],w:"PC gamers."}
   },
-  movies:{netflix:{s:"Global movies and TV shows with a subscription.",promo:"Stranger Things"},shahid:{s:"MBC's Arabic platform for Arabic series and movies.",promo:"Exclusive Arabic series"},osn:{s:"Arabic and international movies and series.",promo:"Latest releases"},watchit:{s:"Arabic content from Egyptian production companies.",promo:"Egyptian and Arabic drama"},youtube:{s:"Free and paid movies and video content.",promo:"Movies and documentaries"},tubi:{s:"Free movies and series supported by ads.",promo:"Large free library"},pluto:{s:"Free live channels and movies with ads.",promo:"Free live TV channels"},archive:{s:"Free classic films in the public domain.",promo:"Public-domain classics"},imdbtv:{s:"Free movies from Amazon (availability varies by region).",promo:"Selected free titles"},crunchyroll:{s:"Anime and Japanese series.",promo:"Subbed and dubbed anime"},cineby:{s:"A website for exploring movies.",promo:"Movies"}},
+  movies:{netflix:{s:"Global movies and TV shows with a subscription.",promo:"Stranger Things"},shahid:{s:"MBC's Arabic platform for Arabic series and movies.",promo:"Exclusive Arabic series"},osn:{s:"Arabic and international movies and series.",promo:"Latest releases"},watchit:{s:"Arabic content from Egyptian production companies.",promo:"Egyptian and Arabic drama"},youtube:{s:"Free and paid movies and video content.",promo:"Movies and documentaries"},tubi:{s:"Free movies and series supported by ads.",promo:"Large free library"},pluto:{s:"Free live channels and movies with ads.",promo:"Free live TV channels"},archive:{s:"Free classic films in the public domain.",promo:"Public-domain classics"},imdbtv:{s:"Free movies from Amazon (availability varies by region).",promo:"Selected free titles"},crunchyroll:{s:"Anime and Japanese series.",promo:"Subbed and dubbed anime"}},
   themes:{winthemes:{n:"Official Windows Themes",s:"From the Microsoft Store."},rainmeter:{s:"Desktop widgets and skins."},wallengine:{s:"Animated wallpapers (Steam)."},translucent:{s:"Transparent taskbar."},startallback:{s:"Classic Start menu for Windows 11."},eartrumpet:{s:"Control the volume of each app."}},
   mods:{steamtools:{s:"SteamTools download page."},paradoxplaza:{s:"Paradox's official platform for discovering and downloading game mods."},luatools:{s:"A Windows app for managing Steam manifests, installing add-ons, and repairing games."},steamdb:{s:"A database for Steam: historical prices, player statistics, packages, and updates."},nexus:{s:"A major game mod site with Vortex mod management."}},
   games:{730:{g:"Tactical shooter",s:"A popular free competitive game on Steam."},570:{g:"MOBA",s:"All heroes are free, with deep strategy."},578080:{g:"Battle royale",s:"A classic free-to-play battle royale."},1172470:{g:"Hero shooter",s:"A battle royale featuring heroes with unique abilities."},2767030:{g:"Hero shooter",s:"Marvel heroes in free team battles."},230410:{g:"Co-op action",s:"A highly rated free sci-fi co-op game."},440:{g:"Classic shooter",s:"A lightweight and fun Valve classic."},236390:{g:"Military vehicles",s:"Planes, tanks, and ships — free to play."},1085660:{g:"Looter shooter",s:"The base game is free (some expansions may be paid)."},238960:{g:"ARPG",s:"A deep, free action role-playing game."},2073850:{g:"Destruction shooter",s:"Destructible environments and fast battles — free."},291550:{g:"Platform fighter",s:"A free multiplayer platform fighter."},304930:{g:"Zombie survival",s:"Survival and crafting in a zombie world — free."},1552280:{g:"Aim trainer",s:"Free aim training for competitive games."},1203220:{g:"Battle royale",s:"Melee combat and free battle royale."},444090:{g:"Hero shooter",s:"A classic free hero shooter."},438100:{g:"Social",s:"A free virtual social world."},2420510:{g:"Roguelike",s:"A lightweight and fun free roguelike."}}
@@ -158,7 +157,7 @@ let lang="ar";try{if(localStorage.getItem("directory_lang")==="en")lang="en"}cat
 function tr(key){return lang==="en"?(EN.ui[key]||key):({badge:"دليل عربي موثوق • روابط رسمية + تحميل مباشر",title:"دليل برامج وألعاب ومودات وأفلام",intro:"دليلك للبرامج والألعاب والمودات والأفلام في مكان واحد.",views:"مشاهدة",downloads:"تحميل",likes:"إعجاب",apps:"🧰 البرامج",movies:"🎬 أفلام أونلاين",games:"🎮 ألعاب ستيم",mods:"🧩 MOD",themes:"🎨 الثيمات",search:"ابحث عن برنامج...",movieNote:"مواقع مشاهدة أفلام ومسلسلات أونلاين — روابط رسمية ومعروفة",gameNote:"تصفح ألعاب متجر Steam الرسمية وابحث بالاسم.",gamesSearch:"ابحث عن أي لعبة في Steam...",gamesSearchBtn:"بحث",gamesMore:"عرض المزيد من الألعاب",gamesLoading:"جارٍ تحميل الألعاب من Steam...",gamesCount:"لعبة متاحة",gamesEmpty:"ما لقينا ألعاب بهذا الاسم. جرّب اسمًا آخر.",gamesError:"تعذر تحميل نتائج Steam الآن. حاول بعد قليل.",gamesTitle:"🎮 ألعاب Steam",gamesNote:"تصفح ألعاب متجر Steam الرسمية وابحث بالاسم. يتم تحميل النتائج على دفعات من المتجر.",steamFull:"متجر Steam الكامل",steamDB:"SteamDB",steamLink:"Steam",adLeft:"اكتشف الألعاب الجديدة",adRight:"الألعاب الرائجة",adSubLeft:"تصفح الإصدارات الجديدة على Steam",adSubRight:"استكشف الألعاب الرائجة",steamFree:"صفحة المجاني في ستيم",modsNote:"أدوات ومواقع المودات وقواعد بيانات ستيم",themesNote:"مصادر رسمية لتزيين ويندوز",footer1:"الروابط الرسمية والتحميل المباشر من مواقع المطورين قدر الإمكان.",footer2:"هذا الدليل غير تابع لأي شركة. يُفضل التحميل من المصدر الرسمي دائماً.",details:"التفاصيل",download:"تحميل",official:"رسمي",direct:"تحميل مباشر",close:"إغلاق",features:"المميزات",forWho:"لمن يناسب؟",watch:"مشاهدة / فتح الموقع",noResults:"لا توجد نتائج.",free:"مجاني للعب",gamePage:"صفحة اللعبة في ستيم",updated:"آخر تحديث للقائمة: 25 نوفمبر 2026",updatedHint:"آخر تحديث للقائمة: 25 نوفمبر 2026 · راجع ستيم للعروض الجديدة كل فترة",all:"الكل",viewsWord:"مشاهدة",downloadsWord:"تحميل",likesWord:"إعجاب",moviesTag:"أفلام"}[key]||key)}
 function localized(item,group){if(lang!=="en")return item;const trn=(EN[group]||{})[item.id];return trn?{...item,...trn}:item}
 function setLanguage(next){lang=next;try{localStorage.setItem("directory_lang",lang)}catch{}
-document.documentElement.lang=lang;document.documentElement.dir=lang==="en"?"ltr":"rtl";document.querySelectorAll(".lang-switch button").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
+document.documentElement.lang=lang;document.documentElement.dir=lang==="en"?"ltr":"rtl";document.title=lang==="en"?"SAUDI BYTE - Games & Software":"سعودي بايت | SAUDI BYTE - الألعاب والبرامج";const gameSearch=document.getElementById("gameSearch"),appSearch=document.getElementById("q");if(gameSearch)gameSearch.setAttribute("aria-label",lang==="en"?"Search Steam games":"ابحث عن لعبة في Steam");if(appSearch)appSearch.setAttribute("aria-label",lang==="en"?"Search software":"ابحث عن برنامج");document.querySelectorAll("a[href^=\"/ai-assistant.html\"]").forEach(a=>{const url=new URL(a.href);url.searchParams.set("lang",lang);a.href=url.pathname+url.search});document.querySelectorAll(".lang-switch button").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
  const text=(sel,key)=>{const el=document.querySelector(sel);if(el)el.textContent=tr(key)};
  
  document.querySelectorAll(".gstats .gs .lb").forEach((el,i)=>el.textContent=lang==="en"?["Views","Downloads","Likes"][i]:["مشاهدة","تحميل","إعجاب"][i]);
@@ -174,7 +173,7 @@ document.documentElement.lang=lang;document.documentElement.dir=lang==="en"?"ltr
 async function sbVisitCountry(){try{const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),1800);try{const r=await fetch("/api/visitor-country",{cache:"no-store",signal:ctrl.signal});if(!r.ok)return null;const d=await r.json();return typeof d.country==="string"&&/^[A-Z]{2}$/.test(d.country)?d.country:null}finally{clearTimeout(timer)}}catch{return null}}
 window.sbTrackEvent=async function(eventType,itemKey){
  if(location.origin!=="https://saudi-byte.vercel.app")return false; // Preview does not send production analytics.
- if(!["view","download","visit"].includes(eventType))return;
+ if(!["view","download","download_link","source_link","visit"].includes(eventType))return;
  try{const country=eventType==="visit"?await sbVisitCountry():null;const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);try{const response=await fetch("https://fsctbkyzgckbuxejiaxe.supabase.co/functions/v1/track-event",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_XpTnggE5lZfaG334Il-eIg_utGn32dI"},body:JSON.stringify({event_type:eventType,item_key:String(itemKey||"site").slice(0,120),country_code:country}),signal:ctrl.signal,keepalive:true});if(!response.ok)return false;return (await response.json())?.accepted===true;}finally{clearTimeout(timer)}}
  catch(err){console.warn("SAUDI BYTE analytics unavailable");return false;}
 };
@@ -183,8 +182,8 @@ let sbStatsFallback=Object.create(null);
 function sbCleanStats(raw){const clean=Object.create(null);if(!raw||typeof raw!=="object"||Array.isArray(raw))return clean;for(const [key,value] of Object.entries(raw)){if(["__proto__","constructor","prototype"].includes(key)||key.length>120)continue;if(key==="_sv"){if(Number.isSafeInteger(value)&&value>=0)clean[key]=value;continue}if(!value||typeof value!=="object"||Array.isArray(value))continue;const row=Object.create(null);for(const k of ["views","downs","likes"]){if(Number.isSafeInteger(value[k])&&value[k]>=0)row[k]=value[k]}row.liked=value.liked===true;clean[key]=row}return clean}
 function loadS(){try{const raw=localStorage.getItem(SK);if(raw!==null)sbStatsFallback=sbCleanStats(JSON.parse(raw))}catch{}return sbStatsFallback}
 function saveS(d){sbStatsFallback=sbCleanStats(d);try{localStorage.setItem(SK,JSON.stringify(sbStatsFallback))}catch{}}
-function getS(id,b,stats){const s=(stats||loadS())[id]||{};return{views:(b.bv||0)+(s.views||0),downs:(b.bd||0)+(s.downs||0),likes:(b.bl||0)+(s.likes||0),liked:!!s.liked}}
-function bump(id,f,a=1){const st=loadS();if(!st[id])st[id]={};st[id][f]=(st[id][f]||0)+a;saveS(st);if(f==="views"&&window.sbTrackEvent)window.sbTrackEvent("view",id);if(f==="downs"&&window.sbTrackEvent)window.sbTrackEvent("download",id);updG()}
+function getS(id,b,stats){const s=(stats||loadS())[id]||{};return{views:(s.views||0),downs:(s.downs||0),likes:(s.likes||0),liked:!!s.liked}}
+function bump(id,f,a=1){const st=loadS();if(!st[id])st[id]={};st[id][f]=(st[id][f]||0)+a;saveS(st);if(f==="views"&&window.sbTrackEvent)window.sbTrackEvent("view",id);if(f==="downs"&&window.sbTrackEvent)window.sbTrackEvent("download_link",id);updG()}
 function togLike(id){const st=loadS();if(!st[id])st[id]={};if(st[id].liked){st[id].liked=false;st[id].likes=Math.max(0,(st[id].likes||0)-1)}else{st[id].liked=true;st[id].likes=(st[id].likes||0)+1}saveS(st);updG();return st[id].liked}
 function fmt(n){if(n>=1e6)return(n/1e6).toFixed(1)+"M";if(n>=1e3)return(n/1e3).toFixed(1)+"K";return String(n)}
 function updG(){let v=0,d=0,l=0;const st=loadS();[...apps,...movies,...themes,...modsList].forEach(a=>{const s=getS(a.id,a,st);v+=s.views;d+=s.downs;l+=s.likes});v+=(st._sv||0);document.getElementById("gV").textContent=fmt(v);document.getElementById("gD").textContent=fmt(d);document.getElementById("gL").textContent=fmt(l)}
@@ -192,8 +191,8 @@ function updG(){let v=0,d=0,l=0;const st=loadS();[...apps,...movies,...themes,..
 const $=id=>document.getElementById(id);const modal=$("modal"),box=$("box");let cur="الكل";
 function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password?u.href:"#"}catch{return "#"}}
 function openBox(item){bump(item.id,"views");item=localized(item,item.c!==undefined?"apps":(item.id==="steamtools"||item.id==="paradoxplaza"||item.id==="luatools"||item.id==="steamdb"||item.id==="nexus"?"mods":"themes"));const s=getS(item.id,item);const hasDl=!!item.dl;
-sbHtmlTarget(box).html=`<h2><span style="font-size:1.5rem">${escapeHtml(item.i)}</span> ${escapeHtml(item.n)}</h2><div class="mstats"><div class="st">👁 <span>${fmt(s.views)}</span> ${tr("viewsWord")}</div><div class="st">⬇ <span>${fmt(s.downs)}</span> ${tr("downloadsWord")}</div><div class="st">❤ <span>${fmt(s.likes)}</span> ${tr("likesWord")}</div></div><p>${escapeHtml(item.d||item.s)}</p>${item.f?`<h4>${tr("features")}</h4><ul>${item.f.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>`:""}${item.w?`<h4>${tr("forWho")}</h4><p>${escapeHtml(item.w)}</p>`:""}<div class="links">${hasDl?`<a class="btn btn-ok" href="${escapeHtml(sbSafeHttp(item.dl))}" target="_blank" rel="noopener" data-sb-modal-link>⬇ ${tr("direct")}</a>`:""}<a class="btn btn-p" href="${escapeHtml(sbSafeHttp(item.u))}" target="_blank" rel="noopener" data-sb-modal-link>🌐 ${tr("official")}</a></div><button class="close">${tr("close")}</button>`;
-box.querySelectorAll("[data-sb-modal-link]").forEach(a=>a.addEventListener("click",e=>{if(a.getAttribute("href")==="#"){e.preventDefault();return;}bump(item.id,"downs")}));box.querySelector(".close").onclick=()=>modal.classList.remove("show");modal.classList.add("show");
+sbHtmlTarget(box).html=`<h2><span style="font-size:1.5rem">${escapeHtml(item.i)}</span> ${escapeHtml(item.n)}</h2><div class="mstats"><div class="st">👁 <span>${fmt(s.views)}</span> ${tr("viewsWord")}</div><div class="st">⬇ <span>${fmt(s.downs)}</span> ${tr("downloadsWord")}</div><div class="st">❤ <span>${fmt(s.likes)}</span> ${tr("likesWord")}</div></div><p>${escapeHtml(item.d||item.s)}</p>${item.f?`<h4>${tr("features")}</h4><ul>${item.f.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>`:""}${item.w?`<h4>${tr("forWho")}</h4><p>${escapeHtml(item.w)}</p>`:""}<div class="links">${hasDl?`<a class="btn btn-ok" href="${escapeHtml(sbSafeHttp(item.dl))}" target="_blank" rel="noopener" data-sb-modal-link="download">⬇ ${lang==="en"?"Download page":"صفحة التنزيل"}</a>`:""}<a class="btn btn-p" href="${escapeHtml(sbSafeHttp(item.u))}" target="_blank" rel="noopener" data-sb-modal-link="source">🌐 ${tr("official")}</a></div><button class="close">${tr("close")}</button>`;
+box.querySelectorAll("[data-sb-modal-link]").forEach(a=>a.addEventListener("click",e=>{if(a.getAttribute("href")==="#"){e.preventDefault();return;}if(a.dataset.sbModalLink==="source")window.sbTrackEvent("source_link",item.id);else bump(item.id,"downs")}));box.querySelector(".close").onclick=()=>modal.classList.remove("show");modal.classList.add("show");
 setTimeout(()=>{if($("apps").classList.contains("show"))drawApps();if($("themes").classList.contains("show"))drawThemes();if($("movies").classList.contains("show"))drawMovies()},80)}
 modal.onclick=e=>{if(e.target===modal)modal.classList.remove("show")};
 function sbSetTvSection(id){
@@ -213,15 +212,36 @@ function sbSetTvSection(id){
 let sbNavEpoch=0;const sbSectionPromises=new Map();
 function sbLoadSection(path,ready){if(window[ready])return Promise.resolve();if(sbSectionPromises.has(path))return sbSectionPromises.get(path);const promise=new Promise((resolve,reject)=>{const tag=document.createElement("script");const finish=()=>{clearTimeout(timer);tag.remove()};const timer=setTimeout(()=>{finish();reject(Error("Section load timed out"))},15000);tag.src=sbTrusted.script(path);tag.async=true;tag.onload=()=>{finish();if(window[ready])resolve();else reject(Error("Section initialization failed"))};tag.onerror=()=>{finish();reject(Error("Section unavailable"))};document.head.append(tag)}).catch(e=>{sbSectionPromises.delete(path);throw e});sbSectionPromises.set(path,promise);return promise}
 function sbShowSectionStatus(message){const el=document.getElementById("sb-section-load-status");if(el){el.textContent=message||"";el.hidden=!message}}
-function goPage(id,shortcut){const epoch=++sbNavEpoch;const needs=id!=="home"&&!window.sbSectionsReady;const needsAnime=id==="anime"&&(!window.sbAnimeCatalogReady||!window.sbAnimeWatchReady);if(needs||needsAnime){sbShowSectionStatus(lang==="en"?"Loading section…":"جاري فتح القسم…");sbLoadSection("/assets/sb-opt-v2/sections-watch.js","sbSectionsReady").then(()=>id==="anime"?sbLoadSection("/assets/sb-opt-v2/anime-catalog.js","sbAnimeCatalogReady").then(()=>sbLoadSection("/assets/sb-opt-v2/anime.js","sbAnimeWatchReady")):null).then(()=>{if(epoch===sbNavEpoch){sbShowSectionStatus("");sbOpenPage(id,shortcut)}}).catch(()=>{if(epoch===sbNavEpoch){sbShowSectionStatus(lang==="en"?"Could not load section. Select it again to retry.":"تعذر فتح القسم، اختره مرة أخرى للمحاولة.");setTimeout(()=>{if(epoch===sbNavEpoch)sbShowSectionStatus("")},4000)}});return;}sbShowSectionStatus("");sbOpenPage(id,shortcut)}
-function sbOpenPage(id,shortcut){sbSetTvSection(id);var sbState=document.getElementById("sb-menu-state");if(sbState)sbState.checked=false;document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x.dataset.p===id));document.querySelectorAll(".page").forEach(p=>p.classList.toggle("show",p.id===id));if(id==="lab")window.sbChooseLabTool?.(shortcut==="sb-builder"?"sb-builder":"sb-upgrade");if(id==="health")window.sbChooseLabTool?.("sb-protection-health");const labels={home:lang==="en"?"Overview":"الرئيسية",games:lang==="en"?"Game Library":"مكتبة الألعاب",mods:lang==="en"?"Mod Workshop":"ورشة المودات",apps:lang==="en"?"Software Vault":"مركز البرامج",movies:lang==="en"?"Cinema":"سينما",themes:lang==="en"?"Them PC":"Them PC",free:lang==="en"?"Free Games":"ألعاب مجانية",deals:lang==="en"?"Steam Deals":"عروض Steam",upcoming:lang==="en"?"Upcoming Games":"الإصدارات القادمة",guides:lang==="en"?"Game Guides":"الأدلة والحلول",lab:lang==="en"?"Performance Lab (Beta)":"مختبر الأداء والمقارنات (تجريبي)",health:lang==="en"?"PC Health Check (Beta)":"فحص الجهاز (تجريبي)",trending:lang==="en"?"Trending Mods":"المودات الرائجة",tv:lang==="en"?"Live TV":"التلفزيون المباشر",anime:lang==="en"?"Anime":"أنمي"};$("crumbText").textContent=labels[id]||id;if(id==="apps"){drawChips();drawApps();window.sbRefreshPublishedApps?.();}if(id==="themes")drawThemes();if(id==="movies")drawMovies();if(id==="games"){loadGamesOnOpen();window.sbRefreshCuratedGames?.();}if(id==="mods")drawMods();if(["free","deals","upcoming"].includes(id))loadSteamCollection(id,false);if(["guides","lab","trending"].includes(id))drawRedlineResources(id);if(["apps","themes","movies","mods","guides","lab","trending"].includes(id))setTimeout(anim,20);window.scrollTo({top:0,behavior:"instant"});window.dispatchEvent(new CustomEvent("sb-page-opened",{detail:{id,shortcut}}))}document.querySelectorAll("#tabs button").forEach(b=>{b.onclick=()=>goPage(b.dataset.p,b.dataset.sbLabShortcut)});
+const smartSections=new Set(["anime","movies","health","lab","deals","tv","apps"]);
+function goPage(id,shortcut){
+ const epoch=++sbNavEpoch;
+ const needs=id!=="home"&&!window.sbSectionsReady;
+ const needsAnime=id==="anime"&&(!window.sbAnimeCatalogReady||!window.sbAnimeWatchReady);
+ const needsSmart=smartSections.has(id)&&!window.sbSmartExperienceReady;
+ if(!needs&&!needsAnime&&!needsSmart){sbShowSectionStatus("");sbOpenPage(id,shortcut);return;}
+ sbShowSectionStatus(lang==="en"?"Loading section…":"جاري فتح القسم…");
+ sbLoadSection("/assets/sb-opt-v2/sections-watch.js","sbSectionsReady")
+  .then(async()=>{
+   if(needsAnime){
+    await sbLoadSection("/assets/sb-opt-v2/anime-catalog.js","sbAnimeCatalogReady");
+    await sbLoadSection("/assets/sb-opt-v2/anime.js","sbAnimeWatchReady");
+   }
+   if(needsSmart)await sbLoadSection("/assets/sb-smart-experience.js?v=7","sbSmartExperienceReady");
+  })
+  .then(()=>{if(epoch===sbNavEpoch){sbShowSectionStatus("");sbOpenPage(id,shortcut)}})
+  .catch(()=>{if(epoch===sbNavEpoch){
+   sbShowSectionStatus(lang==="en"?"Could not load section. Select it again to retry.":"تعذر فتح القسم، اختره مرة أخرى للمحاولة.");
+   setTimeout(()=>{if(epoch===sbNavEpoch)sbShowSectionStatus("")},4000);
+  }});
+}
+function sbOpenPage(id,shortcut){sbSetTvSection(id);var sbState=document.getElementById("sb-menu-state");if(sbState)sbState.checked=false;document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x.dataset.p===id));document.querySelectorAll(".page").forEach(p=>p.classList.toggle("show",p.id===id));if(id==="lab")window.sbChooseLabTool?.(shortcut==="sb-builder"?"sb-builder":"sb-upgrade");if(id==="health")window.sbChooseLabTool?.("dashboard");const labels={home:lang==="en"?"Overview":"الرئيسية",games:lang==="en"?"Game Library":"مكتبة الألعاب",mods:lang==="en"?"Mod Workshop":"ورشة المودات",apps:lang==="en"?"Software Vault":"مركز البرامج",movies:lang==="en"?"Cinema":"سينما",themes:lang==="en"?"Them PC":"Them PC",free:lang==="en"?"Free Games":"ألعاب مجانية",deals:lang==="en"?"Steam Deals":"عروض Steam",upcoming:lang==="en"?"Upcoming Games":"الإصدارات القادمة",guides:lang==="en"?"Game Guides":"الأدلة والحلول",lab:lang==="en"?"Performance Lab (Beta)":"مختبر الأداء والمقارنات (تجريبي)",health:lang==="en"?"PC Health Check (Beta)":"فحص الجهاز (تجريبي)",trending:lang==="en"?"Trending Mods":"المودات الرائجة",tv:lang==="en"?"Live TV":"التلفزيون المباشر",anime:lang==="en"?"Anime":"أنمي"};$("crumbText").textContent=labels[id]||id;if(id==="apps"){drawChips();drawApps();window.sbRefreshPublishedApps?.();}if(id==="themes")drawThemes();if(id==="movies")drawMovies();if(id==="games"){loadGamesOnOpen();window.sbRefreshCuratedGames?.();}if(id==="mods")drawMods();if(["free","deals","upcoming"].includes(id))loadSteamCollection(id,false);if(["guides","lab","trending"].includes(id))drawRedlineResources(id);if(["apps","themes","movies","mods","guides","lab","trending"].includes(id))setTimeout(anim,20);window.scrollTo({top:0,behavior:"instant"});window.dispatchEvent(new CustomEvent("sb-page-opened",{detail:{id,shortcut}}))}document.querySelectorAll("#tabs button[data-p]").forEach(b=>{b.onclick=()=>goPage(b.dataset.p,b.dataset.sbLabShortcut)});
 function drawChips(){const el=$("sb-app-category");if(!el)return;const values=[...new Set([...cats,...apps.map(a=>a.c).filter(Boolean)])];el.replaceChildren(...values.map(c=>{const o=document.createElement("option");o.value=c;o.textContent=lang==="en"?(EN.cats[c]||c):c;return o}));if(!values.includes(cur))cur="الكل";el.value=cur;el.onchange=()=>{cur=el.value;drawApps()}}
 let sbAnimFrame=0;
 function anim(){if(sbAnimFrame)cancelAnimationFrame(sbAnimFrame);sbAnimFrame=requestAnimationFrame(()=>{sbAnimFrame=0;document.querySelectorAll(".page.show .card").forEach(c=>c.classList.add("vis"))})}
 function brandIconMarkup(item){let domain='';try{domain=new URL(item.u).hostname.replace(/^www\./,'');}catch(e){}const fallback=escapeHtml(item.i||'◈');if(!domain)return '<span class="brand-fallback" style="display:grid">'+fallback+'</span>';return '<span class="brand-fallback">'+fallback+'</span><img src="https://www.google.com/s2/favicons?domain='+encodeURIComponent(domain)+'&sz=128" alt="" loading="lazy" referrerpolicy="no-referrer" data-sb-image-fallback="brand">';}
 function makeCard(item){const rawItem=item;item=localized(item,item.c!==undefined?"apps":(["steamtools","paradoxplaza","luatools","steamdb","nexus"].includes(item.id)?"mods":"themes"));const s=getS(item.id,item);const d=document.createElement("div");d.className="card";d.dataset.sbKey=String(rawItem.id||"");d.dataset.sbAccess=rawItem.dl?"download":"web";const tx=[rawItem.s,rawItem.d,...(Array.isArray(rawItem.f)?rawItem.f:[])].join(" ");d.dataset.sbLicense=/مفتوح المصدر|open.source/i.test(tx)?"open":/مجاني شخصي|free for personal/i.test(tx)?"personal":/خطة مجانية|نسخة مجانية|free plan|free version/i.test(tx)?"tier":/مجاني|مجانية|\bfree\b/i.test(tx)?"free":"unknown";const hasDl=!!item.dl;const cover=item.img||"https://fsctbkyzgckbuxejiaxe.supabase.co/storage/v1/object/public/app-images/saudi-byte-cover.png";
-sbHtmlTarget(d).html=`<img class="app-cover" src="${escapeHtml(sbSafeHttp(cover))}" alt="${escapeHtml(item.n)}" loading="lazy" decoding="async" data-sb-image-fallback="hide"><div class="ctop"><div class="ico">${brandIconMarkup(item)}</div><div class="ctitle"><h3>${escapeHtml(item.n)}</h3>${item.c?`<div class="tag">${escapeHtml(item.c)}</div>`:""}</div></div><p class="cdesc">${escapeHtml(item.s)}</p><div class="cstats"><div class="st">👁 <span>${fmt(s.views)}</span></div><div class="st">⬇ <span>${fmt(s.downs)}</span></div><div class="st lk ${s.liked?"on":""}">${s.liked?"❤️":"🤍"} <span>${fmt(s.likes)}</span></div></div><div class="cacts"><button class="btn btn-g det">${tr("details")}</button>${hasDl?`<a class="btn btn-ok" href="${escapeHtml(sbSafeHttp(item.dl))}" target="_blank" rel="noopener" data-dl>⬇ ${tr("download")}</a>`:""}<a class="btn btn-p" href="${escapeHtml(sbSafeHttp(item.u))}" target="_blank" rel="noopener" data-dl>🌐 ${tr("official")}</a></div>`;
-d.querySelector(".det").onclick=()=>openBox(item);d.querySelectorAll("[data-dl]").forEach(el=>el.onclick=e=>{if(el.getAttribute("href")==="#"){e.preventDefault();return;}bump(item.id,"downs")});
+sbHtmlTarget(d).html=`<img class="app-cover" src="${escapeHtml(sbSafeHttp(cover))}" alt="${escapeHtml(item.n)}" loading="lazy" decoding="async" data-sb-image-fallback="hide"><div class="ctop"><div class="ico">${brandIconMarkup(item)}</div><div class="ctitle"><h3>${escapeHtml(item.n)}</h3>${item.c?`<div class="tag">${escapeHtml(item.c)}</div>`:""}</div></div><p class="cdesc">${escapeHtml(item.s)}</p><div class="cstats"><div class="st">👁 <span>${fmt(s.views)}</span></div><div class="st">⬇ <span>${fmt(s.downs)}</span></div><div class="st lk ${s.liked?"on":""}">${s.liked?"❤️":"🤍"} <span>${fmt(s.likes)}</span></div></div><div class="cacts"><button class="btn btn-g det">${tr("details")}</button>${hasDl?`<a class="btn btn-ok" href="${escapeHtml(sbSafeHttp(item.dl))}" target="_blank" rel="noopener" data-dl="download">⬇ ${tr("download")}</a>`:""}<a class="btn btn-p" href="${escapeHtml(sbSafeHttp(item.u))}" target="_blank" rel="noopener" data-dl="source">🌐 ${tr("official")}</a></div>`;
+d.querySelector(".det").onclick=()=>openBox(item);d.querySelectorAll("[data-dl]").forEach(el=>el.onclick=e=>{if(el.getAttribute("href")==="#"){e.preventDefault();return;}if(el.dataset.dl==="source")window.sbTrackEvent("source_link",item.id);else bump(item.id,"downs")});
 const lk=d.querySelector(".lk");lk.onclick=e=>{e.stopPropagation();const liked=togLike(item.id);const ns=getS(item.id,item);lk.classList.toggle("on",liked);sbHtmlTarget(lk).html=`${liked?"❤️":"🤍"} <span>${fmt(ns.likes)}</span>`};return d}
 function drawApps(){const t=$("q").value.trim().toLowerCase();sbHtmlTarget($("appGrid")).html="";const f=apps.filter(a=>{const x=localized(a,"apps");return(cur==="الكل"||a.c===cur)&&[x.n,x.s,x.c].some(v=>String(v||"").toLowerCase().includes(t))});if(!f.length){sbHtmlTarget($("appGrid")).html=`<p class="note" style="grid-column:1/-1">${tr("noResults")}</p>`;return}f.forEach(a=>$("appGrid").appendChild(makeCard(a)));anim()}
 $("q").oninput=drawApps;
@@ -244,7 +264,7 @@ function drawMovies(){
       <div class="cacts">
         <a class="btn btn-p" href="${m.u}" target="_blank" rel="noopener" data-dl style="flex:1">${tr("watch")}</a>
       </div>`;
-    d.querySelectorAll("[data-dl]").forEach(el=>el.onclick=()=>bump(m.id,"downs"));
+    d.querySelectorAll("[data-dl]").forEach(el=>el.onclick=()=>window.sbTrackEvent("source_link",m.id));
     const lk=d.querySelector(".lk");
     if(lk) lk.onclick=e=>{e.stopPropagation();const liked=togLike(m.id);const ns=getS(m.id,m);lk.classList.toggle("on",liked);sbHtmlTarget(lk).html=`${liked?"❤️":"🤍"} <span>${fmt(ns.likes)}</span>`};
     g.appendChild(d);
@@ -270,10 +290,18 @@ function drawMods(){
   anim();
 }
 
-let gamesStart=0,gamesTotal=0,gamesBusy=false,gamesTerm="",gamesDebounce=null,gamesRequestId=0,sbGamesLastRefresh=0;
+let gamesStart=0,gamesTotal=0,gamesBusy=false,gamesTerm="",gamesRequestId=0,sbGamesLastRefresh=0;
 const GAMES_PAGE_SIZE=50;
-const steamProxy="https://proxy.cors.dev/";
-async function steamFetchUrl(url){let last;for(const target of [steamProxy+url,url]){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);try{const response=await fetch(target,{credentials:"omit",headers:{"Accept":"application/json"},signal:ctl.signal});if(!response.ok)throw Error("Steam HTTP "+response.status);const data=await response.json();if(!data||typeof data!=="object"||data.success===false)throw Error("Invalid Steam response");return data}catch(e){last=e}finally{clearTimeout(timer)}}throw last||Error("Steam unavailable")}
+async function steamFetchUrl(value) {
+  const upstream = new URL(value);
+  const query = new URLSearchParams({path: upstream.pathname});
+  for (const key of ["term","l","start","count","tags","filter","specials","maxprice"]) {
+    if (upstream.searchParams.has(key)) query.set(key, upstream.searchParams.get(key));
+  }
+  const response = await fetch("/api/sb-steam-catalog?" + query, {signal: AbortSignal.timeout(10000)});
+  if (!response.ok) throw Error("Steam HTTP " + response.status);
+  return response.json();
+}
 function sbSelectedTag(kind){return document.getElementById("sb-genre-"+kind)?.value||""}
 function steamSearchUrl(term,start){const u=new URL("https://store.steampowered.com/search/results/");u.searchParams.set("term",term);u.searchParams.set("query",term);u.searchParams.set("start",String(start));u.searchParams.set("count",String(GAMES_PAGE_SIZE));u.searchParams.set("category1","998");u.searchParams.set("infinite","1");u.searchParams.set("ignore_preferences","1");u.searchParams.set("json","1");u.searchParams.set("cc","sa");u.searchParams.set("l",lang==="en"?"english":"arabic");const tag=sbSelectedTag("games");if(tag)u.searchParams.set("tags",tag);return u.toString()}
 function sbReleaseDate(raw){
@@ -291,11 +319,11 @@ function parseSteamRows(data){const html=data?.results_html||data?.resultsHtml||
 function gameCard(x){const d=document.createElement("article");d.className="card vis game-card";d.dataset.priceType=x.priceType||"unknown";d.dataset.sbSteamId=String(x.id);const image=x.img?`<img class="gimg" src="${escapeHtml(sbSafeHttp(x.img))}" alt="${escapeHtml(x.name)}" loading="lazy" data-sb-image-fallback="hide">`:"";sbHtmlTarget(d).html=`${image}<div class="game-content"><h3>${escapeHtml(x.name)}</h3><div class="tag" style="color:var(--m);font-size:.75rem">Steam App ID: ${x.id}</div><div class="game-links"><a class="steam-link" href="https://store.steampowered.com/app/${x.id}/" target="_blank" rel="noopener">🎮 ${tr("steamLink")}</a><a class="db-link" href="https://steamdb.info/app/${x.id}/" target="_blank" rel="noopener">📊 ${tr("steamDB")}</a></div></div>`;return d}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function setGamesStatus(message){const e=$("gamesStatus");if(e)e.textContent=message}
-async function loadGames(reset=false){if(gamesBusy&&!reset)return;let requestId=gamesRequestId;if(reset){requestId=++gamesRequestId;gamesStart=0;gamesTotal=0;gamesTerm=$("gameSearch").value.trim()}gamesBusy=true;setGamesStatus(lang==="en"?"Refreshing live Steam catalog…":"جارٍ تحديث مكتبة Steam مباشرة…");$("gamesMore").disabled=true;
+async function loadGames(reset=false,submit=false){if(gamesBusy&&!reset)return;let requestId=gamesRequestId;if(reset){requestId=++gamesRequestId;gamesStart=0;gamesTotal=0;if(submit)gamesTerm=$("gameSearch").value.trim()}gamesBusy=true;setGamesStatus(lang==="en"?"Refreshing live Steam catalog…":"جارٍ تحديث مكتبة Steam مباشرة…");$("gamesMore").disabled=true;
 try{const data=await steamFetchUrl(steamSearchUrl(gamesTerm,gamesStart));if(requestId!==gamesRequestId)return;if(data?.success===false)throw new Error("Steam returned an error");let rows=parseSteamRows(data);gamesTotal=Number(data.total_count||gamesTotal||rows.length);if(rows.length===0&&gamesTerm&&!sbSelectedTag("games")){const fallback=await steamFetchUrl(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(gamesTerm)}&l=${lang==="en"?"english":"arabic"}&cc=sa`);if(requestId!==gamesRequestId)return;rows=(fallback.items||[]).filter(x=>x.type==="app").map(x=>({id:x.id,name:x.name,img:x.tiny_image}));gamesTotal=rows.length}if(reset&&rows.length===0){sbGamesLastRefresh=Date.now();sbHtmlTarget($("gameGrid")).html="";$("gamesMore").hidden=true;setGamesStatus(tr("gamesEmpty"));return}const frag=document.createDocumentFragment();rows.forEach(x=>frag.appendChild(gameCard(x)));if(reset){sbHtmlTarget($("gameGrid")).html="";gamesStart=0}$("gameGrid").appendChild(frag);gamesStart+=rows.length;sbGamesLastRefresh=Date.now();const stamp=new Date().toLocaleTimeString(lang==="en"?"en-US":"ar-SA",{hour:"2-digit",minute:"2-digit"});setGamesStatus(`${gamesStart.toLocaleString()} / ${gamesTotal.toLocaleString()} ${tr("gamesCount")} · ${lang==="en"?"Updated":"آخر تحديث"}: ${stamp} · ${lang==="en"?"Auto-refresh every 5 minutes":"تحديث تلقائي كل 5 دقائق"}`);$("gamesMore").hidden=rows.length<GAMES_PAGE_SIZE||gamesStart>=gamesTotal;
 }catch(e){if(requestId===gamesRequestId){setGamesStatus(lang==="en"?"Steam could not be reached. Existing results are kept; retrying automatically.":"تعذر الاتصال بمتجر Steam. أبقينا النتائج الحالية وسنعيد المحاولة تلقائياً.");$("gamesMore").hidden=false}}
 finally{if(requestId===gamesRequestId){gamesBusy=false;$("gamesMore").disabled=false}}}
-function initGamesSearch(){const input=$("gameSearch"),btn=$("gameSearchBtn"),more=$("gamesMore");if(!input||input.dataset.ready)return;input.dataset.ready="1";btn.addEventListener("click",()=>loadGames(true));input.addEventListener("keydown",e=>{if(e.key==="Enter")loadGames(true)});input.addEventListener("input",()=>{clearTimeout(gamesDebounce);gamesDebounce=setTimeout(()=>loadGames(true),450)});more.addEventListener("click",()=>loadGames(false));}
+function initGamesSearch(){const input=$("gameSearch"),btn=$("gameSearchBtn"),more=$("gamesMore");if(!input||input.dataset.ready)return;input.dataset.ready="1";btn.addEventListener("click",()=>loadGames(true,true));input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();loadGames(true,true)}});more.addEventListener("click",()=>loadGames(false));}
 let gLoaded=false;
 function loadGamesOnOpen(){initGamesSearch();if(!gLoaded){gLoaded=true;loadGames(true)}}
 // Keep the visible Steam library fresh while the page is open. Refreshes pause in background tabs.
@@ -329,183 +357,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)for(const 
 updG();document.querySelectorAll(".lang-switch button").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.lang)));setLanguage(lang);
 
 
-// SAUDI BYTE Admin MVP: browser-local content and reporting.
+// Public catalog and visit tracking. Administration is loaded only on /admin.
 (function(){
- const $a=id=>document.getElementById(id), ADMIN_KEY="sb_admin_items_v1", STATS_KEY="sg_stats_v3";
- const safeRead=(key,fallback)=>{try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}};
- let sbAdminCloudItems=[];
- const readItems=()=>sbAdminCloudItems;
- const writeItems=items=>{sbAdminCloudItems=items};
- const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
- const newId=()=>crypto.randomUUID();
- const rowFromItem=x=>({id:x.id,name:x.n,description:x.s||"",category:x.c||"الأدوات المساعدة",icon:x.i||"🧩",official_url:x.u,download_url:x.dl||null,image_url:x.img||null,status:x.status==="published"?"published":"draft"});
+ const $a=id=>document.getElementById(id);
  const itemFromRow=x=>({id:x.id,n:x.name,c:x.category||"الأدوات المساعدة",s:x.description||"",d:x.description||"",i:x.icon||"🧩",u:x.official_url,dl:x.download_url||null,img:x.image_url||null,status:x.status||"draft",bv:0,bd:0,bl:0});
- async function requireAdmin(){await sbLoadSdk();const {data:{session}}=await window.sbSupabase.auth.getSession();if(!session)throw new Error("انتهت جلسة الدخول.");const {data,error}=await window.sbSupabase.rpc("is_admin");if(error||!data)throw new Error("تعذر التحقق من صلاحية المدير.");}
- async function syncAdminContent(){await requireAdmin();const {data,error}=await window.sbSupabase.from("apps").select("*").order("created_at",{ascending:false});if(error)throw error;await requireAdmin();const cloud=(data||[]).map(itemFromRow);writeItems(cloud);return cloud;}
- const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const stats=()=>safeRead(STATS_KEY,{});
- // Legacy local counters remain available for backup, while the admin dashboard reads cloud events.
- const fmtN=n=>Number(n||0).toLocaleString("ar-SA");
- let cloudEvents=[],adminGames=[],cloudCount=null,cloudLoadedAt=null,cloudRequest=0;
- async function loadCloudEvents(){
-  await requireAdmin();
-  const request=++cloudRequest, cutoff=new Date().toISOString(), loaded=[];
-  let total=null;
-  $a("sb-p7-csv").disabled=true;
-  $a("sb-p7-scope").textContent="جارٍ تحديث الإحصائيات...";
-  try{
-   while(loaded.length<5000){
-    const from=loaded.length;
-    const {data,error,count}=await window.sbSupabase.from("site_events").select("event_type,item_key,created_at,country_code",from===0?{count:"exact"}:{}).lte("created_at",cutoff).order("created_at",{ascending:false}).order("item_key",{ascending:true}).order("event_type",{ascending:true}).range(from,Math.min(from+499,4999));
-    if(request!==cloudRequest)return cloudEvents;
-    if(error)throw error;
-    if(from===0)total=count;
-    if(!data?.length)break;
-    loaded.push(...data);
-    if(total!==null&&loaded.length>=total)break;
-   }
-   await requireAdmin();
-   if(request!==cloudRequest)return cloudEvents;
-   cloudEvents=loaded;cloudCount=total;cloudLoadedAt=new Date();
-   $a("sb-p7-csv").disabled=false;
-   return cloudEvents;
-  }catch(err){
-   if(request===cloudRequest){$a("sb-p7-scope").textContent="تعذر تحديث الإحصائيات. حاول مجدداً."; $a("sb-p7-csv").disabled=true;}
-   throw err;
-  }
- }
- const cloudTotals=(events=cloudEvents)=>events.reduce((t,e)=>{t.total++;if(e.event_type==="visit")t.visits++;if(e.event_type==="view")t.views++;if(e.event_type==="download")t.downloads++;return t},{total:0,visits:0,views:0,downloads:0});
- function sbCountryCounts(events){const counts=new Map();for(const e of events){if(e.event_type!=="visit")continue;const c=typeof e.country_code==="string"&&/^[A-Z]{2}$/.test(e.country_code)?e.country_code:"";counts.set(c,(counts.get(c)||0)+1)}return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));}
- function sbCountryName(code){if(!code)return "غير محددة";try{return new Intl.DisplayNames(["ar"],{type:"region"}).of(code)||code}catch{return code}}
- function sbRenderCountries(events,kpiId,listId){const rows=sbCountryCounts(events),known=rows.filter(r=>r[0]),total=rows.reduce((n,r)=>n+r[1],0),kpi=$a(kpiId);kpi.textContent="الدول: "+fmtN(known.length)+(known.length?" | الأعلى: "+sbCountryName(known[0][0]):"");if(!listId)return;const host=$a(listId);host.replaceChildren();if(!total){host.textContent="لا توجد زيارات في الفترة المحددة.";return}for(const [code,count] of rows){const row=document.createElement("div"),label=document.createElement("span"),value=document.createElement("strong"),track=document.createElement("div"),bar=document.createElement("span");row.className="sb-country-row";label.textContent=sbCountryName(code)+(code?" ("+code+")":"");value.textContent=fmtN(count)+" · "+Math.round(count/total*100)+"%";track.className="sb-country-track";bar.style.width=(count/total*100)+"%";track.append(bar);row.append(label,value,track);host.append(row)}}
- function renderOverview(){
-  const totals=cloudTotals();
-  $a("sb-p7-overview-scope").textContent="أحدث "+fmtN(cloudEvents.length)+" حدث"+(cloudCount!==null?" من "+fmtN(cloudCount):"")+"؛ ليست بالضرورة جميع الأحداث.";
-  $a("sb-count-apps").textContent=fmtN(totals.visits);sbRenderCountries(cloudEvents,"sb-country-overview");
-  $a("sb-count-custom").textContent=fmtN(totals.views);
-  $a("sb-count-views").textContent=fmtN(totals.downloads);
-  $a("sb-count-downs").textContent=fmtN(totals.total);
-  const recent=cloudEvents.slice(0,6);
-  sbHtmlTarget($a("sb-recent")).html=recent.length?recent.map(e=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid #292929;padding:8px 0"><span>${esc(e.item_key||"site")}</span><span>${e.event_type==="visit"?"زيارة":e.event_type==="view"?"مشاهدة":"نقرة رابط"} · ${new Date(e.created_at).toLocaleString("ar-SA")}</span></div>`).join(""):"لا توجد أحداث سحابية بعد.";
- }
- function renderContent(){
-  const all=readItems(), host=$a("sb-content-table");
-  const q=($a("sb-content-search")?.value||"").trim().toLocaleLowerCase("ar");
-  const filter=$a("sb-content-filter")?.value||"all";
-  const items=all.filter(x=>(filter==="all"||x.status===filter)&&(!q||[x.n,x.s,x.c].some(v=>String(v||"").toLocaleLowerCase("ar").includes(q))));
-  if(!all.length){sbHtmlTarget(host).html='<div class="sb-empty">لم تتم إضافة عناصر بعد. استخدم النموذج لإضافة أول عنصر.</div>';return}
-  if(!items.length){sbHtmlTarget(host).html='<div class="sb-empty">ما لقينا عناصر تطابق البحث أو التصفية.</div>';return}
-  sbHtmlTarget(host).html=`<table><thead><tr><th>العنصر</th><th>التصنيف</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>${items.map(x=>`<tr><td><div class="sb-item-cell">${x.img?`<img class="sb-item-thumb" src="${esc(x.img)}" alt="" loading="lazy">`:`<span class="sb-item-thumb sb-item-thumb-empty">${esc(x.i||"🧩")}</span>`}<div><b>${esc(x.n)}</b><div class="sb-muted">${esc(x.s)}</div></div></div></td><td>${esc(x.c)}</td><td>${x.status==="published"?"منشور":"مسودة"}</td><td><div class="sb-item-actions"><button class="sb-btn" data-edit="${esc(x.id)}">تعديل</button><button class="sb-btn danger" data-delete="${esc(x.id)}">حذف</button></div></td></tr>`).join("")}</tbody></table><div class="sb-muted" style="padding:9px 2px">عرض ${fmtN(items.length)} من ${fmtN(all.length)} عنصر</div>`;
-  host.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editItem(b.dataset.edit));
-  host.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteItem(b.dataset.delete));
- }
- $a("sb-content-search").addEventListener("input",renderContent);$a("sb-content-filter").addEventListener("change",renderContent);
- async function loadAdminGames(){await requireAdmin();const {data,error}=await window.sbSupabase.from("games").select("*").order("created_at",{ascending:false});if(error)throw error;adminGames=data||[];return adminGames;}
- function renderAdminGames(){const host=$a("sb-games-table");$a("sb-games-count").textContent=fmtN(adminGames.length);const q=$a("sb-p7-game-search").value.trim().toLocaleLowerCase(),f=$a("sb-p7-game-filter").value;const visible=adminGames.filter(g=>(f==="all"||g.status===f)&&(!q||[g.name,g.platform,g.category,g.description].some(x=>String(x||"").toLocaleLowerCase().includes(q))));$a("sb-p7-game-result").textContent="عرض "+fmtN(visible.length)+" من "+fmtN(adminGames.length);if(!adminGames.length){sbHtmlTarget(host).html='<div class="sb-empty">لا توجد ألعاب محفوظة بعد.</div>';return;}if(!visible.length){host.textContent="لا توجد ألعاب تطابق الفلتر.";return;}sbHtmlTarget(host).html='<table><thead><tr><th>اللعبة</th><th>المنصة</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>'+visible.map(g=>'<tr><td><div class="sb-item-cell">'+(g.image_url?'<img class="sb-item-thumb" src="'+esc(sbSafeHttp(g.image_url))+'" alt="">':'<span class="sb-item-thumb sb-item-thumb-empty">🎮</span>')+'<div><b>'+esc(g.name)+'</b><div class="sb-muted">'+esc(g.description||"")+'</div></div></div></td><td>'+esc(g.platform||"غير محدد")+'</td><td>'+(g.status==="published"?"منشورة":"مسودة")+'</td><td><div class="sb-item-actions"><button class="sb-btn" data-game-edit="'+esc(g.id)+'">تعديل</button><button class="sb-btn danger" data-game-delete="'+esc(g.id)+'">حذف</button></div></td></tr>').join("")+'</tbody></table>';host.querySelectorAll("[data-game-edit]").forEach(b=>b.onclick=()=>editGame(b.dataset.gameEdit));host.querySelectorAll("[data-game-delete]").forEach(b=>b.onclick=()=>deleteGame(b.dataset.gameDelete));}
- let currentGameImageUrl=null,gameImagePreviewObjectUrl=null;
- function clearGameImage(){if(gameImagePreviewObjectUrl){URL.revokeObjectURL(gameImagePreviewObjectUrl);gameImagePreviewObjectUrl=null;}$a("sb-game-image-preview").removeAttribute("src");$a("sb-game-image-preview-wrap").hidden=true;$a("sb-game-image").value="";}
- $a("sb-game-image").addEventListener("change",()=>{const file=$a("sb-game-image").files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){$a("sb-game-status-message").textContent="صيغة الصورة أو حجمها غير مقبول.";$a("sb-game-image").value="";return;}if(gameImagePreviewObjectUrl)URL.revokeObjectURL(gameImagePreviewObjectUrl);gameImagePreviewObjectUrl=URL.createObjectURL(file);$a("sb-game-image-preview").src=gameImagePreviewObjectUrl;$a("sb-game-image-preview-wrap").hidden=false;});
- $a("sb-game-image-clear").addEventListener("click",()=>{clearGameImage();currentGameImageUrl=null;});
- function resetGameForm(){$a("sb-game-form").reset();$a("sb-game-edit-id").value="";$a("sb-game-editor-title").textContent="إضافة لعبة إلى المكتبة";$a("sb-game-status-message").textContent="";currentGameImageUrl=null;clearGameImage();}
- function editGame(id){const g=adminGames.find(x=>String(x.id)===String(id));if(!g)return;$a("sb-game-edit-id").value=g.id;$a("sb-game-name").value=g.name||"";$a("sb-game-category").value=g.category||"";$a("sb-game-description").value=g.description||"";$a("sb-game-platform").value=g.platform||"";$a("sb-game-url").value=g.official_url||"";$a("sb-game-status").value=g.status||"draft";currentGameImageUrl=g.image_url||null;if(currentGameImageUrl){$a("sb-game-image-preview").src=currentGameImageUrl;$a("sb-game-image-preview-wrap").hidden=false;}else clearGameImage();$a("sb-game-editor-title").textContent="تعديل بيانات اللعبة";document.querySelector('[data-tab="games"]').click();$a("sb-game-name").focus();}
- async function deleteGame(id){if(!confirm("تأكيد حذف اللعبة؟"))return;try{await requireAdmin();const {error}=await window.sbSupabase.from("games").delete().eq("id",id);if(error)throw error;adminGames=adminGames.filter(g=>String(g.id)!==String(id));renderAdminGames();renderStats();renderPublicGames();$a("sb-game-status-message").textContent="تم حذف اللعبة.";}catch(err){$a("sb-game-status-message").textContent="تعذر الحذف: "+(err.message||"خطأ غير معروف");}}
- $a("sb-game-form").addEventListener("submit",async e=>{e.preventDefault();const status=$a("sb-game-status-message");status.textContent="جارٍ حفظ اللعبة...";try{await requireAdmin();const oldId=$a("sb-game-edit-id").value,id=oldId||newId(),file=$a("sb-game-image").files?.[0];let imageUrl=currentGameImageUrl;if(file){if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024)throw new Error("صيغة الصورة أو حجمها غير مقبول.");const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[file.type],path="games/"+id+"/"+Date.now()+"."+ext;const {error:uploadError}=await window.sbSupabase.storage.from("app-images").upload(path,file,{cacheControl:"31536000",contentType:file.type,upsert:true});if(uploadError)throw new Error("فشل رفع الصورة: "+uploadError.message);imageUrl=window.sbSupabase.storage.from("app-images").getPublicUrl(path).data.publicUrl;}const row={id,name:$a("sb-game-name").value.trim(),description:$a("sb-game-description").value.trim()||null,category:$a("sb-game-category").value.trim()||null,platform:$a("sb-game-platform").value.trim()||null,official_url:$a("sb-game-url").value.trim()||null,image_url:imageUrl||null,status:$a("sb-game-status").value};if(!row.name)throw new Error("اسم اللعبة مطلوب.");if(row.official_url&&!/^https?:\/\//i.test(row.official_url))throw new Error("الرابط الرسمي يجب أن يبدأ بـ http:// أو https://");const {error}=await window.sbSupabase.from("games").upsert(row,{onConflict:"id"});if(error)throw error;resetGameForm();await loadAdminGames();renderAdminGames();renderPublicGames();status.style.color="#70d89a";status.textContent="تم حفظ اللعبة في Supabase.";}catch(err){status.style.color="#ff747b";status.textContent="لم يتم الحفظ: "+(err.message||"تحقق من الاتصال والصلاحيات");}});
- $a("sb-game-cancel").addEventListener("click",resetGameForm);
- let statsRange=7,reportRows=[];
- $a("sb-p7-game-search").addEventListener("input",renderAdminGames);
- $a("sb-p7-game-filter").addEventListener("change",renderAdminGames);
- function renderStats(){
-  const since=new Date();since.setHours(0,0,0,0);since.setDate(since.getDate()-statsRange+1);
-  const periodEvents=cloudEvents.filter(e=>new Date(e.created_at)>=since);
-  const items=readItems(), byId=new Map(items.map(x=>[String(x.id),x.n])), grouped=Object.create(null);
-  adminGames.forEach(x=>byId.set(String(x.id),x.name));
-  periodEvents.forEach(e=>{const id=String(e.item_key||"site");if(!grouped[id])grouped[id]={views:0,downs:0};if(e.event_type==="view")grouped[id].views++;if(e.event_type==="download")grouped[id].downs++;});
-  const rows=Object.entries(grouped).map(([id,v])=>({id,name:byId.get(id)||id,views:v.views,downs:v.downs,total:v.views+v.downs})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total);
-  reportRows=rows;
-  if(cloudLoadedAt&&!$a("sb-p7-csv").disabled){const incomplete=cloudCount===null||cloudCount>cloudEvents.length; $a("sb-p7-scope").textContent="آخر تحميل: "+cloudLoadedAt.toLocaleString("ar-SA")+" | "+fmtN(periodEvents.length)+" حدث خلال "+statsRange+" أيام"+(incomplete?" | النتائج قد تكون جزئية (أحدث "+fmtN(cloudEvents.length)+" حدث محمّل).":" | جميع الأحداث المتاحة عند التحميل.");}
-  const topHost=$a("sb-top-items");
-  sbHtmlTarget(topHost).html=rows.length?'<div class="sb-top-list">'+rows.slice(0,5).map((x,i)=>'<div class="sb-top-item"><span class="sb-top-rank">'+(i+1)+'</span><div><div class="sb-top-name">'+esc(x.name)+'</div><div class="sb-top-meta">'+fmtN(x.views)+' مشاهدة · '+fmtN(x.downs)+' نقرة</div></div><strong class="sb-top-total">'+fmtN(x.total)+'</strong></div>').join("")+'</div>':'<div class="sb-empty">لا توجد تفاعلات كافية لعرض ترتيب العناصر بعد.</div>';
-  sbHtmlTarget($a("sb-stats-table")).html=`<table><thead><tr><th>العنصر</th><th>مشاهدات التفاصيل</th><th>نقرات الروابط</th></tr></thead><tbody>${rows.slice(0,100).map(x=>`<tr><td>${esc(x.name)}</td><td>${fmtN(x.views)}</td><td>${fmtN(x.downs)}</td></tr>`).join("")}</tbody></table>`;
-  const totals=cloudTotals(periodEvents);
-  $a("sb-analytics-visits").textContent=fmtN(totals.visits);sbRenderCountries(periodEvents,"sb-country-kpi","sb-country-list");
-  $a("sb-analytics-views").textContent=fmtN(totals.views);
-  $a("sb-analytics-clicks").textContent=fmtN(totals.downloads);
-  const today=new Date();today.setHours(0,0,0,0);
-  const days=Array.from({length:statsRange},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-statsRange+1+i);return {date:d,count:0};});
-  const dayMap=new Map(days.map(d=>[d.date.toDateString(),d]));
-  periodEvents.forEach(e=>{const d=new Date(e.created_at);if(Number.isNaN(d.getTime()))return;d.setHours(0,0,0,0);const slot=dayMap.get(d.toDateString());if(slot)slot.count++;});
-  const max=Math.max(1,...days.map(d=>d.count));
-  sbHtmlTarget($a("sb-activity-chart")).html=days.map(d=>{const h=d.count?Math.max(5,Math.round(d.count/max*100)):2;const label=statsRange===7?d.date.toLocaleDateString("ar-SA",{weekday:"short"}):d.date.toLocaleDateString("ar-SA",{day:"numeric",month:"numeric"});return `<div class="sb-chart-day" title="${d.date.toLocaleDateString("ar-SA")}: ${fmtN(d.count)} حدث"><span class="sb-chart-value">${fmtN(d.count)}</span><div class="sb-chart-bar" style="height:${h}%"></div><span class="sb-chart-label">${label}</span></div>`;}).join("");
-  document.querySelectorAll("[data-stats-range]").forEach(b=>b.classList.toggle("active",Number(b.dataset.statsRange)===statsRange));
- }
- function refresh(){renderContent();Promise.all([loadCloudEvents(),loadAdminGames()]).then(()=>{renderOverview();renderStats();renderAdminGames()}).catch(err=>{$a("sb-recent").textContent="تعذر تحميل بيانات الإدارة: "+(err.message||"تحقق من الصلاحيات");$a("sb-stats-table").textContent="تعذر تحميل الإحصائيات السحابية."})}
- document.querySelectorAll("[data-stats-range]").forEach(b=>b.addEventListener("click",()=>{statsRange=Number(b.dataset.statsRange)===30?30:7;renderStats()}));
- $a("sb-p7-refresh").addEventListener("click",async()=>{
-  const b=$a("sb-p7-refresh");b.disabled=true;
-  try{await loadCloudEvents();renderOverview();renderStats();}
-  catch(err){$a("sb-p7-scope").textContent="تعذر التحديث؛ الأرقام السابقة قديمة.";}
-  finally{b.disabled=false;}
- });
- $a("sb-p7-csv").addEventListener("click",async()=>{
-  try{
-   await requireAdmin();
-   if(!cloudLoadedAt||$a("sb-p7-csv").disabled)return;
-   const cell=value=>{let v=String(value??"");if(/^[\s]*[=+@\-\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
-   const meta=["الفترة بالأيام",statsRange,"وقت التحميل",cloudLoadedAt.toISOString(),"الأحداث المحملة",cloudEvents.length,"إجمالي الأحداث المتاحة",cloudCount??"غير معروف"];
-   const csv=[meta,["العنصر","مشاهدات التفاصيل","نقرات الروابط"],...reportRows.map(x=>[x.name,x.views,x.downs])].map(row=>row.map(cell).join(",")).join("\r\n");
-   const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
-   const a=document.createElement("a");a.href=url;a.download="saudi-byte-analytics-"+statsRange+"d.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }catch(err){$a("sb-p7-scope").textContent="تعذر تصدير التقرير؛ تحقق من جلسة المدير.";}
- });
- let currentImageUrl=null,imagePreviewObjectUrl=null;
- function showImagePreview(src){const wrap=$a("sb-image-preview-wrap"),img=$a("sb-image-preview");img.src=src;wrap.hidden=false;}
- function clearImagePreview(){if(imagePreviewObjectUrl){URL.revokeObjectURL(imagePreviewObjectUrl);imagePreviewObjectUrl=null;}$a("sb-image-preview").removeAttribute("src");$a("sb-image-preview-wrap").hidden=true;$a("sb-image-file").value="";}
- $a("sb-image-file").addEventListener("change",()=>{const file=$a("sb-image-file").files?.[0];if(!file){if(currentImageUrl)showImagePreview(currentImageUrl);else clearImagePreview();return;}if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){$a("sb-form-status").style.color="#ff747b";$a("sb-form-status").textContent="اختر صورة PNG أو JPG أو WebP أو GIF بحجم لا يتجاوز 5MB."; $a("sb-image-file").value="";return;}if(imagePreviewObjectUrl)URL.revokeObjectURL(imagePreviewObjectUrl);imagePreviewObjectUrl=URL.createObjectURL(file);showImagePreview(imagePreviewObjectUrl);});
- $a("sb-image-clear").addEventListener("click",()=>{clearImagePreview();currentImageUrl=null;});
- function resetForm(){ $a("sb-content-form").reset();$a("sb-edit-id").value="";$a("sb-icon").value="🧩";$a("sb-editor-title").textContent="إضافة عنصر جديد إلى دليل البرامج";$a("sb-form-status").textContent="";currentImageUrl=null;clearImagePreview();}
- function editItem(id){const x=readItems().find(v=>v.id===id);if(!x)return;$a("sb-edit-id").value=x.id;$a("sb-name").value=x.n;$a("sb-category").value=x.c;$a("sb-summary").value=x.s;$a("sb-url").value=x.u;$a("sb-download").value=x.dl||"";$a("sb-icon").value=x.i||"🧩";$a("sb-status").value=x.status;currentImageUrl=x.img||null;if(currentImageUrl)showImagePreview(currentImageUrl);else clearImagePreview();$a("sb-editor-title").textContent="تعديل عنصر المحتوى";document.querySelector('[data-tab="content"]').click();$a("sb-name").focus();}
- async function deleteItem(id){if(!confirm("تأكيد حذف هذا العنصر؟"))return;try{await requireAdmin();const {error}=await window.sbSupabase.from("apps").delete().eq("id",id);if(error)throw error;writeItems(readItems().filter(x=>x.id!==id));refresh();await sbRefreshPublishedApps(true);$a("sb-form-status").textContent="تم حذف العنصر من قاعدة البيانات.";}catch(err){$a("sb-form-status").textContent="تعذر الحذف: "+(err.message||"خطأ غير معروف");}}
- let adminAttempt=0;
- function closeAdmin(){adminAttempt++;$a("sb-admin").classList.remove("open");$a("sb-admin").setAttribute("aria-hidden","true");$a("sb-auth-gate").style.display="none";$a("sb-auth-password").value="";history.replaceState(null,"",location.pathname==="/admin"?"/":location.pathname+location.search);}
- async function openAdmin(){
-  const attempt=++adminAttempt,panel=$a("sb-admin"),gate=$a("sb-auth-gate"),status=$a("sb-auth-status");
-  panel.classList.remove("open");panel.setAttribute("aria-hidden","true");gate.style.display="flex";status.textContent="جارٍ التحقق من جلسة الدخول...";
-  try{await requireAdmin();if(attempt!==adminAttempt)return;gate.style.display="none";panel.classList.add("open");panel.setAttribute("aria-hidden","false");history.replaceState(null,"",location.pathname==="/admin"?"/admin":location.pathname+location.search+"#admin");refresh();await syncAdminContent();if(attempt===adminAttempt)refresh();}
-  catch(err){if(attempt===adminAttempt&&!panel.classList.contains("open"))status.textContent="سجّل الدخول بحساب المدير للمتابعة.";}
- }
- $a("sb-admin-launch").addEventListener("click",openAdmin);$a("sb-close").addEventListener("click",closeAdmin);
- $a("sb-auth-cancel").addEventListener("click",()=>{closeAdmin();goPage("home");});
- $a("sb-auth-form").addEventListener("submit",async e=>{
-  e.preventDefault();const attempt=++adminAttempt,status=$a("sb-auth-status");status.textContent="جارٍ التحقق من الحساب...";
-  try{await sbLoadSdk();const {error}=await window.sbSupabase.auth.signInWithPassword({email:$a("sb-auth-email").value.trim(),password:$a("sb-auth-password").value});if(error)throw error;if(attempt!==adminAttempt){await window.sbSupabase.auth.signOut();return;}await requireAdmin();if(attempt!==adminAttempt){await window.sbSupabase.auth.signOut();return;}await openAdmin();}
-  catch(err){if(attempt===adminAttempt){status.textContent="تم رفض الدخول. تحقق من الحساب وصلاحية المدير.";if(window.sbSupabase)await window.sbSupabase.auth.signOut();}}
- });
- $a("sb-logout").addEventListener("click",async()=>{const button=$a("sb-logout"),status=$a("sb-logout-status");button.disabled=true;status.textContent="جارٍ تسجيل الخروج...";try{const {error}=await window.sbSupabase.auth.signOut();if(error)throw error;status.textContent="";closeAdmin();goPage("home")}catch(err){status.textContent="تعذر تسجيل الخروج. حاول مرة أخرى."}finally{button.disabled=false}});
- function sbBindAuth(){window.sbSupabase.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){writeItems([]);adminGames=[];cloudEvents=[];cloudCount=null;cloudLoadedAt=null;cloudRequest++;if($a("sb-admin").classList.contains("open"))closeAdmin();}});}if(window.sbSupabase)sbBindAuth();else window.addEventListener("sb-sdk-ready",sbBindAuth,{once:true});
- document.querySelectorAll(".sb-tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".sb-tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".sb-page").forEach(x=>x.classList.toggle("active",x.id==="sb-page-"+b.dataset.tab));}));
- $a("sb-content-form").addEventListener("submit",async e=>{
-  e.preventDefault();const status=$a("sb-form-status");status.textContent="جارٍ الحفظ في قاعدة البيانات...";
-  const name=$a("sb-name").value.trim(),url=$a("sb-url").value.trim(),download=$a("sb-download").value.trim();
-  if(!name||!(url.toLowerCase().startsWith("http://")||url.toLowerCase().startsWith("https://"))||(download&&!(download.toLowerCase().startsWith("http://")||download.toLowerCase().startsWith("https://")))){status.textContent="أدخل الاسم وروابط تبدأ بـ https:// أو http://";return}
-  try{
-   await requireAdmin();
-   const oldId=$a("sb-edit-id").value,id=oldId||newId();
-   const file=$a("sb-image-file").files?.[0];let imageUrl=currentImageUrl;
-   if(file){if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024)throw new Error("صيغة الصورة أو حجمها غير مقبول.");const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[file.type];const path="apps/"+id+"/"+Date.now()+"."+ext;const {error:uploadError}=await window.sbSupabase.storage.from("app-images").upload(path,file,{cacheControl:"31536000",contentType:file.type,upsert:true});if(uploadError)throw new Error("فشل رفع الصورة: "+uploadError.message);const {data:publicData}=window.sbSupabase.storage.from("app-images").getPublicUrl(path);imageUrl=publicData.publicUrl;}
-   const item={id,n:name,c:$a("sb-category").value,i:$a("sb-icon").value.trim()||"🧩",s:$a("sb-summary").value.trim(),d:$a("sb-summary").value.trim(),u:url,dl:download||null,img:imageUrl||null,bv:0,bd:0,bl:0,status:$a("sb-status").value};
-   const {error}=await window.sbSupabase.from("apps").upsert(rowFromItem(item),{onConflict:"id"});if(error)throw error;
-   const items=readItems(),at=items.findIndex(x=>x.id===id);if(at>=0)items[at]=item;else items.unshift(item);
-   writeItems(items);resetForm();refresh();await sbRefreshPublishedApps(true);status.style.color="#70d89a";status.textContent="تم الحفظ بنجاح في Supabase.";
-  }catch(err){status.style.color="#ff747b";status.textContent="لم يتم الحفظ: "+(err.message||"تحقق من الاتصال والصلاحيات");}
- });;
- $a("sb-cancel-edit").onclick=resetForm;
- async function exportBackup(){try{await syncAdminContent();await loadAdminGames();const payload={product:"SAUDI BYTE",schema:2,exportedAt:new Date().toISOString(),customItems:readItems(),games:adminGames,stats:stats()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="saudi-byte-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(err){$a("sb-backup-status").textContent="تعذر تصدير النسخة: "+(err.message||"تحقق من الاتصال والصلاحيات");}}
- $a("sb-export").onclick=exportBackup;$a("sb-export-2").onclick=exportBackup;
- $a("sb-import-file").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{await requireAdmin();if(f.size>5*1024*1024)throw Error("حجم الملف يتجاوز 5MB");const data=JSON.parse(await f.text());if(data.product!=="SAUDI BYTE"||!data.stats||typeof data.stats!=="object"||Array.isArray(data.stats))throw Error("ملف غير صالح");const clean=Object.create(null);for(const [k,v] of Object.entries(data.stats)){if(["__proto__","prototype","constructor"].includes(k)||k.length>120)continue;if(k==="_sv"){if(Number.isSafeInteger(v)&&v>=0)clean[k]=v;continue}if(!v||typeof v!=="object"||Array.isArray(v))continue;clean[k]={};for(const field of ["views","downs","likes"])if(Number.isSafeInteger(v[field])&&v[field]>=0)clean[k][field]=v[field];clean[k].liked=v.liked===true;}if(!confirm("استعادة إحصائيات هذا المتصفح فقط؟ لن يتغير أي محتوى سحابي."))return;localStorage.setItem(STATS_KEY,JSON.stringify(clean));if(typeof updG==="function")updG();$a("sb-backup-status").textContent="تم استيراد الإحصائيات المحلية فقط.";}catch(err){$a("sb-backup-status").textContent="تعذر الاستيراد: "+(err.message||"ملف غير صالح");}finally{e.target.value="";}});
- $a("sb-reset-stats").onclick=()=>{if(!confirm("هل أنت متأكد من مسح كل الإحصائيات المحلية؟"))return;localStorage.removeItem(STATS_KEY);refresh();if(typeof updG==="function")updG();$a("sb-settings-status").textContent="تم مسح الإحصائيات المحلية.";};
  function sbRecordVisit(){if(location.origin!=="https://saudi-byte.vercel.app")return;try{if(!sessionStorage.getItem("sb_visit_recorded")&&window.sbTrackEvent){window.sbTrackEvent("visit","site").then(ok=>{if(ok){try{sessionStorage.setItem("sb_visit_recorded","1")}catch{}}});}}catch{}}if(document.readyState==="complete")setTimeout(sbRecordVisit,1500);else window.addEventListener("load",()=>setTimeout(sbRecordVisit,1500),{once:true});
- window.sbAdminAfterLogin=async()=>{refresh();try{await syncAdminContent();refresh();}catch(err){$a("sb-form-status").textContent="تعذرت مزامنة البرامج: "+(err.message||"تحقق من الاتصال");}};
- if(location.pathname==="/admin"||location.hash==="#admin")openAdmin();
  // Add locally managed published entries to the live app directory before initial rendering.
  const sbBuiltInApps=apps.slice();
  // Only the published cloud query may add managed programs to the public catalog.
@@ -514,12 +370,10 @@ updG();document.querySelectorAll(".lang-switch button").forEach(b=>b.addEventLis
  window.sbRefreshPublishedApps=sbRefreshPublishedApps;
  // Fetch the published catalog when its section is opened.
  let sbCuratedBusy=false,sbCuratedAt=0,sbCuratedSignature=null;
- async function renderPublicGames(){const wrap=$a("sb-curated-games-wrap"),host=$a("sb-curated-game-grid");if(!wrap||!host||sbCuratedBusy)return;sbCuratedBusy=true;try{await sbLoadSdk();const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);let result;try{result=await window.sbSupabase.from("games").select("id,name,description,category,image_url,platform,official_url").eq("status","published").order("created_at",{ascending:false}).abortSignal(ctl.signal)}finally{clearTimeout(timer)}const {data,error}=result;if(error||!Array.isArray(data))throw error||Error("Incomplete games catalog");sbCuratedAt=Date.now();window.sbContentStatus?.("games",true,sbCuratedAt);const signature=JSON.stringify(data);if(signature===sbCuratedSignature)return;sbHtmlTarget(host).html="";(data||[]).forEach(g=>{const card=document.createElement("article");card.className="card";card.dataset.sbCategory=g.category||"";card.dataset.sbPlatform=g.platform||"";const safeUrl=sbSafeHttp(g.official_url);sbHtmlTarget(card).html=(g.image_url?'<img class="gimg" src="'+escapeHtml(sbSafeHttp(g.image_url))+'" alt="'+escapeHtml(g.name)+'" loading="lazy">':'')+'<div class="ctop"><div class="ico">🎮</div><div class="ctitle"><h3>'+escapeHtml(g.name)+'</h3></div></div><p class="cdesc">'+escapeHtml(g.description||"")+'</p><div class="sb-muted">'+escapeHtml([g.category,g.platform].filter(Boolean).join(" · "))+'</div><div class="cacts"><a class="btn btn-p" href="'+escapeHtml(safeUrl)+'" target="_blank" rel="noopener" data-game-open="'+escapeHtml(g.id)+'" style="flex:1">عرض اللعبة ↗</a></div>';host.appendChild(card);});wrap.hidden=!(data||[]).length;host.querySelectorAll("[data-game-open]").forEach(a=>a.addEventListener("click",()=>window.sbTrackEvent("download",a.dataset.gameOpen)));sbCuratedSignature=signature;}catch(err){window.sbContentStatus?.("games",false,sbCuratedAt);console.warn("SAUDI BYTE curated games unavailable:",err.message||err);}finally{sbCuratedBusy=false}}
+ async function renderPublicGames(){const wrap=$a("sb-curated-games-wrap"),host=$a("sb-curated-game-grid");if(!wrap||!host||sbCuratedBusy)return;sbCuratedBusy=true;try{await sbLoadSdk();const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);let result;try{result=await window.sbSupabase.from("games").select("id,name,description,category,image_url,platform,official_url").eq("status","published").order("created_at",{ascending:false}).abortSignal(ctl.signal)}finally{clearTimeout(timer)}const {data,error}=result;if(error||!Array.isArray(data))throw error||Error("Incomplete games catalog");sbCuratedAt=Date.now();window.sbContentStatus?.("games",true,sbCuratedAt);const signature=JSON.stringify(data);if(signature===sbCuratedSignature)return;sbHtmlTarget(host).html="";(data||[]).forEach(g=>{const card=document.createElement("article");card.className="card";card.dataset.sbCategory=g.category||"";card.dataset.sbPlatform=g.platform||"";const safeUrl=sbSafeHttp(g.official_url);sbHtmlTarget(card).html=(g.image_url?'<img class="gimg" src="'+escapeHtml(sbSafeHttp(g.image_url))+'" alt="'+escapeHtml(g.name)+'" loading="lazy">':'')+'<div class="ctop"><div class="ico">🎮</div><div class="ctitle"><h3>'+escapeHtml(g.name)+'</h3></div></div><p class="cdesc">'+escapeHtml(g.description||"")+'</p><div class="sb-muted">'+escapeHtml([g.category,g.platform].filter(Boolean).join(" · "))+'</div><div class="cacts"><a class="btn btn-p" href="'+escapeHtml(safeUrl)+'" target="_blank" rel="noopener" data-game-open="'+escapeHtml(g.id)+'" style="flex:1">عرض اللعبة ↗</a></div>';host.appendChild(card);});wrap.hidden=!(data||[]).length;host.querySelectorAll("[data-game-open]").forEach(a=>a.addEventListener("click",()=>window.sbTrackEvent("source_link",a.dataset.gameOpen)));sbCuratedSignature=signature;}catch(err){window.sbContentStatus?.("games",false,sbCuratedAt);console.warn("SAUDI BYTE curated games unavailable:",err.message||err);}finally{sbCuratedBusy=false}}
  window.sbRefreshCuratedGames=(force=false)=>{if(force||Date.now()-sbCuratedAt>=5*60*1000)return renderPublicGames()};
- // Fetch curated games when its section is opened.
- window.addEventListener("keydown",e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==="a"){e.preventDefault();openAdmin()}if(e.key==="Escape"&&($a("sb-admin").classList.contains("open")||$a("sb-auth-gate").style.display==="flex"))closeAdmin()});
-})();
 
+})();
 
 ;
 
@@ -541,4 +395,4 @@ updG();document.querySelectorAll(".lang-switch button").forEach(b=>b.addEventLis
 ;
 
 
-(function(){var state=document.getElementById("sb-menu-state"),nav=document.getElementById("tabs");nav.addEventListener("click",function(e){if(e.target.closest("button[data-p]"))state.checked=false;},true);document.addEventListener("keydown",function(e){if(e.key==="Escape")state.checked=false;});})();
+(function(){var state=document.getElementById("sb-menu-state"),nav=document.getElementById("tabs");nav.addEventListener("click",function(e){if(e.target.closest("button[data-p]")){state.checked=false;state.dispatchEvent(new Event("change"));}},true);})();
