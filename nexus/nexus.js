@@ -242,7 +242,7 @@ import {mountHomeSports} from './home-sports.js';
     get('nexus-home').hidden=Boolean(activeSection);
     paintPrimaryNav();
     renderSectionNav();
-    if(!activeSection){if(previous)window.scrollTo(0,0);return;}
+    if(!activeSection){if(previous){frame.contentWindow?.dispatchEvent(new Event('sb-infinity-leave'));window.scrollTo(0,0);}return;}
     if(cleanUI&&voiceOn&&get('lina').classList.contains('lina-live')&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
     heading.textContent=contents.get(activeSection)[language];
     if(!frame.hasAttribute('src'))frame.src='/nexus/content.html?sb-section='+activeSection;
@@ -266,6 +266,7 @@ import {mountHomeSports} from './home-sports.js';
     sectionsView.connect(child);
     frameLanguage();
     sectionsView.refresh();
+    frame.contentWindow.addEventListener('sb-infinity-lina',event=>{const prompt=event.detail?.prompt;if(typeof prompt!=='string'||!prompt.trim()||prompt.length>1500)return;openLive();if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();get('chat-input').value=prompt;get('chat-input').focus();});
     frame.contentWindow.addEventListener('sb-page-opened',event=>{
       const slug=event.detail?.id;
       if(!activeSection||!contents.has(slug)||activeSection===slug)return;
