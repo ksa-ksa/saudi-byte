@@ -293,7 +293,8 @@ import {sectionView} from './section-view.js';
     });
     syncSection();
   });
-  window.addEventListener('hashchange',()=>{syncSection();if(location.hash==='#radar')show('radar');});
+  function openLinkedPanel(){const id=location.hash.slice(1);if(id==='lina')openLive();else if(['radar','menu','search','tasks'].includes(id))show(id);}
+  window.addEventListener('hashchange',()=>{syncSection();openLinkedPanel();});
   function setLanguage(next){
     language=next;
     document.documentElement.lang=next;
@@ -1879,5 +1880,7 @@ import {sectionView} from './section-view.js';
     const state=liveOrb.dataset.voice, status=get('lina-state');
     if(state&&[stateLabels[state],englishVoiceStates[state]].includes(status.textContent))status.textContent=(language==='en'?englishVoiceStates:stateLabels)[state];
   });
-  if(location.hash==='#radar')show('radar');
+  function refreshHomeSpeed(){let last;try{const records=JSON.parse(localStorage.getItem('sb-speed-pro-history-v1')||'[]');if(Array.isArray(records))last=records[0];}catch{}const valid=last&&['ping','down','up','jitter'].some(k=>Number.isFinite(last[k]));for(const k of ['ping','down','up','jitter']){const v=get('home-speed-'+k);if(v)v.textContent=valid&&Number.isFinite(last[k])?last[k].toFixed(1):'—';}const state=get('home-speed-state');if(state)state.textContent=valid?say('آخر نتيجة محفوظة','Last saved result'):say('جاهز للاختبار','Ready to test');}
+  refreshHomeSpeed();window.addEventListener('pageshow',refreshHomeSpeed);window.addEventListener('storage',refreshHomeSpeed);get('nexus-language').addEventListener('click',refreshHomeSpeed);
+  openLinkedPanel();
 })();
