@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),en=()=>document.documentElement.lang==='
 const node=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const labels=[];function bilingual(tag,ar,eng,cls){const n=node(tag,t(ar,eng),cls);labels.push([n,ar,eng]);return n}
 function btn(ar,eng,fn){const b=bilingual('button',ar,eng,'btn btn-g');b.type='button';b.onclick=fn;return b}
-function link(ar,eng,href){const a=bilingual('a',ar,eng,'btn btn-g');a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a}
+function link(ar,eng,href){const a=bilingual('a',ar,eng,'btn btn-g');a.href=href;a.target=href.startsWith('/')?'_top':'_blank';a.rel='noopener noreferrer';return a}
 function box(id,ar,eng,desc,de){const p=node('section',null,'nx-ultimate-panel');p.id=id;p.append(bilingual('h3',ar,eng),bilingual('p',desc,de,'note'));return p}
 function place(id,p){const page=$(id);if(!page)return;const head=page.querySelector('.section-head,.games-head');if(head)head.after(p);else page.prepend(p)}
 function row(){return node('div',null,'nx-ultimate-actions')}
@@ -16,7 +16,7 @@ gr.append(link('متطلبات التشغيل','Game requirements','/#section=he
 // Mod safety checklist. Sources remain in their own existing directory.
 const m=box('nx-mod-guide','دليل تركيب المودات','Mod installation guide','قبل تثبيت أي تعديل: تأكد من الإصدار الصحيح ولا تشغّل ملفات مجهولة.','Before installing a mod, confirm compatibility and do not run unknown files.');
 const checklist=[['تأكد من نسخة اللعبة ومتطلبات المود ومدير التعديلات.','Check the game version, mod requirements and mod manager.'],['خذ نسخة احتياطية من ملفات الحفظ والإعدادات.','Back up saves and settings.'],['نزّل من صفحة المشروع الأصلية واقرأ التعليقات والتحديثات.','Use the original project page and read release notes and comments.'],['ثبّت تعديلًا واحدًا كل مرة واختبر اللعبة.','Install one mod at a time and test the game.'],['راجع سياسة اللعب الجماعي ومكافحة الغش قبل التثبيت.','Check multiplayer and anti-cheat rules before installation.']];
-const list=node('ol');for(const [a,e] of checklist)list.append(bilingual('li',a,e));m.append(list);const mr=row();mr.append(link('Steam Workshop','Steam Workshop','https://steamcommunity.com/workshop/'),link('CurseForge','CurseForge','https://www.curseforge.com/'),link('Modrinth','Modrinth','https://modrinth.com/'));m.append(mr);place('mods',m);
+const list=node('ol');for(const [a,e] of checklist)list.append(bilingual('li',a,e));m.append(list);const mr=row();mr.append(btn('تصفح منصات المودات','Browse mod platforms',()=>document.querySelector('#tabs button[data-p="trending"]')?.click()));m.append(mr);place('mods',m);
 // Software directory: existing comparison remains canonical, add portable/alternative discovery by search.
 const a=box('nx-app-discovery','برامج مفيدة حسب حاجتك','Find useful software','اختر الاستخدام لتصفية المكتبة نفسها؛ تحقق من الترخيص ومتطلبات النظام في صفحة الناشر.','Choose a use case to filter the same library. Verify license and system requirements on the publisher page.');
 const ar=row();for(const [name,eng,category] of [['تحرير الصور والفيديو','Photo & video','الوسائط والترفيه'],['الأمان والخصوصية','Security & privacy','الحماية والأمان'],['المكتب والإنتاجية','Office & productivity','المكتب والإنتاجية'],['أدوات النظام','System utilities','الأدوات المساعدة']])ar.append(btn(name,eng,()=>{const s=$('sb-app-category');if([...s.options].some(o=>o.value===category)){s.value=category;s.dispatchEvent(new Event('change',{bubbles:true}))}}));
