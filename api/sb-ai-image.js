@@ -18,6 +18,10 @@ module.exports=async function(req,res){
   if(process.env.VERCEL_ENV==='preview')console.warn('SB_IMAGE_CONFIG',settings.missing.join(','));
   return fail(res,503,'image_disabled');
  }
+ if(!/^[A-Za-z0-9._~+/=-]+$/.test(settings.token)){
+  if(process.env.VERCEL_ENV==='preview')console.warn('SB_IMAGE_DETAIL',JSON.stringify({stage:'settings',reason:'token_format'}));
+  return fail(res,503,'image_provider_auth');
+ }
  const edit=b.operation==='edit';
  if(b.operation!==undefined&&!['generate','edit'].includes(b.operation))return fail(res,400,'invalid_request');
  if(edit&&(b.imageMode!==true||b.attachmentConsent!==true||typeof b.attachment?.data!=='string'||b.attachment.data.length>1750000))return fail(res,400,'invalid_attachment');
@@ -49,10 +53,6 @@ module.exports=async function(req,res){
  if(decision.promptFeedback?.blockReason||['SAFETY','PROHIBITED_CONTENT','BLOCKLIST'].includes(candidate?.finishReason)||answer==='BLOCK')return fail(res,400,'image_blocked');
  if(candidate?.finishReason!=='STOP'||answer!=='ALLOW')return fail(res,503,'image_safety_unavailable');
  stage='provider';
- if(!/^[A-Za-z0-9._~+/=-]+$/.test(settings.token)){
-  if(process.env.VERCEL_ENV==='preview')console.warn('SB_IMAGE_DETAIL',JSON.stringify({stage,reason:'token_format'}));
-  return fail(res,503,'image_provider_auth');
- }
  const headers={Authorization:'Bearer '+settings.token};
  let body;
  if(edit){

@@ -827,17 +827,19 @@ import {translated,staticTranslations} from './omni-language.js';
   function requestCreativeImage(question,reference){
     if(omniTask?.state==='running')return;
     if(!capabilities?.image||!get('cloud').checked){
-      reply('توليد الصور يحتاج مزوّدًا مفعّلًا وموافقتك على الإرسال. لا يوجد توليد متاح هنا حاليًا.');
+      reply(say('توليد الصور يحتاج مزوّدًا مفعّلًا وموافقتك على الإرسال.','Image generation requires an available provider and your consent.'));
       return;
     }
     if(reference&&(!capabilities.imageEdit||!['image/png','image/jpeg','image/webp'].includes(selectedMime(reference))||reference.size>1250000)){
-      reply('اختر صورة PNG أو JPEG أو WebP بحجم لا يتجاوز 1.25 ميغابايت لاستخدامها في التعديل.');
+      reply(say('اختر صورة PNG أو JPEG أو WebP بحجم لا يتجاوز 1.25 ميغابايت لاستخدامها في التعديل.','For editing, choose a PNG, JPEG, or WebP image up to 1.25 MB.'));
       return;
     }
-    if(!confirm(reference?'إرسال وصف التعديل والصورة إلى Gemini للمراجعة وإلى Cloudflare للتعديل؟':'إرسال وصف الصورة إلى Gemini للمراجعة وإلى Cloudflare للتوليد؟'))return;
+    const consent=reference?say('إرسال وصف التعديل والصورة إلى Gemini للمراجعة وإلى Cloudflare للتعديل؟','Send the editing prompt and image to Gemini for review and Cloudflare for editing?'):
+      say('إرسال وصف الصورة إلى Gemini للمراجعة وإلى Cloudflare للتوليد؟','Send the image prompt to Gemini for review and Cloudflare for generation?');
+    if(!confirm(consent))return;
     voiceWaiting=voiceOn;
     if(voiceOn)setVoiceState('thinking');
-    omniTask=start('توليد صورة لينا',async({signal,progress})=>{
+    omniTask=start(reference?say('تعديل الصورة','Edit image'):say('توليد صورة لينا','Generate an image'),async({signal,progress})=>{
       progress(1,2);
       const payload={prompt:question,lang:'en',imageMode:true,consent:true,operation:reference?'edit':'generate'};
       if(reference){
@@ -857,18 +859,26 @@ import {translated,staticTranslations} from './omni-language.js';
       const url=URL.createObjectURL(picture);
       imageURLs.add(url);
       if(imageURLs.size>6){const first=imageURLs.values().next().value;URL.revokeObjectURL(first);imageURLs.delete(first);}
-      reply(reference?'اكتمل تعديل الصورة. يمكنك تنزيل النتيجة.':'اكتمل توليد الصورة. يمكنك تنزيلها.');
+      reply(reference?say('اكتمل تعديل الصورة. يمكنك تنزيل النتيجة.','The edit is complete. You can download the result.'):
+        say('اكتمل توليد الصورة. يمكنك تنزيلها.','Your image is ready to download.'));
       const img=node('img',null,'lina-generated-image');
-      img.src=url;img.alt=reference?'الصورة المعدلة':'صورة مولدة من وصفك';
-      const save=node('button','نزّل الصورة');save.type='button';
+      img.src=url;img.alt=reference?say('الصورة المعدلة','Edited image'):say('صورة مولدة من وصفك','Image generated from your prompt');
+      const save=node('button',say('نزّل الصورة','Download image'));save.type='button';
       save.onclick=()=>download(picture,'lina-generated.jpg','image/jpeg');
-      const regenerate=node('button','أعد التوليد');regenerate.type='button';
+      const regenerate=node('button',reference?say('أعد التعديل','Edit again'):say('أعد التوليد','Generate again'));regenerate.type='button';
       regenerate.onclick=()=>requestCreativeImage(question,reference);
       chat.append(img,save,regenerate);
     },(stopped,error)=>{
       if(stopped){voiceWaiting=false;queueListening();return;}
-      const notices={image_disabled:'توليد الصور غير مهيأ في هذه النسخة.',image_safety_unavailable:'خدمة مراجعة الصور غير متاحة حاليًا.',image_blocked:'تعذّر الموافقة على وصف الصورة.',image_provider_busy:'مزوّد الصور مشغول مؤقتًا.',image_provider_limit:'بلغ مزوّد الصور حد الاستخدام.'};
-      reply(notices[error?.message]||'تعذّر توليد الصورة من المزوّد. يمكنك إعادة المحاولة لاحقًا.');
+      const notices={
+        image_disabled:say('توليد الصور غير مهيأ في هذه النسخة.','Image generation is unavailable in this version.'),
+        image_safety_unavailable:say('خدمة مراجعة الصور غير متاحة حاليًا.','The image review service is unavailable.'),
+        image_blocked:say('تعذّر الموافقة على وصف الصورة.','The image request did not pass review.'),
+        image_provider_auth:say('تعذّر الاتصال بحساب مزوّد الصور.','The image provider account could not be authorized.'),
+        image_provider_busy:say('مزوّد الصور مشغول مؤقتًا.','The image provider is temporarily busy.'),
+        image_provider_limit:say('بلغ مزوّد الصور حد الاستخدام.','The image provider usage limit was reached.')
+      };
+      reply(notices[error?.message]||say('تعذّر إنشاء الصورة لدى المزوّد. يمكنك إعادة المحاولة لاحقًا.','The image provider could not complete the request. Try again later.'));
     });
   }
 

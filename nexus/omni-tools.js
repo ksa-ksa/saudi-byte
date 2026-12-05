@@ -1,3 +1,5 @@
+import {productURL,readProduct,sameProduct,retailPageLimit} from '../lib/nexus-retail-product.cjs';
+
 export function inspectLink(raw) {
   const link=new URL(raw);
   if(!['https:','http:'].includes(link.protocol))throw Error('protocol');
@@ -270,28 +272,45 @@ export function attachOmniTools({get,node,download,request,start,external}){
     if(retailTask?.state==='running')return;
     const english=document.documentElement.lang==='en', say=(ar,en)=>english?en:ar;
     const links=['retail-jarir','retail-extra'].map(id=>get(id).value.trim());
-    if(!confirm(say('قراءة الأسعار المنشورة من جرير وإكسترا بالروابط التي أدخلتها؟','Read published prices from Jarir and eXtra using your links?')))return;
+    const savedPage=get('retail-jarir-page').files[0];
+    const permission=savedPage?say('قراءة ملف جرير على جهازك وجلب السعر من إكسترا؟','Read the Jarir file on your device and retrieve the current eXtra price?'):
+      say('قراءة الأسعار المنشورة من جرير وإكسترا بالروابط التي أدخلتها؟','Read published prices from Jarir and eXtra using your links?');
+    if(!confirm(permission))return;
     const result=get('retail-results');
     result.textContent=say('جارٍ قراءة صفحات المنتج…','Reading product pages…');
     retailTask=start(say('أسعار المتاجر السعودية','Saudi store prices'),async({signal})=>{
+      let snapshot;
+      if(savedPage){
+        if(savedPage.size>retailPageLimit||!/\.html?$/i.test(savedPage.name))throw Error('retail_page');
+        const {url,store}=productURL(links[0]);
+        if(store.name!=='Jarir')throw Error('product_url');
+        const product=readProduct(await savedPage.text(),url);
+        signal.throwIfAborted();
+        if(!product)throw Error('retail_page');
+        snapshot={...product,url:url.href,retailer:store.name};
+      }
       const data=await request('/api/nexus?kind=shop-compare',signal,{
-        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({links,consent:true})
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({links,consent:true,localJarir:Boolean(snapshot)})
       });
+      const offers=data.offers.map(offer=>snapshot&&offer.retailer==='Jarir'?snapshot:offer);
       const money=new Intl.NumberFormat(english?'en-SA':'ar-SA',{style:'currency',currency:'SAR'});
       const list=node('ul');
-      for(const offer of data.offers){
+      for(const offer of offers){
         const item=node('li');
         const a=external({title:offer.title||offer.retailer,url:offer.url});
         if(a)item.append(a);
         const stock={in_stock:say('متوفر وفق الصفحة','Listed in stock'),out_of_stock:say('غير متوفر','Out of stock'),unknown:say('التوفر غير مؤكد','Availability unconfirmed')};
         item.append(offer.error?' — '+say('السعر غير متاح من صفحة المتجر','Price unavailable from the retailer'):
-          ' — '+money.format(offer.price)+' · '+stock[offer.stock]+' · '+new Date(offer.checkedAt).toLocaleString(english?'en-SA':'ar-SA',{timeZone:'Asia/Riyadh'}));
+          ' — '+money.format(offer.price)+' · '+(offer===snapshot?say('من نسخة محفوظة، والسعر الحالي غير مؤكّد','Saved snapshot, current price unconfirmed'):
+            stock[offer.stock]+' · '+new Date(offer.checkedAt).toLocaleString(english?'en-SA':'ar-SA',{timeZone:'Asia/Riyadh'})));
         list.append(item);
       }
-      result.replaceChildren(list,node('p',data.matches?say('السعران لطراز مطابق بالمعرّف المنشور. راجع الشحن والتوفر قبل الشراء.','The published identifiers match. Check delivery and availability before buying.'):
+      result.replaceChildren(list,node('p',sameProduct(...offers)?say('معرّفا الطراز متطابقان. راجع السعر والشحن والتوفر في المتجر قبل الشراء.','The product identifiers match. Check the current price, delivery, and availability at each store.'):
         say('تعذّر تأكيد تطابق معرّف المنتج بين الرابطين. تحقّق من النسخة والمواصفات.','The product identifiers could not be matched. Check the variant and specifications.')));
     },(stopped,error)=>{
-      result.textContent=stopped?say('أُوقفت المقارنة.','Comparison stopped.'):error?.message==='product_url'||error?.message==='different_retailers'?
+      result.textContent=stopped?say('أُوقفت المقارنة.','Comparison stopped.'):error?.message==='retail_page'?
+        say('اختر ملف HTML حتى 4 ميغابايت للمنتج نفسه، يحتوي على السعر المنشور بالريال.','Choose an HTML file up to 4 MB for the exact product, with its published SAR price.'):
+        error?.message==='product_url'||error?.message==='different_retailers'?
         say('أدخل رابطَي صفحتي منتج من جرير وإكسترا في السعودية.','Enter one Saudi product link from Jarir and one from eXtra.'):
         say('تعذّر جلب المقارنة الآن.','The comparison is temporarily unavailable.');
     });

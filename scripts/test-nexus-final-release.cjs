@@ -53,6 +53,11 @@ test('retail recovery follows only the same retailer and product identifier',asy
     redirect='https://www.extra.com/en-sa/phones/p/223355';
     assert.equal((await compareProducts([jarir,extra])).offers[0].error,'retailer_unavailable');
     assert(!calls.includes(redirect));
+    calls.length=0;
+    const snapshot=await compareProducts([jarir,extra],true);
+    assert.deepEqual(calls,[extra]);
+    assert.equal(snapshot.offers[0].error,'local_snapshot');
+    assert.equal(snapshot.matches,false);
   }finally{global.fetch=prior;}
 });
 
@@ -85,6 +90,10 @@ test('image editing requires explicit attachment consent and Gemini approval bef
   try{
     assert.equal((await invoke(original)).code,400);
     assert.deepEqual(calls,[]);
+    process.env.SB_CF_AI_TOKEN='invalid\nworker';
+    assert.equal((await invoke({...original,attachmentConsent:true})).data.error,'image_provider_auth');
+    assert.deepEqual(calls,[]);
+    process.env.SB_CF_AI_TOKEN='worker-fixture';
     assert.equal((await invoke({...original,attachmentConsent:true})).data.error,'image_blocked');
     assert.deepEqual(calls,['generativelanguage.googleapis.com']);
     decision='ALLOW';

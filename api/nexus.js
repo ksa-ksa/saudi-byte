@@ -93,7 +93,7 @@ module.exports = async (req, res) => {
     if(req.headers.origin!=='https://'+req.headers.host)return res.status(403).json({error:'origin'});
     if(req.body?.consent!==true)return res.status(400).json({error:'consent'});
     if(!allowResearch(req)){res.setHeader('Retry-After','60');return res.status(429).json({error:'rate_limit'});}
-    try{return res.json(await compareProducts(req.body.links));}
+    try{return res.json(await compareProducts(req.body.links,req.body.localJarir===true));}
     catch(error){return res.status(400).json({error:error.message==='different_retailers'?'different_retailers':'product_url'});}
   }
   if (req.method !== 'GET') {
