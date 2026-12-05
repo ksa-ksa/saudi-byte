@@ -1,0 +1,23 @@
+
+/* Shared artwork: small public provider images, graceful initials and no image-only text. */
+.sb-sport-emblem{position:relative;display:inline-grid;place-items:center;flex:none;width:42px;height:42px;border-radius:10px;background:#201822;border:1px solid #643444;overflow:hidden;vertical-align:middle}
+.sb-sport-emblem img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:3px;opacity:0;filter:drop-shadow(0 2px 3px #0008)}
+.sb-sport-emblem.has-image img{opacity:1}.sb-sport-emblem.has-image .sb-sport-initial{visibility:hidden}
+.sb-sport-initial{font:700 13px system-ui;color:#e6b4c1;line-height:1}
+.sb-sport-emblem.flag{width:24px;height:17px;border-radius:3px}.sb-sport-emblem.flag img{padding:0;object-fit:contain}.sb-sport-emblem.flag .sb-sport-initial{font-size:11px}
+.sb-sport-emblem.league-crest{width:25px;height:25px;border-radius:5px}.sb-sport-emblem.league-crest img{padding:2px}.sb-sport-emblem.league-crest .sb-sport-initial{font-size:9px}
+.sb-sport-league{display:flex;align-items:center;gap:6px;min-width:0;color:#e6b6c4;font-size:12px}.sb-sport-league-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-sport-team{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;min-width:0;line-height:1.25}
+.sb-sport-name{font-size:13px;max-width:100%;overflow-wrap:anywhere;text-align:center}
+.sb-sport-watermark{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 100%,#b91b3d18,transparent 70%),linear-gradient(120deg,#29101b88,transparent 58%)}
+.sb-sport-watermark img{position:absolute;width:52%;height:125%;inset-inline-end:-9%;top:-10%;object-fit:contain;opacity:.085;filter:blur(2px) grayscale(.2)}
+.match-card,.home-match{position:relative;isolation:isolate;overflow:hidden}
+.match-card.is-live,.home-match.is-live{border-color:#ac3d56}
+.match-card .score,.home-match-teams{direction:ltr}
+.sb-match-state{display:flex;align-items:center;justify-content:center;gap:5px;color:#d7afbc;font-size:11px;min-width:0}
+.sb-match-state.is-live{color:#ff8499}.sb-match-state.is-live:before{content:'';width:6px;height:6px;flex:none;border-radius:50%;background:#ff4565;box-shadow:0 0 8px #ff4565}
+.match-card .team-crest{width:58px;height:58px;background:#201822;border-color:#79384b}.match-card .score{gap:10px;padding:8px 0}
+.match-card .sb-sport-league{justify-content:flex-start}.match-card .sb-sport-name{font-size:14px}
+.home-match .sb-sport-league{justify-content:center;font-size:10px;gap:4px}.home-match .sb-sport-emblem.flag{width:18px;height:13px}.home-match .sb-sport-emblem.league-crest{width:18px;height:18px}
+.home-match .team-crest{width:30px;height:30px;border-radius:7px}.home-match .team-crest img{padding:2px}.home-match .sb-sport-team{gap:3px}.home-match .sb-sport-name{font-size:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.home-match .sb-match-state{font-size:10px}.home-match .sb-sport-watermark img{opacity:.11}
+@media(max-width:440px){.match-card .team-crest{width:48px;height:48px}.match-card .sb-sport-name{font-size:12px}}
