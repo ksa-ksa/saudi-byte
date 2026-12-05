@@ -53,6 +53,17 @@ for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:144
  assert(channels.every(c=>/^UC[A-Za-z0-9_-]{22}$|^[A-Za-z0-9_-]{11}$/.test(c.id)),'Only internal official video identifiers allowed');
  assert.equal(await page.locator('#tv [data-external], #tv a[href*="shahid"]').count(),0,'No external TV links or Shahid');
  await page.route('https://www.youtube.com/embed/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<p>Mock embed</p>'}));
+ await page.locator('#tabs button[data-p="tv"]').first().evaluate(e=>e.click());
+ await page.locator('#tv.show .tv-channel').first().waitFor({state:'visible'});
+ await page.locator('#tv .tv-channel').first().click();
+ assert.match(await page.locator('#tv-player').getAttribute('src'),/^https:\/\/www\.youtube\.com\/embed\//);
+ await page.evaluate(()=>{const frame=document.getElementById('tv-player');window.dispatchEvent(new MessageEvent('message',{origin:'https://www.youtube.com',source:frame.contentWindow,data:JSON.stringify({event:'onError',info:150})}));});
+ await page.locator('#tv .tv-channel').first().waitFor({state:'hidden'});
+ assert.equal(await page.locator('#tv-player').getAttribute('src'),'about:blank');
+ await page.locator('#tv .tv-channel').nth(1).click();
+ assert.match(await page.locator('#tv-player').getAttribute('src'),/^https:\/\/www\.youtube\.com\/embed\//);
+ // Simulated player messages check error handling only, not real provider playback.
+
  await page.locator('#tabs button[data-p="anime"]').first().evaluate(e=>e.click());
  await page.locator('#anime.show').waitFor({state:'visible'});
  await page.locator('#sb-aw-tab-watch').click();
