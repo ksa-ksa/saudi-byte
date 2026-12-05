@@ -55,6 +55,7 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
       ['service-home','i-home','تطبيق الموقع للمتصفح','Web app',sectionURL('home')],
       ['extension','i-box','إضافة Chrome وEdge','Chrome & Edge extension','/nexus/extension/'],
       ['health','i-pulse','مركز صحة الجهاز','Device health center'],
+      ['toolbox','i-grid-menu','أدوات سعودي بايت','Saudi Byte Toolbox','/nexus/toolbox.html'],
       ['blackbox','i-box','مركز تشخيص الأعطال','Crash diagnosis center'],
       ['radar','i-radar','GLOBAL RADAR','GLOBAL RADAR'],
       ['lina','i-mic','لينا OMNI','Lina OMNI'],
