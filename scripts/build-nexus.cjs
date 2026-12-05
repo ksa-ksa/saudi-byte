@@ -29,6 +29,9 @@ fs.cpSync(path.join(pdfSource,'licenses'),path.join(pdfTarget,'licenses'),{recur
 const catalogue=fs.readFileSync(path.join(root,'assets','requirements941-app.js'),'utf8');
 const programs=[...catalogue.matchAll(/^\{id:"[a-z0-9-]+",n:("(?:[^"\\]|\\.)+")/gmi)].map(row=>JSON.parse(row[1]));
 fs.writeFileSync(path.join(artifacts,'program-index.json'),JSON.stringify([...new Set(programs)]));
+for(const name of ['toolbox.html','toolbox.css'])fs.copyFileSync(path.join(root,'nexus',name),path.join(artifacts,name));
+buildSync({entryPoints:[path.join(root,'nexus/toolbox-entry.js')],outfile:path.join(artifacts,'toolbox.js'),bundle:true,minify:true,target:'es2022',legalComments:'linked'});
+execFileSync(process.execPath,['--check',path.join(artifacts,'toolbox.js')]);
 buildSync({entryPoints:[path.join(root,'nexus/nexus.js')],outfile:path.join(artifacts,'nexus.js'),bundle:true,minify:true,target:'es2022'});
 fs.copyFileSync(path.join(root,'nexus','extension.html'),path.join(artifacts,'extension','index.html'));
 execFileSync('zip',['-q',path.join(artifacts,'extension','saudi-byte-nexus.zip'),'manifest.json','popup.html','popup.css','popup.js'],{cwd:path.join(root,'extension')});
