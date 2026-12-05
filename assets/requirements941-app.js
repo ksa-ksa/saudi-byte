@@ -29,12 +29,20 @@ document.addEventListener("error",event=>{const el=event.target;if(!(el instance
 
       (() => {
  const root=document.getElementById('tv');if(!root||root.dataset.bound)return;root.dataset.bound='1';
- const player=document.getElementById('tv-player'),title=document.getElementById('tv-now-title'),fallback=document.getElementById('tv-official-fallback'),officialLink=document.getElementById('tv-official-link'),note=document.getElementById('tv-fallback-note'),mode=document.getElementById('tv-mode');
- const text=(el,ar,en)=>{el.dataset.ar=ar;el.dataset.en=en;el.textContent=document.documentElement.lang==='en'?en:ar;};
- root.querySelectorAll('.tv-channel').forEach(b=>b.addEventListener('click',()=>{delete player.dataset.initialSrc;root.querySelectorAll('.tv-channel').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});title.removeAttribute('data-ar');title.removeAttribute('data-en');title.textContent=b.dataset.title;fallback.hidden=false;
- if(b.dataset.external){player.src='about:blank';officialLink.href=b.dataset.external;text(mode,'مصدر رسمي خارجي','Official external source');text(note,'هذه القناة تُشغّل لدى الناشر مباشرة، وقد تحتاج اشتراكًا أو تكون مقيدة بالمنطقة.','This channel plays on its official platform and may require a subscription or be region restricted.');return;}
- const direct=b.dataset.youtubeLive;if(/^[A-Za-z0-9_-]{11}$/.test(direct||'')){officialLink.href='https://www.youtube.com/watch?v='+direct;player.src='https://www.youtube.com/embed/'+direct+'?autoplay=1&mute=1&rel=0';text(mode,'مشغل المصدر الرسمي','Official player');text(note,'قد يتوقف البث أو يمنع الناشر التضمين.','The stream may end or embedding may be restricted.');return;}const id=b.dataset.video;if(!/^UC[A-Za-z0-9_-]{22}$/.test(id||''))return;officialLink.href='https://www.youtube.com/channel/'+id+'/live';player.src='https://www.youtube.com/embed/live_stream?channel='+encodeURIComponent(id)+'&autoplay=1&mute=1&rel=0';text(mode,'مشغل البث الرسمي','Official live player');text(note,'إذا منع الناشر التضمين أو توقف البث، استخدم الرابط الرسمي.','If embedding is blocked or the stream ends, use the official link.');}));
- window.addEventListener('sb-page-opened',e=>{if(e.detail?.id==='tv'&&!root.querySelector('.tv-channel.active'))root.querySelector('.tv-channel[data-video]')?.click();});
+ const player=document.getElementById('tv-player'),title=document.getElementById('tv-now-title'),fallback=document.getElementById('tv-official-fallback'),mode=document.getElementById('tv-mode'),note=document.getElementById('tv-fallback-note');
+ const text=(el,ar,en)=>{el.dataset.ar=ar;el.dataset.en=en;el.textContent=document.documentElement.lang==='en'?en:ar};
+ const channels=[...root.querySelectorAll('.tv-channel')];let chosen=null,probe=null,deadline=null,playing=false,elapsed=0;
+ const clear=()=>{clearInterval(probe);clearTimeout(deadline);probe=deadline=null;playing=false;elapsed=0};
+ function stopped(){clear();chosen=null;delete player.dataset.initialSrc;player.src='about:blank';for(const b of channels){b.classList.remove('active');b.setAttribute('aria-pressed','false')}fallback.hidden=true;text(title,'اختر قناة','Choose a channel');text(mode,'جاهز','Ready')}
+ function failed(){if(!chosen)return;const bad=chosen;clear();chosen=null;bad.dataset.tvUnavailable='1';bad.hidden=true;bad.classList.remove('active');bad.setAttribute('aria-pressed','false');player.src='about:blank';delete player.dataset.initialSrc;text(mode,'تعذر التشغيل','Playback unavailable');text(note,'تم إخفاء القناة التي تعذر تشغيلها في هذه الجلسة. اختر قناة أخرى.','This channel was hidden for this session because playback failed. Choose another channel.');fallback.hidden=false;root.dispatchEvent(new CustomEvent('sb-tv-unavailable',{bubbles:true}))}
+ function send(payload){try{player.contentWindow?.postMessage(JSON.stringify(payload),'https://www.youtube.com')}catch{}}
+ function listen(){send({event:'listening',id:'tv-player',channel:'widget'});for(const e of ['onReady','onStateChange','onError'])send({event:'command',func:'addEventListener',args:[e],id:'tv-player'})}
+ function ready(){if(playing)return;playing=true;clearTimeout(deadline);text(mode,'يعمل داخل الموقع','Playing in site');fallback.hidden=true;chosen.dataset.tvPlaying='1'}
+ window.addEventListener('message',event=>{if(event.origin!=='https://www.youtube.com'||event.source!==player.contentWindow||!chosen)return;let d;try{d=typeof event.data==='string'?JSON.parse(event.data):event.data}catch{return}if(!d||typeof d!=='object')return;if(d.event==='onError'){failed();return}if(d.event==='onStateChange'&&d.info===1)ready();if(d.event==='infoDelivery'){if(d.info?.playerState===1)ready();if(d.info?.videoData?.isLive===false&&playing&&d.info?.playerState===0)failed()}});
+ for(const b of channels)b.addEventListener('click',()=>{if(b.dataset.tvUnavailable==='1')return;const id=b.dataset.video,direct=b.dataset.youtubeLive;let src;if(/^[A-Za-z0-9_-]{11}$/.test(direct||''))src='https://www.youtube.com/embed/'+direct;else if(/^UC[A-Za-z0-9_-]{22}$/.test(id||''))src='https://www.youtube.com/embed/live_stream?channel='+encodeURIComponent(id);else return;
+ clear();chosen=b;for(const c of channels){c.classList.toggle('active',c===b);c.setAttribute('aria-pressed',String(c===b))}title.removeAttribute('data-ar');title.removeAttribute('data-en');title.textContent=b.dataset.title;fallback.hidden=true;delete player.dataset.initialSrc;text(mode,'جارٍ التحقق من التشغيل…','Checking playback…');player.src=src+(src.includes('?')?'&':'?')+'autoplay=1&mute=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);probe=setInterval(()=>{if(!chosen||player.getAttribute('src')==='about:blank'){clear();return}listen();elapsed++},1000);deadline=setTimeout(()=>{if(!playing&&chosen)failed()},30000);
+ });
+ root.addEventListener('sb-tv-stop',stopped);window.addEventListener('sb-page-opened',e=>{if(e.detail?.id!=='tv')stopped()});window.addEventListener('sb-infinity-leave',stopped);window.addEventListener('pagehide',stopped);
       })();      
 ;
 
@@ -203,20 +211,7 @@ sbHtmlTarget(box).html=`<h2><span style="font-size:1.5rem">${escapeHtml(item.i)}
 box.querySelectorAll("[data-sb-modal-link]").forEach(a=>a.addEventListener("click",e=>{if(a.getAttribute("href")==="#"){e.preventDefault();return;}if(a.dataset.sbModalLink==="source")window.sbTrackEvent("source_link",item.id);else bump(item.id,"downs")}));box.querySelector(".close").onclick=()=>modal.classList.remove("show");modal.classList.add("show");
 setTimeout(()=>{if($("apps").classList.contains("show"))drawApps();if($("themes").classList.contains("show"))drawThemes();if($("movies").classList.contains("show"))drawMovies()},80)}
 modal.onclick=e=>{if(e.target===modal)modal.classList.remove("show")};
-function sbSetTvSection(id){
- const player=document.getElementById("tv-player");
- if(!player)return;
- if(id!=="tv"){
-  const src=player.getAttribute("src");
-  if(src&&src!=="about:blank"){player.dataset.initialSrc=src;player.setAttribute("src","about:blank");}
-  return;
- }
- if(player.dataset.initialSrc){
-  const src=player.dataset.initialSrc;
-  delete player.dataset.initialSrc;
-  player.setAttribute("src",src);
- }
-}
+function sbSetTvSection(id){if(id!=='tv')document.getElementById('tv')?.dispatchEvent(new Event('sb-tv-stop'));}
 let sbNavEpoch=0;const sbSectionPromises=new Map();
 function sbLoadSection(path,ready){if(window[ready])return Promise.resolve();if(sbSectionPromises.has(path))return sbSectionPromises.get(path);const promise=new Promise((resolve,reject)=>{const tag=document.createElement("script");const finish=()=>{clearTimeout(timer);tag.remove()};const timer=setTimeout(()=>{finish();reject(Error("Section load timed out"))},15000);tag.src=sbTrusted.script(path);tag.async=true;tag.onload=()=>{finish();if(window[ready])resolve();else reject(Error("Section initialization failed"))};tag.onerror=()=>{finish();reject(Error("Section unavailable"))};document.head.append(tag)}).catch(e=>{sbSectionPromises.delete(path);throw e});sbSectionPromises.set(path,promise);return promise}
 function sbShowSectionStatus(message){const el=document.getElementById("sb-section-load-status");if(el){el.textContent=message||"";el.hidden=!message}}
