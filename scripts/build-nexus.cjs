@@ -47,7 +47,7 @@ const old = fs.readFileSync(homepage,'utf8');
 if (!old.includes('/nexus/nexus.js')) {
   fs.writeFileSync(classic,old.replace(/<meta name="robots"[^>]*>/gi,'').replace('</head>','<meta name="robots" content="noindex,follow"></head>'));
 }
-let section = fs.readFileSync(classic,'utf8').replace(/<html\b/,'<html class="nexus-section-page"').replace('</head>', '<link rel="stylesheet" href="/nexus/section.css?v=ultimate-01"></head>');
+let section = fs.readFileSync(classic,'utf8').replace(/<html\b/,'<html class="nexus-section-page" data-infinity="1"').replace('</head>', '<link rel="stylesheet" href="/nexus/section.css?v=ultimate-01"></head>');
 // Retain legacy DOM hooks for scripts but remove retired choices in the Nexus visitor interface.
 section=section.replace(/<option value="(?:sb-upgrade|sb-fix)"[^>]*>[\s\S]*?<\/option>/g,'')
  .replace(/<option value="software" data-ar="البرامج" data-en="Software">البرامج<\/option>/g,'')
@@ -60,7 +60,12 @@ fs.copyFileSync(path.join(root,'nexus','ultimate-sections.js'),path.join(artifac
 execFileSync(process.execPath,['--check',path.join(artifacts,'ultimate-sections.js')]);
 execFileSync(process.execPath,['--check',path.join(root,'api','sb-ultimate-news.js')]);
 execFileSync(process.execPath,['-e',`const assert=require('node:assert/strict');const {parse}=require('./api/sb-ultimate-news.js');const f={name:'Test',host:'blogs.windows.com'};const item=(url,title)=>'<item><title>'+title+'</title><link>'+url+'</link><pubDate>Mon, 01 Jan 2024 00:00:00 GMT</pubDate></item>';const rows=parse('<rss>'+item('https://blogs.windows.com/test','Test &amp; news')+item('https://evil.example/','Blocked')+'</rss>',f);assert.equal(rows.length,1);assert.equal(rows[0].title,'Test & news');console.log('ULTIMATE news parser checks passed');`],{cwd:root,stdio:'inherit'});
-section=section.replace('</body>','<script defer src="/nexus/ultimate-sections.js"></script></body>');
+fs.copyFileSync(path.join(root,'nexus','infinity.css'),path.join(artifacts,'infinity.css'));
+buildSync({entryPoints:[path.join(root,'nexus','infinity.js')],outfile:path.join(artifacts,'infinity.js'),bundle:true,minify:true,target:'es2022'});
+for(const f of ['api/sb-cinema-catalog.js','api/sb-infinity-detail.js','api/sb-anime-catalog.js','lib/sb-tmdb.cjs'])execFileSync(process.execPath,['--check',path.join(root,f)]);
+execFileSync(process.execPath,['--check',path.join(artifacts,'infinity.js')]);
+execFileSync(process.execPath,['--input-type=module','-e',`import assert from 'node:assert/strict';import {normalize,rank,calendar} from './nexus/infinity-model.mjs';const movie=normalize({id:'tmdb-movie-1',title:'Test action',genres:['Action'],duration:90,certification:'PG',image:'https://image.tmdb.org/t/p/w500/test.jpg',nextDate:'2027-01-01'},'movie','TMDB');assert.equal(movie.duration,90);assert.equal(rank([movie],{mood:'action',time:120,family:true}).length,1);assert.equal(rank([movie],{time:60}).length,0);assert.equal(normalize({id:'tmdb-movie-2',title:'Unsafe',image:'https://evil.example/a.png'},'movie','TMDB').image,'');assert.ok(calendar(movie).includes('DTSTART;VALUE=DATE:20270101'));console.log('INFINITY recommendation, image allowlist and calendar checks passed')`],{cwd:root,stdio:'inherit'});
+section=section.replace('</head>','<link rel="stylesheet" href="/nexus/infinity.css?v=1"></head>').replace('</body>','<script defer src="/nexus/ultimate-sections.js"></script><script defer src="/nexus/infinity.js?v=1"></script></body>');
 fs.writeFileSync(path.join(artifacts,'content.html'),section);
 const replacement = fs.readFileSync(path.join(root,'nexus','index.html'),'utf8').replace('<!-- NEXUS_ROBOTS -->',isProduction?'':'<meta name="robots" content="noindex,nofollow">');
 
