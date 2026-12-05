@@ -17,7 +17,7 @@
  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"سعودي بايت","alternateName":"SAUDI BYTE","url":"https://saudi-byte.vercel.app/","inLanguage":"ar"}</script>
  <link rel="stylesheet" href="/nexus/nexus.css?v=cinematic-02">
  <link rel="stylesheet" href="/nexus/reference-layout.css?v=reference-compact-01">
- <link rel="stylesheet" href="/nexus/omni.css?v=visitor-radar-07">
+ <link rel="stylesheet" href="/nexus/omni.css?v=organized-01">
  <script src="/nexus/nexus.js" defer></script>
 </head>
 <body>
@@ -39,6 +39,13 @@
   <button type="button" class="gem menu-trigger" data-panel="menu" aria-label="جميع الأقسام" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false"><svg aria-hidden="true"><use href="#i-grid-menu"/></svg></button>
  </header>
  <main id="nexus-home">
+  <nav class="quick" aria-label="أقسام سعودي بايت">
+   <a data-copy-en="Games and mods" href="/#section=games"><svg><use href="#i-game"/></svg>الألعاب والمودات</a>
+   <a data-copy-en="Software and downloads" href="/#section=apps"><svg><use href="#i-layers"/></svg>البرامج والتنزيلات</a>
+   <a data-copy-en="PC builds" href="/#section=lab&tool=sb-builder"><svg><use href="#i-chip"/></svg>تجميعات الكمبيوتر</a>
+   <a data-copy-en="Deals and freebies" href="/#section=deals"><svg><use href="#i-tag"/></svg>العروض والمجانيات</a>
+   <a data-copy-en="Guides and news" href="/#section=guides"><svg><use href="#i-book"/></svg>الشروحات والأخبار</a>
+  </nav>
   <section class="stage" aria-label="واجهة سعودي بايت">
    <div class="clean-hero">
     <div class="hero-art" aria-hidden="true">
@@ -63,23 +70,18 @@
     </article>
    </aside>
   </section>
-  <nav class="quick" aria-label="أقسام سعودي بايت">
-   <a data-copy-en="Guides and news" href="/#section=guides"><svg><use href="#i-book"/></svg>الشروحات والأخبار</a>
-   <a data-copy-en="Deals and freebies" href="/#section=deals"><svg><use href="#i-tag"/></svg>العروض والمجانيات</a>
-   <a data-copy-en="PC builds" href="/#section=lab&tool=sb-builder"><svg><use href="#i-chip"/></svg>تجميعات الكمبيوتر</a>
-   <a data-copy-en="Software and tools" href="/#section=apps"><svg><use href="#i-layers"/></svg>البرامج والأدوات</a>
-   <a data-copy-en="Games and mods" href="/#section=games"><svg><use href="#i-game"/></svg>الألعاب والمودات</a>
-  </nav>
+  
+  <section class="modules" aria-label="أدوات NEXUS">
+   <button type="button" data-panel="blackbox"><svg><use href="#i-box"/></svg><span><strong data-copy-en="Crash diagnosis center">مركز تشخيص الأعطال</strong><small data-copy-en="Black Box PRO · Games, Windows and errors">الصندوق الأسود PRO · الألعاب وويندوز والأخطاء</small></span></button>
+   <button type="button" data-panel="radar"><svg><use href="#i-radar"/></svg><span><strong data-copy-en="Global Radar">حالة خدمات الألعاب</strong><small data-copy-en="Global Radar · Check outages">GLOBAL RADAR · تحقق من الأعطال</small></span></button>
+   <button type="button" data-panel="health"><svg><use href="#i-pulse"/></svg><span><strong>مركز صحة الجهاز</strong><small>معلومات المتصفح وزمن الاتصال</small></span></button>
+  </section>
   <section class="catalogues" aria-label="المحتوى">
    <article class="surface catalogue" data-catalogue="anime"><header><h2 data-copy-en="Latest anime"><svg><use href="#i-game"/></svg>أحدث الأنمي</h2><a data-copy-en="View all ›" href="/#section=anime">عرض الكل ‹</a></header><div class="posters" aria-live="off"><p>جارٍ طلب الكتالوج…</p></div></article>
    <article class="surface catalogue" data-catalogue="cinema"><header><h2 data-copy-en="Latest film and TV"><svg><use href="#i-film"/></svg>أحدث الأفلام والمسلسلات</h2><a data-copy-en="View all ›" href="/#section=movies">عرض الكل ‹</a></header><div class="posters" aria-live="off"><p>جارٍ طلب الكتالوج…</p></div></article>
    <article class="surface catalogue" data-catalogue="games"><header><h2 data-copy-en="Latest games"><svg><use href="#i-game"/></svg>أحدث الألعاب</h2><a data-copy-en="View all ›" href="/#section=games">عرض الكل ‹</a></header><div class="posters" aria-live="off"><p>جارٍ طلب الكتالوج…</p></div></article>
   </section>
-  <section class="modules" aria-label="أدوات NEXUS">
-   <button type="button" data-panel="blackbox"><svg><use href="#i-box"/></svg><span><strong data-copy-en="Crash diagnosis center">مركز تشخيص الأعطال</strong><small data-copy-en="Black Box PRO · Games, Windows and errors">الصندوق الأسود PRO · الألعاب وويندوز والأخطاء</small></span></button>
-   <button type="button" data-panel="radar"><svg><use href="#i-radar"/></svg><span><strong>GLOBAL RADAR</strong><small data-copy-en="Game servers and service outages">حالة سيرفرات الألعاب والخدمات</small></span></button>
-   <button type="button" data-panel="health"><svg><use href="#i-pulse"/></svg><span><strong>مركز صحة الجهاز</strong><small>معلومات المتصفح وزمن الاتصال</small></span></button>
-  </section>
+  
  </main>
  <section id="nexus-section" hidden aria-labelledby="nexus-section-heading"><div class="nexus-section-bar"><h2 id="nexus-section-heading" tabindex="-1"></h2><button type="button" id="section-filters" aria-expanded="false" aria-controls="nexus-content" hidden></button></div><nav id="nexus-category-nav" class="nexus-category-nav" aria-label="أقسام المجموعة" hidden></nav><nav id="nexus-tool-nav" class="nexus-tool-nav" aria-label="أدوات القسم" hidden></nav><iframe id="nexus-content" title="قسم سعودي بايت" allow="camera 'none'; microphone 'none'; display-capture 'none'; geolocation 'none'"></iframe></section>
  <div id="nexus-status" aria-label="حالة سعودي بايت"><span id="status-connection"></span><button type="button" id="status-services" data-panel="radar"></button><span id="status-lina"></span><button type="button" id="status-tasks" data-panel="tasks"></button><span id="status-provider" hidden></span></div>
@@ -135,11 +137,11 @@
      <button type="button" id="guardian-reputation">تحقّق من حظر النطاق</button>
      <output id="guardian-reputation-result" aria-live="polite"></output>
    </details>
-   <details><summary>RESCUE · فرز رسالة عطل</summary>
+   <details hidden data-retired-tool="true"><summary>RESCUE · فرز رسالة عطل</summary>
      <form id="rescue-form"><label>رسالة العطل أو نتيجة الفحص<textarea id="rescue-message" rows="4" maxlength="1800" required></textarea></label><button class="red">راجع الأدلة</button></form>
      <output id="rescue-result" aria-live="polite"></output>
    </details>
-   <details><summary>GAME COACH · قراءة قياس الإطارات</summary>
+   <details hidden data-retired-tool="true"><summary>GAME COACH · قراءة قياس الإطارات</summary>
      <form id="game-coach-form">
        <label>FPS المقاس<input id="coach-fps" type="number" min="1" step="any" required></label>
        <label>معدل الشاشة Hz<input id="coach-hz" type="number" min="1" step="any" required></label>
@@ -158,7 +160,7 @@
        <button class="red">تحقّق من الإجابة</button>
      </form><output id="teacher-feedback" aria-live="polite"></output>
    </details>
-   <details><summary>DIGITAL TWIN · مقارنة ترقية</summary>
+   <details hidden data-retired-tool="true"><summary>DIGITAL TWIN · مقارنة ترقية</summary>
      <form id="twin-form">
        <label>نتيجة الاختبار الحالي<input name="before" type="number" step="any" min="1" required></label>
        <label>نتيجة اختبار القطعة المقترحة بنفس المقياس<input name="after" type="number" step="any" min="0" required></label>
@@ -169,11 +171,11 @@
        <button class="red">قارن المدخلات</button>
      </form><output id="twin-result" aria-live="polite"></output>
    </details>
-   <details><summary>SMART SHOPPER · Steam السعودية</summary>
+   <details hidden data-retired-tool="true"><summary>SMART SHOPPER · Steam السعودية</summary>
      <form id="shopper-form"><label>اسم اللعبة<input id="shopper-query" required minlength="2" maxlength="120"></label><p>ترسل العبارة لمتجر Steam. يظهر السعر بالريال عندما يورده المتجر.</p><button class="red">استعلم عن السعر</button></form>
      <ul id="shopper-results"></ul>
    </details>
-   <details><summary data-copy-en="Compare Saudi store prices">مقارنة أسعار المتاجر السعودية</summary>
+   <section class="nx-tool-redirects"><p data-copy-en="Specialized tools are available in their own sections.">الأدوات المتخصصة في أقسامها الأصلية، بدون تكرار.</p><div class="actions"><button type="button" data-panel="blackbox" data-copy-en="Crash diagnosis center">مركز تشخيص الأعطال</button><a href="/#section=health&amp;tool=sb-compat" data-copy-en="Game compatibility">توافق الألعاب</a><a href="/#section=deals" data-copy-en="Game deals">عروض الألعاب</a></div></section><details><summary data-copy-en="Compare Saudi store prices">مقارنة أسعار المتاجر السعودية</summary>
      <form id="retail-form">
        <label><span data-copy-en="Jarir product link">رابط المنتج من جرير</span><input id="retail-jarir" maxlength="1200" type="url" dir="ltr" required></label>
        <label><span data-copy-en="eXtra product link">رابط المنتج من إكسترا</span><input id="retail-extra" maxlength="1200" type="url" dir="ltr" required></label>
