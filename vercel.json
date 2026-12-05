@@ -31,7 +31,7 @@
       ]
     },
     {
-      "source": "/((?!ai-assistant\\.html$).+)",
+      "source": "/((?!ai-assistant\\.html$|nexus/toolbox\\.html$).+)",
       "headers": [
         {
           "key": "Permissions-Policy",
