@@ -314,14 +314,14 @@ body:has(#nexus-section:not([hidden])) > .top { position: sticky; top: 0; z-inde
 
 /* SPEED PRO home card */
 #legacy-health-controls[hidden]{display:none!important}
-.stage .clean-sidebar .home-speed{position:relative;isolation:isolate;border:1px solid #e02b46;border-radius:17px;background:radial-gradient(ellipse at bottom,#48101e 0,transparent 70%),linear-gradient(145deg,#230e16,#100b0f 65%);box-shadow:0 0 15px #f3223e35,inset 0 0 16px #f3223e19;overflow:hidden;gap:10px}
-.stage .clean-sidebar .home-speed:before{content:'';position:absolute;inset:auto -15% -22% -15%;height:55%;border-radius:50% 50% 0 0;background:radial-gradient(circle,#f52d4c 1px,transparent 1.7px) 0 0/8px 8px;transform:perspective(140px) rotateX(36deg);opacity:.21;z-index:-1;pointer-events:none}
-.stage .clean-sidebar .home-speed header svg{width:33px;height:33px;color:#ff7089;filter:drop-shadow(0 0 5px #ed1743);stroke-width:1.6}
-.home-speed-mark{margin-inline-start:auto;color:#ff2347;letter-spacing:2px;font:italic bold 20px Arial}
-.stage .clean-sidebar .home-speed .health-metrics>div{background:#120b10;border:1px solid #68313e;border-radius:9px;padding:7px 9px}
-.stage .clean-sidebar .home-speed .health-metrics dt svg{color:#ff5371;filter:drop-shadow(0 0 4px #ed1743)}
-.home-speed .health-metrics dd{display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums}
-.home-speed dd small{font:10px Arial;color:#b9a0a8}
+.stage .clean-sidebar .home-sports{position:relative;isolation:isolate;border:1px solid #e02b46;border-radius:17px;background:radial-gradient(ellipse at bottom,#48101e 0,transparent 70%),linear-gradient(145deg,#230e16,#100b0f 65%);box-shadow:0 0 15px #f3223e35,inset 0 0 16px #f3223e19;overflow:hidden;gap:10px}
+.stage .clean-sidebar .home-sports:before{content:'';position:absolute;inset:auto -15% -22% -15%;height:55%;border-radius:50% 50% 0 0;background:radial-gradient(circle,#f52d4c 1px,transparent 1.7px) 0 0/8px 8px;transform:perspective(140px) rotateX(36deg);opacity:.21;z-index:-1;pointer-events:none}
+.stage .clean-sidebar .home-sports header svg{width:33px;height:33px;color:#ff7089;filter:drop-shadow(0 0 5px #ed1743);stroke-width:1.6}
+.home-sports-mark{margin-inline-start:auto;color:#ff2347;letter-spacing:2px;font:italic bold 20px Arial}
+.stage .clean-sidebar .home-sports .health-metrics>div{background:#120b10;border:1px solid #68313e;border-radius:9px;padding:7px 9px}
+.stage .clean-sidebar .home-sports .health-metrics dt svg{color:#ff5371;filter:drop-shadow(0 0 4px #ed1743)}
+.home-sports .health-metrics dd{display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums}
+.home-sports dd small{font:10px Arial;color:#b9a0a8}
 .speed-mini-status{display:flex;justify-content:center;align-items:center;gap:7px;font-size:12px;color:#f8dce4;min-height:22px}
 .speed-mini-status svg{width:19px;height:19px;color:#ff4561}
 .speed-mini-status:before,.speed-mini-status:after{content:'';height:1px;width:25px;background:linear-gradient(90deg,transparent,#ff3759)}
@@ -385,3 +385,5 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;padding:1
 
 /* EVOLUTION: local visitor workspace, compact controls and visible keyboard focus. */
 #my-byte{width:min(760px,calc(100% - 24px));max-height:88dvh;overflow:auto;border:1px solid #a43850;background:#150d13;color:#f6e8ee;border-radius:16px;padding:16px}#my-byte>header{position:sticky;top:-16px;background:#150d13;z-index:2;padding-block:10px;border-bottom:1px solid #552c39}.byte-personal-panel{margin:12px 0;padding:12px;border:1px solid #60313f;border-radius:10px;background:#1e121a}.byte-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #452630}.byte-row>a,.byte-row>span{flex:1;min-width:140px;overflow-wrap:anywhere}.byte-row button{font-size:.8rem}.byte-personal-panel form{display:grid;gap:8px}.byte-personal-panel label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.byte-personal-panel input:not([type=checkbox]){max-width:100%;min-width:0}#my-byte-alert:not([hidden]){display:block;max-width:calc(100% - 24px);margin:8px auto;color:#ffd9e2;border:1px solid #a83c54;border-radius:9px;padding:8px 14px}#smart-results li{display:flex;align-items:center;gap:6px}#smart-results li>a{flex:1;min-width:0}#smart-results li>button[aria-label]{flex:none;min-width:40px}.nexus-section-bar{flex-wrap:wrap}#section-save:not([hidden]){font-size:.8rem;min-height:40px}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ff859a;outline-offset:3px}
+
+.home-sports-list{display:grid;gap:6px;min-height:104px}.home-match{display:grid;gap:4px;padding:7px 9px;background:#140c12;border:1px solid #63303d;border-radius:9px;text-align:center;min-width:0}.home-match small{font-size:10px;color:#d3aab6}.home-match-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:5px;font-size:12px}.home-match-teams b{overflow-wrap:anywhere}.home-match-teams strong{color:#ff718d;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}.home-sports-empty{align-self:center;text-align:center;font-size:12px;color:#d3aab6;padding:8px}.home-sports .speed-mini-status{font-size:10px}.home-sports .speed-mini-actions a{min-height:44px}
