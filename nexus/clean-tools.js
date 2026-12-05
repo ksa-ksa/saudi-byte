@@ -5,6 +5,7 @@ const tools=[
   ['radar','GLOBAL RADAR','GLOBAL RADAR','الرادار حالة الخدمات status outages'],
   ['search','البحث والأوامر','Search and commands','بحث ابحث search'],
   ['tasks','المهام','Tasks','الإشعارات والتنبيهات notifications progress'],
+  ['toolbox','أدوات سعودي بايت','Saudi Byte Toolbox','TOOLBOX اختبار الشاشة الكيبورد الماوس الصوت الميكروفون يد التحكم الصور PDF QR كلمات المرور الروابط'],
   ['workbench','محرر الأكواد','Code editor','البرمجة تحرير JSON'],
   ['omni-tools','أدوات لينا ومساحة العمل','Lina tools and workspace','مقارنة أسعار مستند PDF Word Excel routines'],
 ];
@@ -32,6 +33,7 @@ export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount
     const button=node('button',label);
     button.type='button';
     if(id==='lina')button.setAttribute('data-live-entry','');
+    else if(id==='toolbox')button.onclick=()=>location.assign('/nexus/toolbox.html');
     else button.dataset.panel=id;
     return button;
   }
