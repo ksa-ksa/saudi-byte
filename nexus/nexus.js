@@ -49,12 +49,14 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
   }
   const menuGroups=[
     {ar:'الألعاب والمودات',en:'Games and mods',icon:'i-game',items:[['games','i-game'],['mods','i-layers'],['trending','i-spark-menu'],['upcoming','i-clock-menu'],['deals','i-tag'],['free','i-tag']]},
-    {ar:'التقنية والكمبيوتر',en:'Technology',icon:'i-chip',items:[['apps','i-layers'],['lab','i-chip'],['health','i-pulse'],['themes','i-gpu'],['guides','i-book']]},
+    {ar:'التقنية والكمبيوتر',en:'Technology',icon:'i-chip',items:[['apps','i-layers'],['lab','i-chip'],['themes','i-gpu'],['guides','i-book']]},
     {ar:'الترفيه',en:'Entertainment',icon:'i-film',items:[['movies','i-film'],['anime','i-spark-menu'],['tv','i-tv-menu']]},
-    {ar:'أدوات سعودي بايت',en:'Saudi Byte tools',icon:'i-grid-menu',items:[
+    {ar:'مركز الأدوات',en:'Tools center',icon:'i-grid-menu',key:'tools',items:[
       ['service-home','i-home','تطبيق الموقع للمتصفح','Web app',sectionURL('home')],
       ['extension','i-box','إضافة Chrome وEdge','Chrome & Edge extension','/nexus/extension/'],
-      ['health','i-pulse','مركز صحة الجهاز','Device health center'],
+      ['speed','i-radar','قياس السرعة — SPEED PRO','Speed PRO','/nexus/speed-pro.html'],
+      ['health','i-pulse','مركز صحة الجهاز','Device health center',sectionURL('health')],
+      ['compat','i-game','توافق الألعاب','Game compatibility',sectionURL('health')+'&tool=sb-compat'],
       ['toolbox','i-grid-menu','أدوات سعودي بايت','Saudi Byte Toolbox','/nexus/toolbox.html'],
       ['blackbox','i-box','مركز تشخيص الأعطال','Crash diagnosis center'],
       ['radar','i-radar','GLOBAL RADAR','GLOBAL RADAR'],
@@ -64,7 +66,7 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
     ]}
   ];
   for(const group of menuGroups){
-    const section=node('section',null,'nexus-menu-group');
+    const section=node('section',null,'nexus-menu-group');section.dataset.menuGroup=group.key||'content';
     const title=node('h3',null,'nexus-menu-group-title');
     const name=node('span',group.ar);name.dataset.copyEn=group.en;
     title.append(menuIcon(group.icon),name);section.append(title);
@@ -89,7 +91,7 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
   function paintMenuOpen(open){
     for(const button of document.querySelectorAll('.top [data-panel="menu"]'))button.setAttribute('aria-expanded',String(open));
   }
-  menuDialog.addEventListener('close',()=>paintMenuOpen(false));
+  menuDialog.addEventListener('close',()=>{paintMenuOpen(false);menuDialog.classList.remove('tools-only');for(const group of menuDialog.querySelectorAll('[data-menu-group]'))group.hidden=false;const title=get('menu-name');title.textContent=say('أقسام سعودي بايت','Explore Saudi Byte');title.dataset.copyAr='أقسام سعودي بايت';title.dataset.copyEn='Explore Saudi Byte';if(location.hash==='#tools')history.replaceState(null,'',location.pathname+location.search);});
   menuDialog.addEventListener('click',event=>{
     if(event.target!==menuDialog)return;
     const rect=menuDialog.getBoundingClientRect();
@@ -141,7 +143,7 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
   try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
   const categoryGroups=[
     {ar:'الألعاب والمودات',en:'Games and mods',ids:[['games','i-game','مكتبة الألعاب','Game library'],['mods','i-layers','ورشة المودات','Mod workshop'],['trending','i-spark-menu','المودات الرائجة','Trending mods'],['upcoming','i-clock-menu','الإصدارات القادمة','Upcoming games'],['deals','i-tag','العروض','Deals'],['free','i-tag','الألعاب المجانية','Free games']]},
-    {ar:'التقنية والكمبيوتر',en:'Technology and PC',ids:[['apps','i-layers'],['lab','i-chip','تجميعات الكمبيوتر','PC builds'],['health','i-pulse'],['themes','i-gpu'],['guides','i-book']]},
+    {ar:'التقنية والكمبيوتر',en:'Technology and PC',ids:[['apps','i-layers'],['lab','i-chip','تجميعات الكمبيوتر','PC builds'],['themes','i-gpu'],['guides','i-book']]},
     {ar:'الترفيه',en:'Entertainment',ids:[['movies','i-film'],['anime','i-spark-menu'],['tv','i-tv-menu']]},
     {ar:'خدمات سعودي بايت',en:'Saudi Byte services',ids:[['home','i-home']]}
   ];
@@ -302,7 +304,7 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
     });
     syncSection();
   });
-  function openLinkedPanel(){const id=location.hash.slice(1);if(id==='lina')openLive();else if(['radar','menu','search','tasks','blackbox'].includes(id))show(id);}
+  function openLinkedPanel(){const id=location.hash.slice(1);if(id==='tools')show('tools');else if(id==='lina')openLive();else if(['radar','menu','search','tasks','blackbox'].includes(id))show(id);}
   window.addEventListener('hashchange',()=>{syncSection();openLinkedPanel();});
   function setLanguage(next){
     language=next;
@@ -333,6 +335,7 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
   if(!location.hash&&contents.has(redirectedSection))history.replaceState(null,'',sectionURL(redirectedSection));
   syncSection();
   function show(id) {
+    if(id==='tools'||id==='menu'){const only=id==='tools';menuDialog.classList.toggle('tools-only',only);for(const group of menuDialog.querySelectorAll('[data-menu-group]'))group.hidden=only&&group.dataset.menuGroup!=='tools';const title=get('menu-name');title.dataset.copyAr=only?'مركز الأدوات':'أقسام سعودي بايت';title.dataset.copyEn=only?'Tools center':'Explore Saudi Byte';title.textContent=say(title.dataset.copyAr,title.dataset.copyEn);id='menu';}
     if(id==='search'&&cleanUI){cleanUI.openSearch();return;}
     if(id==='lina'){openLive();if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();return;}
     const dialog = get(id);
