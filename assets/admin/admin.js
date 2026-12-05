@@ -166,7 +166,16 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
 
  let adminAttempt=0,mfaFactor=null,mfaBusy=false;
  const mfaStatus=()=>$a("sb-mfa-status");
- function lockPanel(){const panel=$a("sb-admin");panel.inert=true;panel.classList.remove("open");panel.setAttribute("aria-hidden","true");}
+ let sbOnlineTimer=null,sbOnlineBusy=false;
+ async function sbRefreshOnline(){
+ const count=$a("sb-online-count"),state=$a("sb-online-state");
+ if(!count||!state||sbOnlineBusy||!$a("sb-admin").classList.contains("open"))return;
+ if(!location.hostname.startsWith("saudi-99-preview")){count.textContent="—";state.textContent="العداد غير مفعل على الموقع الرسمي";return;}
+ sbOnlineBusy=true;
+ try{await requireAdmin();const {data,error}=await window.sbSupabase.rpc("sb_preview_online_count");if(error||!Number.isSafeInteger(Number(data))||data===null)throw Error("unavailable");if(!$a("sb-admin").classList.contains("open"))return;count.textContent=fmtN(Number(data));state.textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-SA");}catch{count.textContent="—";state.textContent="تعذر جلب عدد المتصلين";}finally{sbOnlineBusy=false}
+ }
+ function sbStartOnline(){clearInterval(sbOnlineTimer);sbRefreshOnline();sbOnlineTimer=setInterval(sbRefreshOnline,30000)}
+ function lockPanel(){clearInterval(sbOnlineTimer);sbOnlineTimer=null;const panel=$a("sb-admin");panel.inert=true;panel.classList.remove("open");panel.setAttribute("aria-hidden","true");}
  function clearSetup(){const qr=$a("sb-mfa-qr");qr.removeAttribute("src");$a("sb-mfa-secret").value="";$a("sb-mfa-setup").hidden=true;$a("sb-mfa-code").value="";}
  function clearMfa(){clearSetup();mfaFactor=null;$a("sb-mfa-form").hidden=true;$a("sb-mfa-challenge").hidden=true;$a("sb-mfa-code").disabled=true;$a("sb-mfa-enroll").hidden=true;mfaStatus().textContent="";}
  function closeAdmin(){adminAttempt++;lockPanel();clearMfa();$a("sb-auth-password").value="";location.replace("/");}
@@ -180,7 +189,7 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
    const level=await assurance();if(attempt!==adminAttempt)return;
    if(level.currentLevel==="aal2"&&level.nextLevel==="aal2"){
     await requireAdmin();if(attempt!==adminAttempt)return;
-    clearMfa();gate.style.display="none";$a("sb-auth-password").value="";panel.inert=false;panel.classList.add("open");panel.setAttribute("aria-hidden","false");
+    clearMfa();gate.style.display="none";$a("sb-auth-password").value="";panel.inert=false;panel.classList.add("open");panel.setAttribute("aria-hidden","false");sbStartOnline();
     refresh();try{await syncAdminContent();if(attempt===adminAttempt)refresh();}catch{if(attempt===adminAttempt)$a("sb-recent").textContent="تعذر تحميل المحتوى.";}return;
    }
    const {data,error}=await window.sbSupabase.auth.mfa.listFactors();if(error||!data)throw Error("تعذر تحميل عوامل التحقق");if(attempt!==adminAttempt)return;
