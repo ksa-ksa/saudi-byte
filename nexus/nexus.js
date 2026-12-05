@@ -220,6 +220,7 @@ import {sectionView} from './section-view.js';
   function syncSection(){
     const previous=activeSection;
     const slug=new URLSearchParams(location.hash.slice(1)).get('section');
+    if(slug==='health'&&new URLSearchParams(location.hash.slice(1)).get('tool')==='sb-speed'){location.replace('/nexus/speed-pro.html');return;}
     activeSection=contents.has(slug)?slug:'';
     paintMenuCurrent(activeSection);
     shell.hidden=!activeSection;
@@ -266,6 +267,7 @@ import {sectionView} from './section-view.js';
     child.addEventListener('change',event=>{
       const config=toolGroups[activeSection];
       if(!config||event.target.id!==config.select||!config.items.some(([id])=>id===event.target.value))return;
+      if(activeSection==='health'&&event.target.value==='sb-speed'){location.assign('/nexus/speed-pro.html');return;}
       history.replaceState(null,'',toolURL(activeSection,event.target.value));
       renderSectionNav();
       sectionsView.refresh();
@@ -291,7 +293,7 @@ import {sectionView} from './section-view.js';
     });
     syncSection();
   });
-  window.addEventListener('hashchange',syncSection);
+  window.addEventListener('hashchange',()=>{syncSection();if(location.hash==='#radar')show('radar');});
   function setLanguage(next){
     language=next;
     document.documentElement.lang=next;
@@ -1877,4 +1879,5 @@ import {sectionView} from './section-view.js';
     const state=liveOrb.dataset.voice, status=get('lina-state');
     if(state&&[stateLabels[state],englishVoiceStates[state]].includes(status.textContent))status.textContent=(language==='en'?englishVoiceStates:stateLabels)[state];
   });
+  if(location.hash==='#radar')show('radar');
 })();
