@@ -1,7 +1,7 @@
 const tools=[
   ['lina','لينا OMNI','Lina OMNI','مساعد ذكاء صوت كتابة assistant voice chat'],
   ['health','مركز صحة الجهاز','Device health','فحص المعالج الذاكرة graphics CPU memory'],
-  ['blackbox','BLACK BOX BYTE','BLACK BOX BYTE','سجل الأعطال تقارير logs'],
+  ['blackbox','مركز تشخيص الأعطال','Crash diagnosis center','الصندوق الأسود بلاك بوكس BLACK BOX BYTE PRO شاشة زرقاء رمز خطأ عطل لعبة سجل الأعطال تقارير logs bsod crash error'],
   ['radar','GLOBAL RADAR','GLOBAL RADAR','الرادار حالة الخدمات status outages'],
   ['search','البحث والأوامر','Search and commands','بحث ابحث search'],
   ['tasks','المهام','Tasks','الإشعارات والتنبيهات notifications progress'],
