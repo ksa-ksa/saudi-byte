@@ -201,3 +201,6 @@ body:has(#nexus-section:not([hidden])) > .top { position: sticky; top: 0; z-inde
 #lina.lina-live #lina-voice-language[data-voice-language="en"] { color: #ffe4e8; background: #321321 }
 #lina-welcome { max-width: 30ch; margin: 0; font-size: .875rem }
 #lina.lina-mini #lina-welcome { display: none }
+
+/* Transparent lockup: retain the original crown and lettering without its rectangular source background. */
+.stage .clean-hero .identity .hero-lockup { display:block; width:min(78%,426px); max-width:80%; height:auto; margin:0 auto; overflow:visible; filter:none; }

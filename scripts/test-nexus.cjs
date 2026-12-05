@@ -74,6 +74,8 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     assert.equal(await page.locator('.hero-art img').count(),1);
     assert.equal(await page.locator('.hero-art .reference-warrior').count(),0);
     assert.equal(await page.locator('.hero-mark-wide').count(),1);
+    assert.equal(await page.locator('.hero-lockup').count(),1);
+    assert.equal(await page.locator('#crown-seat-wide').count(),1);
     assert.equal(await page.locator('#cinema-mode').count(),0);
     const catalogue=page.locator('[data-catalogue=games]');
     await catalogue.scrollIntoViewIfNeeded();
