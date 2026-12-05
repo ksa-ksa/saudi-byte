@@ -47,7 +47,7 @@ import {sectionView} from './section-view.js';
     svg.append(use);return svg;
   }
   const menuGroups=[
-    {ar:'الألعاب والمحتوى',en:'Gaming',icon:'i-game',items:[['games','i-game'],['mods','i-layers'],['deals','i-tag'],['free','i-tag'],['upcoming','i-clock-menu'],['trending','i-spark-menu']]},
+    {ar:'الألعاب والمودات',en:'Games and mods',icon:'i-game',items:[['games','i-game'],['mods','i-layers'],['trending','i-spark-menu'],['upcoming','i-clock-menu'],['deals','i-tag'],['free','i-tag']]},
     {ar:'التقنية والكمبيوتر',en:'Technology',icon:'i-chip',items:[['apps','i-layers'],['lab','i-chip'],['health','i-pulse'],['themes','i-gpu'],['guides','i-book']]},
     {ar:'الترفيه',en:'Entertainment',icon:'i-film',items:[['movies','i-film'],['anime','i-spark-menu'],['tv','i-tv-menu']]},
     {ar:'أدوات سعودي بايت',en:'Saudi Byte tools',icon:'i-grid-menu',items:[
@@ -137,6 +137,82 @@ import {sectionView} from './section-view.js';
   const say=(ar,en)=>language==='en'?en:ar;
   const sectionsView=sectionView({frame,heading,filters:get('section-filters'),language:()=>language});
   try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
+  const categoryGroups=[
+    {ar:'الألعاب والمودات',en:'Games and mods',ids:[['games','i-game','مكتبة الألعاب','Game library'],['mods','i-layers','ورشة المودات','Mod workshop'],['trending','i-spark-menu','المودات الرائجة','Trending mods'],['upcoming','i-clock-menu','الإصدارات القادمة','Upcoming games'],['deals','i-tag','العروض','Deals'],['free','i-tag','الألعاب المجانية','Free games']]},
+    {ar:'التقنية والكمبيوتر',en:'Technology and PC',ids:[['apps','i-layers'],['lab','i-chip','تجميعات ومختبر الأداء','Builds and benchmarks'],['health','i-pulse'],['themes','i-gpu'],['guides','i-book']]},
+    {ar:'الترفيه',en:'Entertainment',ids:[['movies','i-film'],['anime','i-spark-menu'],['tv','i-tv-menu']]},
+    {ar:'خدمات سعودي بايت',en:'Saudi Byte services',ids:[['home','i-home']]}
+  ];
+  const toolGroups={
+    lab:{select:'sb-lab-category',default:'sb-upgrade',items:[
+      ['sb-builder','i-chip','بناء تجميعة','PC builder'],
+      ['sb-upgrade','i-pulse','ترقية الجهاز والأداء','Upgrade and performance'],
+      ['sb-compare','i-layers','مقارنة القطع والبرامج','Hardware and software comparison'],
+      ['sb-hardware-compare','i-tag','أسعار القطع','Part prices'],
+      ['sb-fix','i-game','حل مشاكل الألعاب','Game troubleshooting'],
+      ['labGrid','i-box','مصادر وأدوات','Resources']]},
+    health:{select:'sb-health-category',default:'sb-protection-health',items:[
+      ['sb-protection-health','i-pulse','النظام والتحديثات','System and updates'],
+      ['sb-pc','i-chip','المواصفات والتعريفات','Specs and drivers'],
+      ['sb-compat','i-game','توافق الألعاب','Game compatibility'],
+      ['sb-speed','i-radar','سرعة الاتصال','Connection speed'],
+      ['sb-safe-guide','i-book','إخلاء المسؤولية','Disclaimer']]}
+  };
+  function toolURL(section,tool){return sectionURL(section)+'&tool='+encodeURIComponent(tool);}
+  function selectedTool(section){
+    const config=toolGroups[section];
+    if(!config)return '';
+    const requested=new URLSearchParams(location.hash.slice(1)).get('tool');
+    if(config.items.some(([id])=>id===requested))return requested;
+    return config.default;
+  }
+  function renderSectionNav(){
+    const group=categoryGroups.find(g=>g.ids.some(([id])=>id===activeSection));
+    const nav=get('nexus-category-nav'), tools=get('nexus-tool-nav');
+    nav.replaceChildren();tools.replaceChildren();
+    nav.hidden=!group||group.ids.length<2;
+    tools.hidden=!toolGroups[activeSection];
+    nav.setAttribute('aria-label',say('أقسام المجموعة','Category sections'));
+    tools.setAttribute('aria-label',say('أدوات القسم','Section tools'));
+    if(group&&!nav.hidden){
+      const label=node('span',say(group.ar,group.en),'nexus-nav-label');nav.append(label);
+      for(const [id,icon,ar,en] of group.ids){
+        const item=link('',sectionURL(id));item.className='nexus-section-tab';
+        item.append(menuIcon(icon),node('span',say(ar||contents.get(id).ar,en||contents.get(id).en)));
+        if(id===activeSection)item.setAttribute('aria-current','page');
+        nav.append(item);
+      }
+    }
+    const config=toolGroups[activeSection];
+    if(config){
+      const label=node('span',say('أدوات القسم','Section tools'),'nexus-nav-label');tools.append(label);
+      for(const [id,icon,ar,en] of config.items){
+        const item=link('',toolURL(activeSection,id));item.className='nexus-section-tab';
+        item.append(menuIcon(icon),node('span',say(ar,en)));
+        if(id===selectedTool(activeSection))item.setAttribute('aria-current','page');
+        tools.append(item);
+      }
+    }
+  }
+  function applySectionTool(child){
+    const config=toolGroups[activeSection], id=selectedTool(activeSection);
+    if(!config||!child||child.querySelector('.page.show')?.id!==activeSection)return;
+    const select=child.getElementById(config.select);
+    if(!select||![...select.options].some(option=>option.value===id))return;
+    if(select.value!==id){
+      select.value=id;
+      select.dispatchEvent(new child.defaultView.Event('change',{bubbles:true}));
+    }
+  }
+  function paintPrimaryNav(){
+    const group=categoryGroups.find(g=>g.ids.some(([id])=>id===activeSection));
+    for(const item of document.querySelectorAll('.primary a')){
+      const target=new URLSearchParams(item.hash.slice(1)).get('section');
+      const current=activeSection?(target===activeSection||Boolean(target&&group?.ids.some(([id])=>id===target))):item.getAttribute('href')==='/';
+      item.classList.toggle('is-current',current);
+      if(current)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
+    }
+  }
   function frameLanguage(){
     const doc=frame.contentDocument;
     if(doc&&doc.documentElement.lang!==language)doc.querySelector('.lang-switch button[data-lang="'+language+'"]')?.click();
@@ -148,11 +224,8 @@ import {sectionView} from './section-view.js';
     paintMenuCurrent(activeSection);
     shell.hidden=!activeSection;
     get('nexus-home').hidden=Boolean(activeSection);
-    for(const item of document.querySelectorAll('.primary a')){
-      const current=activeSection?item.hash==='#section='+activeSection:item.getAttribute('href')==='/';
-      item.classList.toggle('is-current',current);
-      if(current)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
-    }
+    paintPrimaryNav();
+    renderSectionNav();
     if(!activeSection){if(previous)window.scrollTo(0,0);return;}
     if(cleanUI&&voiceOn&&get('lina').classList.contains('lina-live')&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
     heading.textContent=contents.get(activeSection)[language];
@@ -160,6 +233,7 @@ import {sectionView} from './section-view.js';
     if(!frameReady)return;
     const child=frame.contentDocument;
     if(child?.querySelector('.page.show')?.id!==activeSection)child?.querySelector('#tabs button[data-p="'+activeSection+'"]:not([data-sb-lab-shortcut])')?.click();
+    applySectionTool(child);
     get('menu').close();
     document.querySelectorAll('dialog[open]:not(#lina)').forEach(dialog=>dialog.close());
     const program=new URLSearchParams(location.hash.slice(1)).get('program');
@@ -182,10 +256,19 @@ import {sectionView} from './section-view.js';
       if(slug==='home'){location.hash='';return;}
       activeSection=slug;
       paintMenuCurrent(activeSection);
+      paintPrimaryNav();
       heading.textContent=contents.get(slug)[language];
       history.replaceState(null,'',sectionURL(slug));
+      renderSectionNav();
       sectionsView.refresh({reset:true});
       sectionsView.jump();
+    });
+    child.addEventListener('change',event=>{
+      const config=toolGroups[activeSection];
+      if(!config||event.target.id!==config.select||!config.items.some(([id])=>id===event.target.value))return;
+      history.replaceState(null,'',toolURL(activeSection,event.target.value));
+      renderSectionNav();
+      sectionsView.refresh();
     });
     child.addEventListener('keydown',event=>{
       if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
@@ -226,6 +309,7 @@ import {sectionView} from './section-view.js';
     frameLanguage();
     sectionsView.refresh();
     if(activeSection)heading.textContent=contents.get(activeSection)[language];
+    renderSectionNav();
   }
   get('nexus-language').onclick=()=>{
     const next=language==='ar'?'en':'ar';

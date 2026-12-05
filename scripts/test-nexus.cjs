@@ -234,6 +234,13 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('.primary a[href="/#section=games"]').click();
     await page.locator('#nexus-section:not([hidden])').waitFor();
     await page.frameLocator('#nexus-content').locator('#games').waitFor();
+    assert.equal(await page.locator('#nexus-category-nav .nexus-section-tab').count(),6);
+    await page.locator('#nexus-category-nav a[href="/#section=mods"]').click();
+    await page.frameLocator('#nexus-content').locator('#mods.show').waitFor();
+    await page.locator('#nexus-category-nav a[href="/#section=trending"]').click();
+    await page.frameLocator('#nexus-content').locator('#trending.show').waitFor();
+    await page.locator('#nexus-category-nav a[href="/#section=games"]').click();
+    await page.frameLocator('#nexus-content').locator('#games.show').waitFor();
     assert.equal(page.context().pages().length,tabs);
     assert(await page.locator('#lina.lina-live').isVisible());
     assert(await page.evaluate(()=>window.voiceStarts)>2);
@@ -342,6 +349,16 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#dock-enabled').uncheck();
     await page.locator('#menu [data-close]').click();
     assert(!await page.locator('#nexus-dock').isVisible());
+    await page.locator('.quick a[href="/#section=lab&tool=sb-builder"]').click();
+    await page.frameLocator('#nexus-content').locator('#lab.show').waitFor();
+    assert.equal(await page.frameLocator('#nexus-content').locator('#sb-lab-category').inputValue(),'sb-builder');
+    await page.locator('#nexus-tool-nav a[href="/#section=lab&tool=sb-hardware-compare"]').click();
+    assert.equal(await page.frameLocator('#nexus-content').locator('#sb-lab-category').inputValue(),'sb-hardware-compare');
+    await page.locator('#nexus-category-nav a[href="/#section=health"]').click();
+    await page.frameLocator('#nexus-content').locator('#health.show').waitFor();
+    await page.locator('#nexus-tool-nav a[href="/#section=health&tool=sb-compat"]').click();
+    assert.equal(await page.frameLocator('#nexus-content').locator('#sb-health-category').inputValue(),'sb-compat');
+    await page.locator('a.brand').click();
 
     const searchError=await page.request.get(base+'/api/nexus?kind=search');
     assert.equal(searchError.status(),400);
