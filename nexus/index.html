@@ -17,7 +17,7 @@
  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"سعودي بايت","alternateName":"SAUDI BYTE","url":"https://saudi-byte.vercel.app/","inLanguage":"ar"}</script>
  <link rel="stylesheet" href="/nexus/nexus.css?v=cinematic-02">
  <link rel="stylesheet" href="/nexus/reference-layout.css?v=reference-compact-01">
- <link rel="stylesheet" href="/nexus/omni.css?v=unified-pro-04">
+ <link rel="stylesheet" href="/nexus/omni.css?v=nexus-navigation-05">
  <script src="/nexus/nexus.js" defer></script>
 </head>
 <body>
@@ -33,10 +33,10 @@
    <a data-copy-en="Games" href="/#section=games"><svg><use href="#i-game"/></svg>الألعاب</a>
    <a data-copy-en="Tech" href="/#section=apps"><svg><use href="#i-chip"/></svg>التقنية</a>
    <a data-copy-en="Film and TV" href="/#section=movies"><svg><use href="#i-film"/></svg>الأفلام والمسلسلات</a>
-   <button data-copy-en="More" type="button" data-panel="menu">المزيد <span aria-hidden="true">⌄</span></button>
+   <button class="nexus-more" type="button" data-panel="menu" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false"><svg aria-hidden="true"><use href="#i-grid-menu"/></svg><span data-copy-en="More">المزيد</span><svg class="more-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
   </nav>
   <a class="brand" href="/" aria-label="سعودي بايت Nexus Edition"><img src="/nexus/reference-brand.png" alt="" width="335" height="51"></a>
-  <button type="button" class="gem menu-trigger" data-panel="menu" aria-label="جميع الأقسام"><svg><use href="#i-menu"/></svg></button>
+  <button type="button" class="gem menu-trigger" data-panel="menu" aria-label="جميع الأقسام" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false"><svg aria-hidden="true"><use href="#i-grid-menu"/></svg></button>
  </header>
  <main id="nexus-home">
   <section class="stage" aria-label="واجهة سعودي بايت">
@@ -99,7 +99,7 @@
  <nav id="nexus-dock" aria-label="اختصارات سعودي بايت" hidden></nav>
  <footer><a data-copy-en="Saudi Byte services" href="/#section=home">جميع وظائف سعودي بايت</a><a data-copy-en="Privacy" href="/privacy.html">الخصوصية</a><a data-copy-en="About" href="/about.html">عن الموقع</a></footer>
 
- <dialog id="menu" aria-labelledby="menu-name"><header><h2 data-copy-en="Explore Saudi Byte" id="menu-name">أقسام سعودي بايت</h2><button type="button" data-close aria-label="إغلاق">×</button></header><div id="section-links" class="dialog-links"></div><details><summary data-copy-en="Customize shortcuts">خصّص الاختصارات</summary><label class="toggle"><input type="checkbox" id="dock-enabled"> <span data-copy-en="Show shortcut dock">أظهر شريط الاختصارات</span></label><div id="dock-settings"></div></details></dialog>
+ <dialog id="menu" aria-labelledby="menu-name"><header class="menu-heading"><div class="menu-heading-mark"><svg aria-hidden="true"><use href="#i-grid-menu"/></svg></div><div class="menu-heading-copy"><span class="menu-eyebrow" lang="en">NEXUS / NAVIGATION</span><h2 data-copy-en="Explore Saudi Byte" id="menu-name">أقسام سعودي بايت</h2></div><button type="button" data-close aria-label="إغلاق"><svg aria-hidden="true"><use href="#i-close-menu"/></svg></button></header><div id="section-links" class="nexus-menu-groups"></div><details class="menu-dock-settings"><summary><svg aria-hidden="true"><use href="#i-sliders-menu"/></svg><span data-copy-en="Customize shortcuts">خصّص الاختصارات</span><svg class="more-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><label class="toggle"><input type="checkbox" id="dock-enabled"> <span data-copy-en="Show shortcut dock">أظهر شريط الاختصارات</span></label><div id="dock-settings"></div></details></dialog>
  <dialog id="tasks" aria-labelledby="tasks-name"><header><h2 data-copy-en="Notifications and tasks" id="tasks-name">الإشعارات والمهام</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p id="task-message" role="status">لا توجد مهام في هذه الجلسة.</p><div id="task-list"></div><details><summary>السجل المحلي</summary><label class="toggle"><input id="task-history-enabled" type="checkbox"> احفظ أسماء المهام وحالتها وتوقيتها</label><button type="button" id="task-history-clear">امسح السجل</button><ol id="task-history-list"></ol></details></dialog>
  <dialog id="health" aria-labelledby="health-name"><header><h2 data-copy-en="Device health" id="health-name">مركز صحة الجهاز</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>يعرض الفحص ما يتيحه المتصفح فعليًا. عدد الخيوط المتاحة والسعة التقريبية لا يمثلان نسبة استهلاك الجهاز. قياس التخزين يخص هذا الموقع.</p><div class="actions"><button type="button" class="red" id="scan-again">ابدأ الفحص</button><a href="/#section=health">أدوات صحة الجهاز الحالية</a></div><pre id="health-result" aria-live="polite"></pre><div class="actions"><button type="button" id="health-to-lina" disabled>أرسل ملخص الفحص إلى لينا محليًا</button><button type="button" id="health-to-box" disabled data-copy-en="Open scan in BLACK BOX BYTE">افتح الفحص في BLACK BOX BYTE</button><button type="button" data-panel="radar" data-copy-en="Check service status">تحقق من حالة الخدمات</button></div></dialog>
  <dialog id="blackbox" aria-labelledby="box-name"><header><h2 id="box-name">BLACK BOX BYTE</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>اختر سجلًا نصيًا حتى 8 ميغابايت. يُقرأ محليًا، ويعرض الأسطر المطابقة فقط.</p><form id="blackbox-form"><label>ملف السجل<input id="log-file" required type="file" accept=".log,.txt,.json,.csv"></label><label>رشّح بفاصلة عمودية <input id="log-filter" value="error|fatal|crash|exception" required maxlength="120"></label><button class="red">حلّل الملف</button></form><pre id="log-result" aria-live="polite"></pre><button type="button" id="export-log" hidden>نزّل التقرير</button><button type="button" id="blackbox-to-lina">أرفق التقرير في لينا</button></dialog>
@@ -258,6 +258,14 @@
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zm6 3h4"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 10v11h5v-6h4v6h5V10"/></symbol>
+  <symbol id="i-grid-menu" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-close-menu" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-sliders-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="#100b0e"/><circle cx="15" cy="17" r="2.5" fill="#100b0e"/></symbol>
+  <symbol id="i-clock-menu" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-tv-menu" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="m8 22 4-4 4 4M8 1l4 4 4-4"/></symbol>
+  <symbol id="i-code-menu" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></symbol>
+  <symbol id="i-spark-menu" viewBox="0 0 24 24"><path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
   <symbol id="i-game" viewBox="0 0 24 24"><path d="M7 6h10c3 0 4 2 5 7l1 4c0 2-2 3-4 1l-3-3H8l-3 3c-2 2-4 1-4-1l1-4c1-5 2-7 5-7zm0 2v6m-3-3h6m5 1h1m2-3h1"/></symbol>
   <symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="8" y="8" width="8" height="8"/><path d="M8 1v4m4-4v4m4-4v4M8 19v4m4-4v4m4-4v4M1 8h4m-4 4h4m-4 4h4m14-8h4m-4 4h4m-4 4h4"/></symbol>

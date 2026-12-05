@@ -217,3 +217,46 @@ body:has(#nexus-section:not([hidden])) > .top { position: sticky; top: 0; z-inde
 #nexus-section-heading {font-size:clamp(18px,1.6vw,24px);font-weight:850}
 #nexus-section #nexus-content {display:block;width:100%;background:transparent;border:0;box-shadow:none}
 @media(max-width:760px){.nexus-section-bar{min-height:48px;padding:7px 12px;margin-bottom:10px}#nexus-section{padding-inline:12px}}
+
+/* NEXUS navigation — scoped to the menu and its launchers. */
+.top .primary .nexus-more {display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:7px 12px;border:1px solid #43242c;border-radius:11px;background:linear-gradient(155deg,#1b1116,#0d090b);transition:background .18s,border-color .18s,box-shadow .18s}
+.top .nexus-more > svg:first-child,.top .menu-trigger > svg {color:#f58696;stroke-width:1.8}
+.top .nexus-more > svg:first-child {width:18px;height:18px}
+.top .nexus-more .more-chevron {width:13px;height:13px;color:#bd9ca5;transition:transform .18s}
+.top .primary .nexus-more:hover,.top .menu-trigger:hover,.top [data-panel="menu"][aria-expanded="true"] {border-color:#bf4356;background:#36101c;box-shadow:0 0 12px #dd183027}
+.top .nexus-more[aria-expanded="true"] .more-chevron {transform:rotate(180deg)}
+.top .menu-trigger {border:1px solid #542b36;border-radius:11px;background:linear-gradient(155deg,#1d1118,#0b080a)}
+.top .menu-trigger svg {width:21px;height:21px}
+#menu {width:min(calc(100% - 24px),850px);max-height:min(88dvh,760px);padding:18px;border:1px solid #873546;border-radius:18px;background:linear-gradient(145deg,#1b1016,#100b0e 55%,#10090d);box-shadow:0 24px 90px #000a;overscroll-behavior:contain}
+#menu[open] {animation:nexus-menu-appear .16s ease-out}
+@keyframes nexus-menu-appear {from{opacity:0;transform:translateY(5px) scale(.99)}to{opacity:1;transform:none}}
+#menu::backdrop {background:#050306c9}
+#menu .menu-heading {justify-content:flex-start;gap:12px;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid #42232d}
+#menu .menu-heading-mark {display:grid;place-items:center;width:42px;height:42px;border-radius:11px;color:#ff778c;background:#35141f;border:1px solid #733243;flex:none}
+#menu .menu-heading-mark svg {width:22px;height:22px}
+#menu .menu-heading-copy {min-width:0;flex:1}
+#menu .menu-eyebrow {display:block;font:700 10px/1.3 Arial,sans-serif;letter-spacing:1.6px;color:#d78e9e}
+#menu #menu-name {font-size:19px;line-height:1.4;margin-top:3px}
+#menu .menu-heading button[data-close] {display:grid;place-items:center;width:40px;min-height:40px;padding:0;border:1px solid #50313c;border-radius:10px;background:#1b1218;text-decoration:none}
+#menu .menu-heading button[data-close]:hover {background:#421323;border-color:#aa435a}
+#menu .menu-heading button svg {width:18px;height:18px}
+#menu .nexus-menu-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#menu .nexus-menu-group {min-width:0;border:1px solid #472630;border-radius:12px;padding:12px;background:#110c10}
+#menu .nexus-menu-group-title {display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#f9e5e9;font-size:13px;font-weight:800}
+#menu .nexus-menu-group-title svg {color:#fa657d;width:18px;height:18px}
+#menu .nexus-menu-items {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#menu .nexus-menu-item {display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:8px 9px;border:1px solid #30212a;border-radius:9px;background:#1a1218;color:#f2e8ed;text-align:start;text-decoration:none;font-family:inherit;font-size:12px;font-weight:600;line-height:1.5;transition:border-color .15s,background .15s}
+#menu .nexus-menu-item svg {color:#cf8395;width:16px;height:16px;flex:none}
+#menu .nexus-menu-label {min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.5;font-weight:650}
+#menu .nexus-menu-item:hover,#menu .nexus-menu-item[aria-current="page"] {border-color:#b34359;background:#38141f;color:#fff}
+#menu .nexus-menu-item[aria-current="page"] svg {color:#ff8a9d}
+#menu .menu-dock-settings {margin:12px 0 0;padding:0 12px;border:1px solid #472630;border-radius:10px;background:#110c10}
+#menu .menu-dock-settings summary {display:flex;align-items:center;gap:9px;min-height:42px;margin:0;list-style:none;color:#efdbe2;font-size:13px}
+#menu .menu-dock-settings summary::-webkit-details-marker {display:none}
+#menu .menu-dock-settings summary svg {width:16px;height:16px;color:#d78a9c}
+#menu .menu-dock-settings summary .more-chevron {margin-inline-start:auto;transition:transform .18s}
+#menu .menu-dock-settings[open] summary .more-chevron {transform:rotate(180deg)}
+#menu :is(a,button,summary):focus-visible {outline:2px solid #ff8a9d;outline-offset:2px}
+@media(max-width:700px){#menu{padding:12px;border-radius:14px;max-height:90dvh}#menu .nexus-menu-groups{grid-template-columns:1fr;gap:9px}#menu .nexus-menu-group{padding:10px}#menu .menu-heading{margin-bottom:10px;padding-bottom:10px}#menu #menu-name{font-size:17px}}
+@media(max-width:360px){#menu .nexus-menu-items{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#menu[open]{animation:none}#menu *, .top .nexus-more, .top .more-chevron{transition:none!important}}

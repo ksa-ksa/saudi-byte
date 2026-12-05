@@ -139,6 +139,13 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#blackbox [data-close]').click();
 
     await page.locator('.top .menu-trigger').click();
+    assert.equal(await page.locator('#menu .nexus-menu-group').count(),4);
+    assert.equal(await page.locator('#section-links .nexus-menu-item').count(),22);
+    assert.equal(await page.locator('.top .menu-trigger').getAttribute('aria-expanded'),'true');
+    await page.keyboard.press('Escape');
+    await page.locator('#menu').waitFor({state:'hidden'});
+    assert.equal(await page.locator('.top .menu-trigger').getAttribute('aria-expanded'),'false');
+    await page.locator('.top .menu-trigger').click();
     await page.locator('#section-links [data-panel=lina]').click();
     await page.locator('#lina-welcome').filter({hasText:'هلا والله! أنا لينا'}).waitFor();
     assert.equal(await page.evaluate(()=>window.voiceStarts),0);

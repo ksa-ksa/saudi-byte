@@ -39,14 +39,60 @@ import {sectionView} from './section-view.js';
     } catch { return null; }
   }
 
-  for (const [slug, title] of sections) get('section-links').append(link(title, sectionURL(slug)));
-  get('section-links').append(link('تطبيق الموقع للمتصفح', sectionURL('home')), link('إضافة Chrome وEdge', '/nexus/extension/'));
-  for (const [id, label] of [['health','مركز صحة الجهاز'],['blackbox','BLACK BOX BYTE'],['radar','GLOBAL RADAR'],['lina','لينا OMNI'],['workbench','محرر الأكواد والملفات'],['omni-tools','أدوات لينا ومساحة العمل']]) {
-    const b = node('button', label);
-    b.type = 'button';
-    b.dataset.panel = id;
-    get('section-links').append(b);
+  function menuIcon(name){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('aria-hidden','true');
+    const use=document.createElementNS('http://www.w3.org/2000/svg','use');
+    use.setAttribute('href','#'+name);
+    svg.append(use);return svg;
   }
+  const menuGroups=[
+    {ar:'الألعاب والمحتوى',en:'Gaming',icon:'i-game',items:[['games','i-game'],['mods','i-layers'],['deals','i-tag'],['free','i-tag'],['upcoming','i-clock-menu'],['trending','i-spark-menu']]},
+    {ar:'التقنية والكمبيوتر',en:'Technology',icon:'i-chip',items:[['apps','i-layers'],['lab','i-chip'],['health','i-pulse'],['themes','i-gpu'],['guides','i-book']]},
+    {ar:'الترفيه',en:'Entertainment',icon:'i-film',items:[['movies','i-film'],['anime','i-spark-menu'],['tv','i-tv-menu']]},
+    {ar:'أدوات سعودي بايت',en:'Saudi Byte tools',icon:'i-grid-menu',items:[
+      ['service-home','i-home','تطبيق الموقع للمتصفح','Web app',sectionURL('home')],
+      ['extension','i-box','إضافة Chrome وEdge','Chrome & Edge extension','/nexus/extension/'],
+      ['health','i-pulse','مركز صحة الجهاز','Device health center'],
+      ['blackbox','i-box','BLACK BOX BYTE','BLACK BOX BYTE'],
+      ['radar','i-radar','GLOBAL RADAR','GLOBAL RADAR'],
+      ['lina','i-mic','لينا OMNI','Lina OMNI'],
+      ['workbench','i-code-menu','محرر الأكواد والملفات','Code and file editor'],
+      ['omni-tools','i-grid-menu','أدوات لينا ومساحة العمل','Lina tools and workspace']
+    ]}
+  ];
+  for(const group of menuGroups){
+    const section=node('section',null,'nexus-menu-group');
+    const title=node('h3',null,'nexus-menu-group-title');
+    const name=node('span',group.ar);name.dataset.copyEn=group.en;
+    title.append(menuIcon(group.icon),name);section.append(title);
+    const items=node('div',null,'nexus-menu-items');
+    for(const [id,icon,ar,en,href] of group.items){
+      const info=ar?{ar,en}:contents.get(id);
+      const item=href||!ar?link('',href||sectionURL(id)):node('button');
+      if(item.tagName==='BUTTON'){item.type='button';item.dataset.panel=id;}
+      item.className='nexus-menu-item';
+      const label=node('span',info.ar,'nexus-menu-label');label.dataset.copyEn=info.en;
+      item.append(menuIcon(icon),label);items.append(item);
+    }
+    section.append(items);get('section-links').append(section);
+  }
+  function paintMenuCurrent(section){
+    for(const item of get('section-links').querySelectorAll('a')){
+      const current=Boolean(section)&&item.getAttribute('href')===sectionURL(section);
+      if(current)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
+    }
+  }
+  const menuDialog=get('menu');
+  function paintMenuOpen(open){
+    for(const button of document.querySelectorAll('.top [data-panel="menu"]'))button.setAttribute('aria-expanded',String(open));
+  }
+  menuDialog.addEventListener('close',()=>paintMenuOpen(false));
+  menuDialog.addEventListener('click',event=>{
+    if(event.target!==menuDialog)return;
+    const rect=menuDialog.getBoundingClientRect();
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)menuDialog.close();
+  });
   let unread = 0;
   const frame=get('nexus-content'), shell=get('nexus-section'), heading=get('nexus-section-heading');
   const localize=staticTranslations(document.documentElement);
@@ -99,6 +145,7 @@ import {sectionView} from './section-view.js';
     const previous=activeSection;
     const slug=new URLSearchParams(location.hash.slice(1)).get('section');
     activeSection=contents.has(slug)?slug:'';
+    paintMenuCurrent(activeSection);
     shell.hidden=!activeSection;
     get('nexus-home').hidden=Boolean(activeSection);
     for(const item of document.querySelectorAll('.primary a')){
@@ -134,6 +181,7 @@ import {sectionView} from './section-view.js';
       if(!activeSection||!contents.has(slug)||activeSection===slug)return;
       if(slug==='home'){location.hash='';return;}
       activeSection=slug;
+      paintMenuCurrent(activeSection);
       heading.textContent=contents.get(slug)[language];
       history.replaceState(null,'',sectionURL(slug));
       sectionsView.refresh({reset:true});
@@ -175,10 +223,6 @@ import {sectionView} from './section-view.js';
       item.dataset.copyAr??=text.textContent;
       text.textContent=next==='ar'?item.dataset.copyAr:item.dataset.copyEn;
     }
-    for(const [slug,ar,en] of sections){
-      const item=get('section-links').querySelector('a[href="/#section='+slug+'"]');
-      if(item)item.textContent=next==='ar'?ar:en;
-    }
     frameLanguage();
     sectionsView.refresh();
     if(activeSection)heading.textContent=contents.get(activeSection)[language];
@@ -197,6 +241,7 @@ import {sectionView} from './section-view.js';
     if(id==='lina'){openLive();if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();return;}
     const dialog = get(id);
     if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+    if(id==='menu')paintMenuOpen(dialog.open);
     if (id==='tasks') { unread=0; taskBadge(); }
   }
   document.addEventListener('click', event => {
