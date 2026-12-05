@@ -316,6 +316,19 @@
           "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         }
       ]
+    },
+    {
+      "source": "/nexus/speed-pro.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; script-src 'self' https://cdn.jsdelivr.net; script-src-elem 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types dompurify sb-html sb-script sb-pwa; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://speed.cloudflare.com https://cdn.jsdelivr.net https://graphql.anilist.co https://fsctbkyzgckbuxejiaxe.supabase.co wss://fsctbkyzgckbuxejiaxe.supabase.co; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com; report-uri /api/csp-report"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "functions": {
