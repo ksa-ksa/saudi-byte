@@ -365,5 +365,20 @@ body:has(#nexus-section:not([hidden])) > .top { position: sticky; top: 0; z-inde
 #nexus-home>.quick{grid-template-columns:repeat(6,minmax(0,1fr))}#nexus-home>.quick .toolbox-entry{border-color:#f04461;box-shadow:0 0 18px #ed244349,inset 0 -3px 14px #b711323c} @media(max-width:900px){#nexus-home>.quick{grid-template-columns:repeat(3,minmax(0,1fr))}#nexus-home>.quick a:last-child{grid-column:auto}}@media(max-width:525px){#nexus-home>.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* CLEAN EDITION: preserve the approved stage and show only four main entrances. */
-#nexus-home>.quick{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 14px;gap:12px}#nexus-home>.quick a:last-child{grid-column:auto}#nexus-home>.quick a{min-height:76px}#nexus-home:not([hidden])~#nexus-status,#nexus-home:not([hidden])~#nexus-dock{display:none!important}#menu [data-menu-group][hidden]{display:none!important}#menu.tools-only .menu-dock-settings{display:none}#menu.tools-only .nexus-menu-group-title{display:none}#menu.tools-only .nexus-menu-groups{grid-template-columns:1fr}#menu.tools-only .nexus-menu-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+#nexus-home>.quick{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 14px;gap:12px}#nexus-home>.quick a:last-child{grid-column:auto}#nexus-home>.quick a{min-height:76px}#nexus-home:not([hidden])~#nexus-dock{display:none!important}#menu [data-menu-group][hidden]{display:none!important}#menu.tools-only .menu-dock-settings{display:none}#menu.tools-only .nexus-menu-group-title{display:none}#menu.tools-only .nexus-menu-groups{grid-template-columns:1fr}#menu.tools-only .nexus-menu-items{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:680px){#nexus-home>.quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 10px}#nexus-home>.quick a{min-height:64px}#nexus-home>.quick a:last-child{grid-column:auto}}@media(max-width:360px){#menu.tools-only .nexus-menu-items{grid-template-columns:1fr}}
+
+/* CLEAN EDITION 02: balanced lower content and compact footer. */
+#nexus-home>.modules,#nexus-home>.catalogues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-inline:var(--edge);gap:12px;margin:12px 0}
+#nexus-home>.modules>button{min-width:0;min-height:88px;display:flex;align-items:center;gap:12px;padding:12px 16px;text-align:start}
+#nexus-home>.modules>button span{min-width:0;display:grid;gap:5px}
+#nexus-home>.modules>button svg{flex:none;width:32px;height:32px}
+#nexus-home>.catalogues>.catalogue{min-width:0;grid-column:auto;min-height:0}
+#nexus-home>.catalogues>.catalogue .posters{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#nexus-home>.catalogues>.catalogue .poster img,#nexus-home>.catalogues>.catalogue .poster .art-empty{aspect-ratio:2/3;max-height:176px}
+#nexus-home>.catalogues>.catalogue .poster{min-width:0}
+#nexus-home>.catalogues>.catalogue header{min-height:44px}
+#nexus-home>.catalogues{margin-bottom:22px}
+#nexus-status{justify-content:center;flex-wrap:wrap;gap:4px 20px;padding-inline:var(--edge);font-size:.8rem}
+footer{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;padding:14px var(--edge)}
+@media(max-width:680px){#nexus-home>.modules,#nexus-home>.catalogues{grid-template-columns:1fr;gap:9px;margin:9px 0}#nexus-home>.modules>button{min-height:70px;padding:10px 12px}#nexus-home>.catalogues>.catalogue .poster img,#nexus-home>.catalogues>.catalogue .poster .art-empty{max-height:135px}#nexus-status{gap:0 10px}}
