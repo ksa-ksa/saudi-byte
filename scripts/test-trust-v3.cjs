@@ -46,7 +46,12 @@ for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:144
  await page.locator('#tabs button[data-sb-lab-shortcut="sb-builder"]').first().evaluate(e=>e.click());
  await page.locator('#lab.show #sb-builder').waitFor({state:'visible'});
  assert.equal(await page.locator('#lab #sb-upgrade').isVisible(),false);
- assert.equal(await page.locator('#tv .tv-channel').count(),15);
+ assert.equal(await page.locator('#tv .tv-channel').count(),19);
+ const channels=await page.locator('#tv .tv-channel').evaluateAll(nodes=>nodes.map(b=>({id:b.dataset.video||b.dataset.youtubeLive||b.dataset.external,title:b.dataset.title})));
+ assert(channels.every(c=>c.id&&c.title),'Every TV channel must have a source and a title');
+ assert.equal(new Set(channels.map(c=>c.id)).size,19,'TV sources must be unique');
+ assert(channels.some(c=>c.id==='https://aloula.sba.sa/'),'Saudi official television must remain');
+ assert(channels.some(c=>c.id==='https://shahid.mbc.net/ar/livestream/MBC1/livechannel-387238'),'Official MBC1 source must remain');
  await page.route('https://www.youtube.com/embed/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<p>Mock embed</p>'}));
  await page.locator('#tabs button[data-p="anime"]').first().evaluate(e=>e.click());
  await page.locator('#anime.show').waitFor({state:'visible'});
