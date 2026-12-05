@@ -48,4 +48,6 @@ section=section.replace(/<option value="(?:sb-upgrade|sb-fix)"[^>]*>[\s\S]*?<\/o
 if(/<option value="(?:sb-upgrade|sb-fix)"/.test(section))throw Error('Retired tool selector remains');
 fs.writeFileSync(path.join(artifacts,'content.html'),section);
 const replacement = fs.readFileSync(path.join(root,'nexus','index.html'),'utf8').replace('<!-- NEXUS_ROBOTS -->',isProduction?'':'<meta name="robots" content="noindex,nofollow">');
+
+const assertNavigation=require('node:assert/strict');assertNavigation(replacement.indexOf('<nav class="quick"')<replacement.indexOf('<section class="stage"'),'Section shortcuts must be above hero');assertNavigation(replacement.indexOf('<section class="modules"')<replacement.indexOf('<section class="catalogues"'),'Visitor utilities must precede catalogues');assertNavigation(!/<option value="(?:sb-upgrade|sb-fix)"/.test(section),'Retired tools must not be selectable');assertNavigation(replacement.includes('id="blackbox"')&&replacement.includes('id="lina"'),'Canonical tools must remain');console.log('NEXUS ORGANIZED NAVIGATION: checks passed');
 fs.writeFileSync(homepage,replacement);
