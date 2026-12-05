@@ -134,3 +134,6 @@ html.nexus-section-page :is(.sb-mobile-bottom,.sb-home-return,.sb-sections-retur
   html.nexus-section-page .page :is(.btn,input,select){min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){html.nexus-section-page .page *{transition:none!important;animation:none!important}}
+
+/* Single owner for tools in Nexus. Legacy hooks remain hidden for initialization compatibility. */
+html.nexus-section-page #lab #sb-upgrade,html.nexus-section-page #lab #sb-fix,html.nexus-section-page #lab #c-mode,html.nexus-section-page #lab label:has(#c-mode),html.nexus-section-page #lab label:has(#c-fa),html.nexus-section-page #lab label:has(#c-fb){display:none!important}
