@@ -6,3 +6,5 @@ html[data-infinity-ready="1"] #anime>.sa-anime-hero{display:none!important}
 @media(max-width:360px){.inf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inf-feature-copy h2{font-size:22px}}
 
 .inf-tmdb-logo{width:86px;height:auto;display:block;object-fit:contain}.inf-credit{font-size:11px} .inf-channel[hidden]{display:none!important}
+
+.inf-turkish{display:grid;gap:14px}.inf-turkish-head{display:grid;gap:10px}.inf-turkish-head input{background:#120e14;border:1px solid #633142;color:#f6e5ea;border-radius:8px;padding:10px}.inf-turkish-poster{width:100%;aspect-ratio:16/9;border-radius:8px}.inf-watch-frame{width:100%;aspect-ratio:16/9;border:0;background:#000;border-radius:10px}.inf-turkish-ep{justify-content:start!important;text-align:start}.inf-turkish .inf-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
