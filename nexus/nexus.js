@@ -6,6 +6,7 @@ import {cleanTurns,conversationArchive,taskHistory} from './omni-history.js';
 import {translated,staticTranslations} from './omni-language.js';
 import {cleanTools} from './clean-tools.js';
 import {sectionView} from './section-view.js';
+import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
 
 (() => {
   const get = id => document.getElementById(id);
@@ -54,7 +55,7 @@ import {sectionView} from './section-view.js';
       ['service-home','i-home','تطبيق الموقع للمتصفح','Web app',sectionURL('home')],
       ['extension','i-box','إضافة Chrome وEdge','Chrome & Edge extension','/nexus/extension/'],
       ['health','i-pulse','مركز صحة الجهاز','Device health center'],
-      ['blackbox','i-box','BLACK BOX BYTE','BLACK BOX BYTE'],
+      ['blackbox','i-box','مركز تشخيص الأعطال','Crash diagnosis center'],
       ['radar','i-radar','GLOBAL RADAR','GLOBAL RADAR'],
       ['lina','i-mic','لينا OMNI','Lina OMNI'],
       ['workbench','i-code-menu','محرر الأكواد والملفات','Code and file editor'],
@@ -293,7 +294,7 @@ import {sectionView} from './section-view.js';
     });
     syncSection();
   });
-  function openLinkedPanel(){const id=location.hash.slice(1);if(id==='lina')openLive();else if(['radar','menu','search','tasks'].includes(id))show(id);}
+  function openLinkedPanel(){const id=location.hash.slice(1);if(id==='lina')openLive();else if(['radar','menu','search','tasks','blackbox'].includes(id))show(id);}
   window.addEventListener('hashchange',()=>{syncSection();openLinkedPanel();});
   function setLanguage(next){
     language=next;
@@ -563,6 +564,7 @@ import {sectionView} from './section-view.js';
   };
   function analyzeLog(file,selectedFilters){
     if(logJob?.state==='running')return;
+    get('export-log').hidden=true;get('blackbox-to-lina').disabled=true;
     const filters=selectedFilters||get('log-filter').value.toLowerCase().split('|').map(term=>term.trim()).filter(Boolean).slice(0,12);
     if (!file || file.size < 1 || file.size > 8*1024*1024 || !filters.length || !/\.(txt|log|csv|json)$/i.test(file.name)) {
       report.textContent = say('اختر ملفًا نصيًا مدعومًا حتى 8 ميغابايت وأدخل كلمة بحث.','Choose a supported text file up to 8 MB and enter a search term.');
@@ -575,11 +577,12 @@ import {sectionView} from './section-view.js';
       const abortRead = () => { void stream.cancel().catch(()=>{}); };
       signal.addEventListener('abort',abortRead,{once:true});
       const decoder = new TextDecoder();
-      const lines = [];
+      const lines = [], signatures=new Map();
       let pending = '', bytes = 0, lineNumber = 0, matches = 0;
       const inspect = line => {
         lineNumber++;
         const lower = line.toLowerCase();
+        for(const match of identify(line.slice(0,12000)))signatures.set(match.id,match);
         if (!filters.some(filter=>lower.includes(filter))) return;
         if (++matches <= 100) lines.push(lineNumber + ': ' + line.slice(0,600));
       };
@@ -598,8 +601,8 @@ import {sectionView} from './section-view.js';
         }
         pending += decoder.decode();
         if (pending) inspect(pending);
-        report.textContent = say('السطور المطابقة: ','Matching lines: ') + matches + say(' من ',' of ') + lineNumber + (matches>100?say(' (عرض أول 100)',' (showing the first 100)'):'') + '\n' + lines.join('\n');
-        get('export-log').hidden = false;
+        report.textContent = say('السطور المطابقة: ','Matching lines: ') + matches + say(' من ',' of ') + lineNumber + (matches>100?say(' (عرض أول 100)',' (showing the first 100)'):'') + '\n' + lines.join('\n')+'\n\n'+say('التشخيص الأولي (ليس سببًا مؤكدًا):','Initial diagnosis (not a confirmed cause):')+'\n'+diagnosis([...signatures.keys()].join('\n'),language==='en');
+        get('export-log').hidden = false;get('blackbox-to-lina').disabled=false;
       } finally {
         signal.removeEventListener('abort',abortRead);
         stream.releaseLock();
@@ -972,6 +975,12 @@ import {sectionView} from './section-view.js';
     get('health-result').textContent+'\n'+['cores','memory','gpu','storage'].map(id=>get(id).previousElementSibling.textContent+': '+get(id).textContent).join('\n'),
     'health','browser-health.txt');};
   get('blackbox-to-lina').onclick=()=>{if(!get('export-log').hidden)attachLocalReport(get('log-result').textContent,'blackbox','blackbox-report.txt');};
+  mountBlackbox({get,node,say,download,external,
+    openReport:text=>attachLocalReport(text,'blackbox','diagnosis.txt'),
+    openImage:file=>{
+      if(!globalThis.DataTransfer){get('bb-image-status').textContent=say('افتح لينا وأرفق الصورة يدويًا؛ المتصفح لا يدعم نقل المرفق.','Open Lina and attach the image manually; this browser cannot transfer the attachment.');return;}
+      try{const transfer=new DataTransfer();transfer.items.add(file);attachment.files=transfer.files;attachment.dispatchEvent(new Event('change'));get('blackbox').close();show('lina');get('lina-mode').value='vision';get('chat-input').value=say('اقرئي رمز الخطأ الظاهر فقط، واشرحي معناه واقترحي خطوات آمنة. إذا كان النص غير واضح اطلبي صورة أوضح ولا تفترضي السبب.','Read the visible error code only, explain its meaning and suggest safe steps. If unreadable, ask for a clearer image; do not assume the cause.');}catch{get('bb-image-status').textContent=say('تعذر نقل المرفق؛ أرفقه يدويًا في لينا.','Could not transfer attachment; attach it manually in Lina.');}
+    }});
 
 
   get('lina-memory').onclick=()=>{
@@ -1251,7 +1260,7 @@ import {sectionView} from './section-view.js';
     if(/فحص (?:الجهاز|الاتصال)|صحة الجهاز|diagnostic/i.test(question))return {label:'افتح فحص الجهاز',run:()=>show('health'),execute:scan};
     if(/(?:الرادار|رادار|radar|حالة الخدمات)/i.test(question))return {label:'افتح GLOBAL RADAR',run:()=>show('radar'),execute:updateRadar};
     if(/workspace|رابط مشبوه|مساحة العمل|الروتين|قارن ترقية|أسعار ستيم|توافق القطع|تمارين حساب|رسالة العطل|معدل الإطارات/i.test(question))return {label:'افتح أدوات لينا',run:()=>show('omni-tools')};
-    if(/(?:صندوق أسود|سجل الأعطال|black box|blackbox)/i.test(question))return {label:'افتح BLACK BOX BYTE',run:()=>show('blackbox')};
+    if(/(?:صندوق أسود|الصندوق الأسود|مركز تشخيص الأعطال|سجل الأعطال|black box|blackbox)/i.test(question))return {label:say('افتح مركز تشخيص الأعطال','Open crash diagnosis center'),run:()=>show('blackbox')};
     if(/محرر الأكواد|(?:حلل|نسّق|نسق|افحص)\s+json|code editor/i.test(question))return {label:'افتح محرر الأكواد',run:()=>show('workbench')};
     if(/(?:المهام|الإشعارات|notifications)/i.test(question))return {label:'افتح قائمة المهام',run:()=>show('tasks')};
     const requested = question.replace(/^(?:افتحي?|انتقلي? إلى|روح(?:ي)? إلى|open)\s+/iu,'');
