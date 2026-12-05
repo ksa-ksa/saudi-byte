@@ -779,10 +779,10 @@ import {mountHomeSports} from './home-sports.js';
       title:item.title?.english||item.title?.romaji,url:item.siteUrl,image:item.coverImage?.large||item.coverImage?.medium
     }))],
     cinema: ['/api/sb-cinema-catalog?type=movie',data=>data.items],
-    games: ['/api/sb-steam-catalog?path=%2Fapi%2Ffeaturedcategories%2F&l=arabic',data=>(data.new_releases?.items||[])
+    games: ['/api/sb-steam-catalog?path=%2Fapi%2Ffeaturedcategories%2F&l=arabic',data=>(data.specials?.items||[]).filter(item=>Number(item.discount_percent)>0)
       .filter(item=>Number.isSafeInteger(Number(item.id))&&Number(item.id)>0)
       .map(item => ({
-        title:item.name,
+        title:item.name+' · '+(item.final_price===0?'مجاني':'−'+Number(item.discount_percent)+'%'),
         url:'https://store.steampowered.com/app/'+Number(item.id)+'/',
         image:'https://cdn.cloudflare.steamstatic.com/steam/apps/'+Number(item.id)+'/library_600x900.jpg',
         fallback:item.large_capsule_image||item.small_capsule_image
