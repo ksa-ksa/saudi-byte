@@ -76,11 +76,11 @@
   background: #0c0709;
 }
 .stage .clean-hero .hero-art { height: 100%; inset: 0 }
-.stage .clean-hero .hero-art .reference-warrior {
-  width: min(94%, 680px);
-  left: 50%;
-  top: auto;
-  bottom: 0;
+.stage .clean-hero .hero-art .hero-mark { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; display:block; overflow:hidden }
+.stage .clean-hero .hero-art .hero-mark-mobile { display:none }
+@media (max-width:680px) {
+  .stage .clean-hero .hero-art .hero-mark-wide { display:none }
+  .stage .clean-hero .hero-art .hero-mark-mobile { display:block }
 }
 .stage .clean-hero .identity {
   padding: 11px 12px 0;
@@ -89,19 +89,7 @@
   pointer-events: none;
 }
 .stage .clean-hero .identity h1 img { width: min(78%, 426px) }
-#cinema-mode {
-  position: absolute;
-  inset: auto auto 10px 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid #71404a;
-  border-radius: 10px;
-  background: #0a0609ee;
-  font-size: .875rem;
-}
+
 .clean-sidebar { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 12px; min-width: 0 }
 html[lang="ar"] :is(.clean-sidebar,.clean-hero .identity) { direction: rtl }
 .stage .clean-sidebar :is(.health,.omni) {
@@ -142,10 +130,6 @@ html[lang="ar"] :is(.clean-sidebar,.clean-hero .identity) { direction: rtl }
 .stage .clean-sidebar .omni-copy { grid-area: 1 / 2; margin: 0; align-self: center; text-align: start }
 .stage .clean-sidebar .omni-copy p { margin-block: 4px; font-size: .875rem }
 body:has(#lina[open]) .clean-sidebar .omni { display: none }
-#nexus-home.cinema-clean .stage { grid-template-columns: minmax(0,1fr) }
-#nexus-home.cinema-clean .clean-hero { min-height: clamp(350px, 70dvh, 690px) }
-#nexus-home.cinema-clean :is(.clean-sidebar,.quick,.catalogues,.modules),
-body:has(#nexus-home.cinema-clean:not([hidden])) :is(#nexus-status,#nexus-dock) { display: none }
 #nexus-home .quick { margin-top: 0 }
 #nexus-status,#nexus-dock {
   display: flex;
@@ -199,7 +183,6 @@ body:has(#nexus-home.cinema-clean:not([hidden])) :is(#nexus-status,#nexus-dock) 
 @media (max-width: 760px) {
   .stage { grid-template-columns: minmax(0,1fr); padding-block-start: 8px }
   .clean-hero { --art-height: clamp(278px, 66vw, 420px) }
-  #nexus-home.cinema-clean .clean-hero { min-height: 65dvh }
 }
 #lina:not(.lina-live) .lina-stage {display:contents}
 #lina:not(.lina-live) .lina-stage > :not(#lina-state) {display:none}
@@ -214,7 +197,6 @@ body:has(#nexus-home.cinema-clean:not([hidden])) :is(#nexus-status,#nexus-dock) 
 body:has(#nexus-section:not([hidden])) > .top { position: sticky; top: 0; z-index: 6 }
 #section-filters { min-height: 44px; border: 1px solid #733141; border-radius: 9px; padding: 5px 10px; font-size: .875rem }
 #nexus-section #nexus-content { border: 0; border-radius: 0 }
-#cinema-mode { inline-size: 44px; min-height: 44px; justify-content: center; padding: 0 }
 #lina.lina-live #lina-voice-language { padding-inline: 6px; font: 700 .72rem/1 Arial,sans-serif; border-bottom: 1px solid #a64255 }
 #lina.lina-live #lina-voice-language[data-voice-language="en"] { color: #ffe4e8; background: #321321 }
 #lina-welcome { max-width: 30ch; margin: 0; font-size: .875rem }

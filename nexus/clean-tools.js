@@ -12,7 +12,7 @@ const normalize=value=>value.normalize('NFKC').toLowerCase().replace(/[\u064b-\u
 const dockKey='nexus-clean-dock-v1';
 
 export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount,serviceState,cloudState}){
-  const home=get('nexus-home'), cinema=get('cinema-mode'), dock=get('nexus-dock'), enabled=get('dock-enabled');
+  const dock=get('nexus-dock'), enabled=get('dock-enabled');
   const query=get('search-query'), results=get('smart-results');
   const safeTools=new Set(tools.slice(0,6).map(([id])=>id));
   let chosen=[...safeTools];
@@ -53,14 +53,6 @@ export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount
     }));
   }
   enabled.onchange=storeDock;
-  function cinemaLabel(){
-    const active=home.classList.contains('cinema-clean');
-    cinema.setAttribute('aria-pressed',String(active));
-    const name=active?say('الخروج من الوضع السينمائي','Exit cinema mode'):say('الوضع السينمائي','Cinema mode');
-    cinema.setAttribute('aria-label',name);
-    cinema.title=name;
-  }
-  cinema.onclick=()=>{home.classList.toggle('cinema-clean');cinemaLabel();};
 
   function localResults(){
     const input=normalize(query.value).replace(/^(?:افتحي?|انتقلي? إلى|اذهب إلى|روح إلى|open|go to)\s+/i,'');
@@ -133,7 +125,7 @@ export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount
       cloud.error?say('آخر رد للمزوّد: تعذّر الطلب','Last provider response: request failed'):'';
   }
   for(const event of ['online','offline'])window.addEventListener(event,refresh);
-  get('nexus-language').addEventListener('click',()=>{renderDock();dockSettings();cinemaLabel();localResults();refresh();});
+  get('nexus-language').addEventListener('click',()=>{renderDock();dockSettings();localResults();refresh();});
   renderDock();
   dockSettings();
   localResults();

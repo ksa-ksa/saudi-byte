@@ -71,7 +71,10 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     assert.equal(JSON.parse(await page.locator('script[type="application/ld+json"]').textContent()).name,'سعودي بايت');
     assert.equal(await page.evaluate(()=>window.voiceStarts),0);
     await page.locator('.hero-art picture img').evaluate(img=>img.decode());
-    await page.locator('.reference-warrior').evaluate(img=>img.decode());
+    assert.equal(await page.locator('.hero-art img').count(),1);
+    assert.equal(await page.locator('.hero-art .reference-warrior').count(),0);
+    assert.equal(await page.locator('.hero-mark-wide').count(),1);
+    assert.equal(await page.locator('#cinema-mode').count(),0);
     const catalogue=page.locator('[data-catalogue=games]');
     await catalogue.scrollIntoViewIfNeeded();
     await catalogue.locator('.poster').first().waitFor();
@@ -233,10 +236,9 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('a.brand').click();
     await page.locator('#nexus-home:not([hidden])').waitFor();
     assert(await page.locator('#lina.lina-live.lina-mini').isVisible());
-    await page.locator('#cinema-mode').click();
-    assert(!await page.locator('.clean-sidebar').isVisible());
+    assert.equal(await page.locator('#cinema-mode').count(),0);
+    assert(await page.locator('.clean-sidebar').isVisible());
     assert(await page.locator('#lina.lina-live').isVisible());
-    await page.locator('#cinema-mode').click();
     await page.locator('#lina-mic').click();
     assert.equal(await page.locator('#lina-mic').getAttribute('aria-pressed'),'true');
     await page.locator('#lina-expand').click();
