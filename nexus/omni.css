@@ -357,3 +357,7 @@ body:has(#nexus-section:not([hidden])) > .top { position: sticky; top: 0; z-inde
 #blackbox .bb-foot{font-size:12px;color:#c6aab4;padding:10px;border:1px solid #61303c;border-radius:8px}
 #blackbox button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){#blackbox.bb-pro{padding:12px}#blackbox .bb-features{grid-template-columns:repeat(2,minmax(0,1fr))}#blackbox .bb-panel{padding:10px}#blackbox .actions button{flex:1 1 120px}}
+
+/* First-screen navigation and canonical visitor tools */
+#nexus-home>.quick{margin:12px 0 14px;padding-inline:var(--edge);gap:12px;direction:inherit}#nexus-home>.quick a{min-height:76px}#nexus-home>.modules{margin-top:12px;margin-bottom:18px}#omni-tools [data-retired-tool][hidden]{display:none!important}.nx-tool-redirects{padding:12px;border:1px solid #5e2b39;border-radius:10px;margin:10px 0}.nx-tool-redirects a{padding:8px;border:1px solid #713545;border-radius:8px}#blackbox.bb-pro>header{position:sticky;top:-18px;z-index:2;background:#190e15;padding:10px 0;border-bottom:1px solid #532936}
+@media(max-width:680px){#nexus-home>.quick{gap:7px;margin:8px 0 10px}#nexus-home>.quick a{min-height:62px;font-size:12px}#nexus-home>.quick svg{width:25px;height:25px}#nexus-home>.modules{gap:8px}#blackbox.bb-pro>header{top:-12px}}
