@@ -14,6 +14,8 @@ const isProduction = process.env.VERCEL_ENV === 'production';
 fs.rmSync(artifacts,{recursive:true,force:true});
 fs.mkdirSync(path.join(artifacts,'extension'),{recursive:true});
 for(const asset of ['eclipse.webp','eclipse-mobile.webp','sb.svg','nexus.css','omni.css','omni-pcm.js','section.css','reference-layout.css','reference-brand.png','reference-lockup.png','reference-warrior.png','reference-scene.webp','reference-scene-mobile.webp','cairo-arabic.woff2','cairo-OFL.txt','brand-reference.svg','crown-reference.svg','hero-reference-wide.svg','hero-reference-mobile.svg','hero-full-body.svg','hero-cinematic-wide.svg','hero-cinematic-mobile.svg'])fs.copyFileSync(path.join(root,'nexus',asset),path.join(artifacts,asset));
+for(const asset of ['speed-pro.html','speed-pro.css','speed-pro.js'])fs.copyFileSync(path.join(root,'nexus',asset),path.join(artifacts,asset));
+execFileSync(process.execPath,['--check',path.join(artifacts,'speed-pro.js')]);
 const pdfSource=path.dirname(require.resolve('unpdf/pdfjs'));
 const pdfTarget=path.join(artifacts,'pdf');
 fs.mkdirSync(pdfTarget);
