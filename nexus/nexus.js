@@ -297,7 +297,7 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
       }
       const slug=url.searchParams.get('sb-section')||new URLSearchParams(url.hash.slice(1)).get('section');
       if(url.origin===location.origin&&contents.has(slug)&&url.pathname==='/'){
-        event.preventDefault();location.hash='section='+slug;
+        event.preventDefault();const params=new URLSearchParams(url.hash.slice(1));const next=new URLSearchParams({section:slug});const tool=params.get('tool')||url.searchParams.get('sb-tool');if(tool&&toolGroups[slug]?.items.some(([id])=>id===tool))next.set('tool',tool);location.hash=next.toString();
       }
     });
     syncSection();
