@@ -56,7 +56,8 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
       if(!recorder && now-onset>(eligibility==='interrupt'?155:45)){
         if(eligibility==='interrupt')onInterrupt();
         try {
-          if(eligibility==='interrupt'&&pcmNode&&lookback.length)recordWithPrefix(current,now);
+          // Preserve the beginning of short commands as well as interruptions.
+          if(pcmNode&&lookback.length)recordWithPrefix(current,now);
           else record(current,now);
         }
         catch(error){stop();onError(error);}
