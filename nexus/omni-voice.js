@@ -148,6 +148,7 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
       pcmNode.port.onmessage=({data})=>{
         if(generation!==current||muted||!navigator.onLine)return;
         pcmCapture?.(data);
+        if(!canRecord()){lookback=[];return;}
         lookback.push(data);
         if(lookback.length>keep)lookback.shift();
       };
