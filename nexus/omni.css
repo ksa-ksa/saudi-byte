@@ -204,3 +204,16 @@ body:has(#nexus-section:not([hidden])) > .top { position: sticky; top: 0; z-inde
 
 /* Transparent lockup: retain the original crown and lettering without its rectangular source background. */
 .stage .clean-hero .identity .hero-lockup { display:block; width:min(78%,426px); max-width:80%; height:auto; margin:0 auto; overflow:visible; filter:none; }
+
+/* Clear voice selection and compact unified section chrome. */
+#lina.lina-live #lina-voice-language {display:inline-flex;justify-content:center;align-items:center;gap:4px;min-width:70px;min-height:32px;padding:4px 7px;border:1px solid #773342;border-radius:8px;background:#21131a;color:#fff;font-size:12px;font-weight:750;text-decoration:none;white-space:nowrap}
+#lina.lina-live #lina-voice-language svg {display:none}
+#lina.lina-live #lina-voice-language[data-voice-language="en"] {background:#81172e;border-color:#ec6278;color:#fff}
+#lina-language-status {font-size:.75rem;color:#f5a7b6;text-align:center;margin:0;line-height:1.4}
+#lina.lina-live .lina-window-tools {gap:2px;flex-shrink:0}
+#lina.lina-live .lina-window-tools button:not(#lina-voice-language) {min-width:34px}
+#nexus-section {max-width:1660px;padding:clamp(12px,2vw,24px) var(--edge) 24px}
+.nexus-section-bar {min-height:62px;margin-bottom:16px;padding:10px 16px;border:1px solid #69303a;border-radius:12px;background:linear-gradient(115deg,#210b12,#100a0e 55%,#120a0e);box-shadow:inset 3px 0 #b32a3d}
+#nexus-section-heading {font-size:clamp(18px,1.6vw,24px);font-weight:850}
+#nexus-section #nexus-content {display:block;width:100%;background:transparent;border:0;box-shadow:none}
+@media(max-width:760px){.nexus-section-bar{min-height:48px;padding:7px 12px;margin-bottom:10px}#nexus-section{padding-inline:12px}}

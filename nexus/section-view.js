@@ -3,7 +3,7 @@ export function sectionView({frame,heading,filters,language}){
   let doc, observer, changes, scheduled=0, filtersOpen=false;
   const mobile=matchMedia('(max-width:760px)');
   const filterTargets=[
-    '.toolbar .sb-category-line','.sb-filterbar',
+    '.toolbar .sb-category-line','.page > .sb-category-line','.sb-filterbar',
     '.sb-facets','.sa-anime-genres','#anime > .sb-category-line',
     '#sb-aw-type','#sb-aw-lang','#sb-aw-provider','#sb-release-panel'
   ].join(',');

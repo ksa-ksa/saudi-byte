@@ -1118,11 +1118,13 @@ import {sectionView} from './section-view.js';
     const question=raw.trim().slice(0,1500);
     if (!question || omniTask?.state==='running') return;
     get('lina-welcome').hidden=true;
-    if(spoken){
+    if(get('lina-mode').value!=='translate'){
       const voiceLanguage=spokenLanguageCommand(question);
       if(voiceLanguage){
         setVoiceLanguage(voiceLanguage);
-        reply(voiceLanguage==='en-US'?'Voice language switched to English.':'تم تغيير لغة الصوت إلى العربية.',false);
+        const message=voiceLanguage==='en-US'?'Voice language switched to English.':'تم تغيير لغة الصوت إلى العربية.';
+        if(!spoken)addTurn('user',question);
+        reply(message,!spoken);
         return;
       }
     }
@@ -1560,8 +1562,9 @@ import {sectionView} from './section-view.js';
   let welcomed=false;
   function showWelcome(){
     const message=get('lina-welcome');
-    message.textContent=say('هلا والله! أنا لينا، مساعدتك الذكية في سعودي بايت. كيف أقدر أساعدك اليوم؟ إذا حبيت تتكلم معي، اضغط على الميكروفون',
-      'Hi! I’m Lina, your AI assistant at Saudi Byte. How can I help you today? If you’d like to talk with me, press the microphone.');
+    const english=get('voice-language').value==='en-US';
+    message.dir=english?'ltr':'rtl';
+    message.textContent=english?'Hi! I’m Lina, your AI assistant at Saudi Byte. How can I help you today? If you’d like to talk with me, press the microphone.':'هلا والله! أنا لينا، مساعدتك الذكية في سعودي بايت. كيف أقدر أساعدك اليوم؟ إذا حبيت تتكلم معي، اضغط على الميكروفون';
   }
   function openLive(){
     const dialog=get('lina');
@@ -1576,17 +1579,19 @@ import {sectionView} from './section-view.js';
     }
   }
   function spokenLanguageCommand(text){
-    const command=text.toLowerCase().replace(/[.!؟?،,]+$/g,'').replace(/[أإآ]/g,'ا').trim();
-    const english=/^(?:please )?(?:switch|change|set|speak)(?:(?: the)?(?: voice| spoken)? language)?(?: to| in)? (english|arabic)$/.exec(command);
+    const command=text.toLowerCase().normalize('NFKC').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/[.!؟?،,]+/g,' ').replace(/^(?:يا\s+)?(?:لينا|lina)\s+/,'').replace(/\s+/g,' ').trim();
+    const english=/^(?:(?:please|can you|could you)\s+)?(?:switch|change|set|speak|talk)(?:(?: the| your)?(?: voice| spoken)? language)?(?: to| in)? (english|arabic)(?: please)?$/.exec(command);
     if(english)return english[1]==='english'?'en-US':'ar-SA';
-    const arabic=/^(?:غيري?|غيّري?|بدلي?|بدّلي?|حولي?|حوّلي?|تكلمي?|خليك)(?: لغة الصوت| اللغة| اللغة الصوتية)?(?: الى| لل| لـ| ل| بـ| ب| على)?\s*(?:ال)?(انجليزية|عربية)$/.exec(command);
-    if(arabic)return arabic[1]==='عربية'?'ar-SA':'en-US';
+    const arabic=/^(?:(?:ابيك|ابي|اريد|ممكن|لو سمحتي)\s+)?(?:تغيير|تغيرين|تغيري|غيري?|بدلي?|حولي?|تكلمي?|تتكلمين|تحدثي?|خليك)(?: لغة الصوت| اللغة الصوتية| اللغة| الصوت)?\s*(?:(?:الى|على|لل|ل|ب|بال|بـ)\s*)?(?:ال)?(انجليزي(?:ة)?|انقليزي(?:ة)?|انكليزي(?:ة)?|عربي(?:ة)?|english|arabic)$/.exec(command);
+    if(arabic)return /عربي|arabic/.test(arabic[1])?'ar-SA':'en-US';
     return null;
   }
   function paintVoiceLanguage(){
     const english=get('voice-language').value==='en-US';
     const button=get('lina-voice-language');
     button.dataset.voiceLanguage=english?'en':'ar';
+    get('lina-voice-current').textContent=english?'English':'العربية';
+    button.setAttribute('aria-pressed',String(english));
     const label=english?say('لغة الصوت: الإنجليزية. بدّل إلى العربية','Voice language: English. Switch to Arabic'):
       say('لغة الصوت: العربية. بدّل إلى الإنجليزية','Voice language: Arabic. Switch to English');
     button.setAttribute('aria-label',label);
@@ -1594,17 +1599,25 @@ import {sectionView} from './section-view.js';
   }
   function setVoiceLanguage(value){
     const selector=get('voice-language');
-    if(selector.value===value)return;
+    if(selector.value===value){paintVoiceLanguage();return;}
     selector.value=value;
-    selector.dispatchEvent(new Event('change'));
+    selector.dispatchEvent(new Event('change',{bubbles:true}));
   }
   get('lina-voice-language').onclick=()=>setVoiceLanguage(get('voice-language').value==='ar-SA'?'en-US':'ar-SA');
   get('voice-language').addEventListener('change',()=>{
     paintVoiceLanguage();
-    if(!voiceOn||muted)return;
+    const english=get('voice-language').value==='en-US', status=get('lina-language-status');
+    status.textContent=english?'Voice language: English':'لغة الصوت: العربية';
+    status.dir=english?'ltr':'rtl';
+    status.hidden=false;
+    if(!get('lina-welcome').hidden)showWelcome();
+    if(!voiceOn)return;
+    if(omniTask?.state==='running')omniTask.stop.click();
+    cancelPlayback();
+    voiceWaiting=false;
     if(cloudVoice)transport.discardRecording();
     else if(recognition){const old=recognition;recognition=null;old.abort();}
-    if(!voiceWaiting&&!speaking)queueListening();
+    if(!muted)queueListening(200);
   });
   paintVoiceLanguage();
   function refreshVoiceControls(state=liveOrb.dataset.voice){

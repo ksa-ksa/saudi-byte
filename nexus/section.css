@@ -78,3 +78,59 @@ html.nexus-section-page,
   }
   .nexus-section-page .page :is(.btn,input,select) { min-height: 44px }
 }
+
+/* NEXUS UNIFIED PRO — retain catalogue DOM and all functional hooks. */
+html.nexus-section-page,html.nexus-section-page body {color-scheme:dark;background:#080607!important}
+html.nexus-section-page body {--red:#ee243c;--m:#bcaeb5;--border:#542631;font-size:14px}
+html.nexus-section-page body :is(.shell,.main,main.content) {width:100%!important;max-width:none!important;margin:0!important;padding:0!important;min-width:0!important}
+html.nexus-section-page main.content {padding-bottom:18px!important}
+html.nexus-section-page .page.show {width:100%!important;max-width:none!important;margin:0!important;padding:0!important;animation:none;min-width:0}
+html.nexus-section-page .page > :is(.section-head,.games-head) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 16px;margin:0 0 12px;background:linear-gradient(115deg,#1d1016,#100b0e);border:1px solid #47242e;border-radius:12px;max-width:none}
+html.nexus-section-page .page > :is(.section-head,.games-head) > div{min-width:0;flex:1 1 220px}
+html.nexus-section-page .page > :is(.section-head,.games-head) p {font-size:13px;line-height:1.65;color:#c7b9c0;margin:0}
+html.nexus-section-page .page > .sb-trust-source {font-size:12px;line-height:1.7;margin:0 0 10px;padding:8px 12px;border-inline-start:2px solid #a43346;background:#140e12;border-radius:8px}
+html.nexus-section-page .page :is(.games-search,.toolbar) {display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:8px;max-width:none!important;width:100%;margin:0 0 10px}
+html.nexus-section-page .page .games-search input {width:auto!important;flex:1 1 180px;min-width:0;padding:10px 14px!important}
+html.nexus-section-page .page .games-search button {flex:none;min-height:42px;padding:8px 22px;border:1px solid #aa3a4d;background:#81172b;color:white;border-radius:9px}
+html.nexus-section-page .page .toolbar .sbox {flex:1 1 240px;min-width:0;max-width:none!important}
+html.nexus-section-page .page .toolbar .sbox input {width:100%;min-width:0}
+html.nexus-section-page .page .toolbar > .sb-category-line {flex:0 1 300px;margin:0}
+html.nexus-section-page .page :is(.sb-filterbar,.sb-category-line,.sb-facets) {min-width:0;max-width:none!important}
+html.nexus-section-page .page :is(.sb-category-line,.sb-facets) label {min-width:0;max-width:none!important;font-size:12px;line-height:1.45;color:#c9b8c0;gap:4px}
+html.nexus-section-page .page :is(.sb-category-line,.sb-facets) select {min-width:0;width:100%;max-width:100%}
+html.nexus-section-page .page :is(.sb-filterbar,.sb-category-line,.sb-facets) :is(select,input) {min-height:42px;padding:8px 12px;background:#1a1016;border:1px solid #66303e;border-radius:9px;color:#fff}
+html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps) {display:flex;flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:8px 12px}
+html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps) > * {flex:0 0 100%;min-width:0;max-width:100%}
+html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps) > :is(.sb-filterbar,.sb-category-line,.sb-facets) {display:flex;flex:1 1 170px;width:auto;align-items:end;gap:8px;margin:0;padding:9px 12px;background:#140e12;border:1px solid #492630;border-radius:10px}
+html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps) > .sb-facets {flex:2 1 340px;flex-wrap:wrap}
+html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps) > .sb-filterbar select {width:100%}
+html.nexus-section-page .page :is(.games-status,.sb-sync-status,.sb-trust-source,.note) {overflow-wrap:anywhere}
+html.nexus-section-page .page .games-status {font-size:12px;color:#bbaeb5;margin:2px 0}
+html.nexus-section-page .page :is(.grid,#saAnimeGrid,#sb-aw-grid) {width:100%;max-width:none;min-width:0;gap:14px}
+html.nexus-section-page .page :is(#appGrid,#modGrid,#gameGrid,#dealsGrid,#freeGrid,#movieGrid,#upcomingGrid,#themeGrid,#guidesGrid,#trendingGrid,#labGrid,#saAnimeGrid,#sb-aw-grid,#sb-curated-game-grid) {grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));align-items:stretch}
+html.nexus-section-page .page :is(.card,.sa-anime-card,.sb-aw-card,.sb-stream-card) {background:linear-gradient(150deg,#1b1117,#0e0a0d 75%);border:1px solid #542631;border-radius:12px;box-shadow:none;min-width:0;transition:border-color .18s,box-shadow .18s}
+html.nexus-section-page .page :is(.card,.sa-anime-card,.sb-aw-card,.sb-stream-card):hover {border-color:#d14458;box-shadow:0 3px 14px #ef153a1c;transform:none}
+html.nexus-section-page .page :is(.card h3,.ctitle h3,.game-content h3,.sa-anime-card-body h3) {font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+html.nexus-section-page .page :is(.cdesc,.card .note,.game-content .note) {font-size:12px;line-height:1.65;color:#bcaeb5}
+html.nexus-section-page .page .game-content {padding:12px;gap:7px}
+html.nexus-section-page .page .game-links {flex-wrap:wrap}
+html.nexus-section-page .page :is(.game-links a,.cacts a,.cacts button,.btn) {font-size:12px;min-height:38px;border-radius:8px}
+html.nexus-section-page .page :is(.btn-red,.btn-p) {background:#291018;border:1px solid #8b3647;color:#fff}
+html.nexus-section-page .page :is(.btn-red,.btn-p):hover {background:#57152a;border-color:#d34a60}
+html.nexus-section-page .page :is(.sb-smart-panel,.sb-price-panel,.panel,.cinema-live) {background:#130d11;border-color:#542631;border-radius:12px;max-width:100%;min-width:0}
+html.nexus-section-page .page :is(.sb-smart-panel,.sb-price-panel) {margin:12px 0;padding:16px}
+html.nexus-section-page .page .sb-lab-category {background:#150d12;border:1px solid #542631;border-radius:10px;padding:12px}
+html.nexus-section-page .page .sa-anime-hero {border-color:#69303a;border-radius:14px;background-color:#140d12}
+html.nexus-section-page #tv-layout > div {background:#130d11!important;border-color:#542631!important;border-radius:12px!important}
+html.nexus-section-page #tv-channel-list {max-height:680px;overscroll-behavior:contain}
+html.nexus-section-page :is(.sb-mobile-bottom,.sb-home-return,.sb-sections-return,.topbar,.sidebar) {display:none!important}
+@media(max-width:760px){
+  html.nexus-section-page[data-nx-filters="closed"] .nx-foldable-filter{display:none!important}
+  html.nexus-section-page .page :is(#appGrid,#modGrid,#gameGrid,#dealsGrid,#freeGrid,#movieGrid,#upcomingGrid,#themeGrid,#guidesGrid,#trendingGrid,#labGrid,#saAnimeGrid,#sb-aw-grid,#sb-curated-game-grid){grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr));gap:9px}
+  html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps)>:is(.sb-filterbar,.sb-category-line,.sb-facets){flex:1 1 135px;padding:8px}
+  html.nexus-section-page .page .toolbar > .sb-category-line {flex:1 1 100%}
+  html.nexus-section-page .page :is(.section-head,.games-head){padding:10px 12px}
+  html.nexus-section-page #tv-layout{grid-template-columns:minmax(0,1fr)!important}
+  html.nexus-section-page .page :is(.btn,input,select){min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){html.nexus-section-page .page *{transition:none!important;animation:none!important}}

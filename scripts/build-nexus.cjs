@@ -30,7 +30,7 @@ const old = fs.readFileSync(homepage,'utf8');
 if (!old.includes('/nexus/nexus.js')) {
   fs.writeFileSync(classic,old.replace(/<meta name="robots"[^>]*>/gi,'').replace('</head>','<meta name="robots" content="noindex,follow"></head>'));
 }
-const section = fs.readFileSync(classic,'utf8').replace(/<html\b/,'<html class="nexus-section-page"').replace('</head>', '<link rel="stylesheet" href="/nexus/section.css"></head>');
+const section = fs.readFileSync(classic,'utf8').replace(/<html\b/,'<html class="nexus-section-page"').replace('</head>', '<link rel="stylesheet" href="/nexus/section.css?v=unified-pro-04"></head>');
 fs.writeFileSync(path.join(artifacts,'content.html'),section);
 const replacement = fs.readFileSync(path.join(root,'nexus','index.html'),'utf8').replace('<!-- NEXUS_ROBOTS -->',isProduction?'':'<meta name="robots" content="noindex,nofollow">');
 fs.writeFileSync(homepage,replacement);

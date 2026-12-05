@@ -146,6 +146,13 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     assert.equal(await page.evaluate(()=>window.voiceStarts),0);
     await page.locator('#lina-voice-language').click();
     assert.equal(await page.locator('#voice-language').inputValue(),'en-US');
+    assert.equal(await page.locator('#lina-voice-current').textContent(),'English');
+    await page.locator('#lina-language-status').filter({hasText:'Voice language: English'}).waitFor();
+    await page.locator('#lina-voice-language').click();
+    assert.equal(await page.locator('#lina-voice-current').textContent(),'العربية');
+    await page.locator('#chat-input').fill('لينا تكلمي بالإنجليزي');
+    await page.locator('#chat-form button').click();
+    assert.equal(await page.locator('#voice-language').inputValue(),'en-US');
     await page.locator('#lina-voice-language').click();
     await page.locator('#chat-input').fill('احسب ٢٢ × ٣');
     await page.locator('#chat-form button').click();
