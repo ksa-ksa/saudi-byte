@@ -92,16 +92,21 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),String(width));
     }
     await page.locator('#scan').click();
-    await page.locator('#health-result').filter({hasText:'ردود: 3 من 3'}).waitFor();
-    assert.equal(await page.locator('#gauge-value').textContent(),'100%');
-    await page.locator('#health [data-close]').click();
+    await page.locator('#health-state').filter({hasText:'اكتمل الفحص'}).waitFor();
+    assert.equal(await page.locator('.health-metrics > div').count(),4);
+    assert.match(await page.locator('#health-connection').textContent(),/ms/);
+    assert(await page.locator('#health-time').getAttribute('datetime'));
+    await page.locator('#view-health').click();
+    await page.locator('#health-result').filter({hasText:'3/3'}).waitFor();
+    await page.locator('#health-to-box').click();
+    await page.locator('#log-result').filter({hasText:'السطور المطابقة'}).waitFor();
+    await page.locator('#blackbox [data-close]').click();
 
     const route='**/api/nexus?kind=ping';
     await page.route(route,()=>{});
     await page.locator('#scan').click();
-    await page.locator('#health-result').filter({hasText:'جارٍ الفحص'}).waitFor();
-    await page.locator('#health [data-close]').click();
-    await page.locator('[data-panel=tasks]').click();
+    await page.locator('#health-state').filter({hasText:'جارٍ الفحص'}).waitFor();
+    await page.locator('.top [data-panel=tasks]').click();
     await page.locator('#tasks details summary').click();
     await page.locator('#task-history-enabled').check();
     const first=page.locator('#task-list .task').first();
@@ -128,7 +133,8 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#log-result').filter({hasText:'السطور المطابقة: 3 من 3'}).waitFor();
     await page.locator('#blackbox [data-close]').click();
 
-    await page.locator('.orb').click();
+    await page.locator('.top .menu-trigger').click();
+    await page.locator('#section-links [data-panel=lina]').click();
     await page.locator('#voice-start').click();
     assert.equal(await page.evaluate(()=>window.voiceStarts),0);
     await page.locator('#chat-input').fill('احسب ٢٢ × ٣');
@@ -185,7 +191,10 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#lina [data-close]').click();
 
     allowVoice=true;
-    await page.locator('.stage [data-live-entry]').click();
+    await page.locator('.stage .orb').click();
+    assert.equal(await page.locator('.lina-controls > button').count(),4);
+    assert(Math.abs((await page.locator('#lina').boundingBox()).width-360)<=1);
+    await page.locator('#lina-mic').click();
     await page.locator('#lina.lina-live').waitFor();
     await page.locator('#lina-state').filter({hasText:'أستمع لك'}).waitFor();
     assert(!await page.locator('#chat-form').isVisible());
@@ -209,12 +218,16 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await frame.locator('html[lang=ar]').waitFor();
     await page.locator('a.brand').click();
     await page.locator('#nexus-home:not([hidden])').waitFor();
+    assert(await page.locator('#lina.lina-live.lina-mini').isVisible());
+    await page.locator('#cinema-mode').click();
+    assert(!await page.locator('.clean-sidebar').isVisible());
     assert(await page.locator('#lina.lina-live').isVisible());
-    await page.locator('#lina-mute').click();
-    assert.equal(await page.locator('#lina-mute').getAttribute('aria-pressed'),'true');
-    await page.locator('#lina-float').click();
-    assert.equal(await page.locator('#lina-float').getAttribute('aria-pressed'),'true');
-    await page.locator('#lina-float').click();
+    await page.locator('#cinema-mode').click();
+    await page.locator('#lina-mic').click();
+    assert.equal(await page.locator('#lina-mic').getAttribute('aria-pressed'),'true');
+    await page.locator('#lina-expand').click();
+    assert.equal(await page.locator('#lina-expand').getAttribute('aria-pressed'),'true');
+    await page.locator('#lina-expand').click();
     await page.locator('#lina-end').click();
     assert(await page.locator('#voice-stop').isDisabled());
     if(await page.locator('#lina').isVisible())await page.locator('#lina [data-close]').click();
@@ -253,6 +266,9 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
     await page.locator('#workspace-undo').click();
     assert.equal(await page.locator('#workspace-items li').count(),0);
+    await page.locator('#workspace-redo').click();
+    assert.equal(await page.locator('#workspace-items li').count(),1);
+    await page.locator('#workspace-undo').click();
 
     await page.getByText('GUARDIAN · قراءة عنوان الرابط',{exact:true}).click();
     await page.locator('#guardian-url').fill('https://misleading.example@actual.example/');
@@ -265,6 +281,29 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#teacher-form').getByRole('button',{name:'تحقّق من الإجابة'}).click();
     assert.match(await page.locator('#teacher-feedback').textContent(),/إجابة صحيحة/);
     await page.locator('#omni-tools [data-close]').click();
+
+    let searchLeaked=false;
+    page.on('request',r=>{if(r.url().includes('unique-private-lookup'))searchLeaked=true;});
+    await page.keyboard.press('Control+k');
+    await page.locator('#search').waitFor();
+    await page.locator('#search-query').fill('unique-private-lookup');
+    await page.locator('#smart-results li').filter({hasText:'لا توجد نتيجة محلية'}).waitFor();
+    assert(!searchLeaked);
+    await page.locator('#search-query').fill('Bitwarden');
+    await page.locator('#smart-results a').filter({hasText:'Bitwarden'}).waitFor();
+    await page.locator('#smart-results a').filter({hasText:'Bitwarden'}).click();
+    await page.frameLocator('#nexus-content').locator('#q').waitFor();
+    assert.equal(await page.frameLocator('#nexus-content').locator('#q').inputValue(),'Bitwarden');
+    await page.locator('a.brand').click();
+    await page.locator('.top .menu-trigger').click();
+    await page.locator('#menu details summary').click();
+    await page.locator('#dock-enabled').check();
+    await page.locator('#menu [data-close]').click();
+    assert.equal(await page.locator('#nexus-dock button').count(),6);
+    await page.locator('.top .menu-trigger').click();
+    await page.locator('#dock-enabled').uncheck();
+    await page.locator('#menu [data-close]').click();
+    assert(!await page.locator('#nexus-dock').isVisible());
 
     const searchError=await page.request.get(base+'/api/nexus?kind=search');
     assert.equal(searchError.status(),400);

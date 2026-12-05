@@ -194,3 +194,43 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
 
   return {start,stop,setMuted,discardRecording};
 }
+
+// Reads playback samples without routing audio through Web Audio or changing the voice output.
+export function paintWavPlayback(blob,audio,paint) {
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return ()=>{};
+  let stopped=false, frame=0, previous=0;
+  void blob.arrayBuffer().then(buffer=>{
+    if(stopped)return;
+    const data=new DataView(buffer);
+    if(data.byteLength<44||data.getUint32(0)!==0x52494646||data.getUint32(8)!==0x57415645)return;
+    let start=0, end=0, rate=0, channels=0;
+    for(let at=12;at+8<=data.byteLength;){
+      const id=data.getUint32(at), length=data.getUint32(at+4,true), body=at+8;
+      if(id===0x666d7420&&length>=16&&body+16<=data.byteLength){
+        if(data.getUint16(body,true)!==1||data.getUint16(body+14,true)!==16)return;
+        channels=data.getUint16(body+2,true);
+        rate=data.getUint32(body+4,true);
+      }
+      if(id===0x64617461){start=body;end=Math.min(body+length,data.byteLength);break;}
+      if(length>data.byteLength-body)break;
+      at=body+length+length%2;
+    }
+    if(!start||end<=start||!rate||channels<1||channels>8)return;
+    const samples=new Uint8Array(60);
+    function draw(now){
+      if(stopped)return;
+      if(now-previous>=34&&!audio.paused){
+        previous=now;
+        const from=start+Math.floor(audio.currentTime*rate)*channels*2;
+        for(let i=0;i<samples.length;i++){
+          const offset=from+Math.floor(i*rate/3000)*channels*2;
+          samples[i]=offset+2<=end?128+(data.getInt16(offset,true)>>8):128;
+        }
+        paint(samples);
+      }
+      frame=requestAnimationFrame(draw);
+    }
+    frame=requestAnimationFrame(draw);
+  }).catch(()=>{});
+  return ()=>{stopped=true;cancelAnimationFrame(frame);};
+}

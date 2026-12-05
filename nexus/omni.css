@@ -52,3 +52,157 @@
   body[data-nexus-print=workspace] #workspace-print{display:block!important;color:#111;background:white;padding:20mm;line-height:1.6}
   #workspace-print pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 }
+
+/* NEXUS CLEAN */
+.stage {
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 25vw, 340px);
+  grid-template-rows: auto;
+  align-items: stretch;
+  height: auto;
+  padding-block: 14px 16px;
+  gap: clamp(12px, 1.4vw, 22px);
+  background: #080607;
+  direction: ltr;
+}
+.stage::after { content: none }
+.clean-hero {
+  --art-height: clamp(370px, 34vw, 510px);
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: var(--art-height);
+  overflow: hidden;
+  border-radius: 16px;
+  background: #0c0709;
+}
+.stage .clean-hero .hero-art { height: 100%; inset: 0 }
+.stage .clean-hero .hero-art .reference-warrior {
+  width: min(94%, 680px);
+  left: 50%;
+  top: auto;
+  bottom: 0;
+}
+.stage .clean-hero .identity {
+  padding: 11px 12px 0;
+  min-height: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.stage .clean-hero .identity h1 img { width: min(78%, 426px) }
+#cinema-mode {
+  position: absolute;
+  inset: auto auto 10px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #71404a;
+  border-radius: 10px;
+  background: #0a0609ee;
+  font-size: .875rem;
+}
+.clean-sidebar { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 12px; min-width: 0 }
+html[lang="ar"] :is(.clean-sidebar,.clean-hero .identity) { direction: rtl }
+.stage .clean-sidebar :is(.health,.omni) {
+  grid-area: auto;
+  margin: 0;
+  height: auto;
+  min-height: 0;
+  padding: 12px;
+  border: 1px solid #742733;
+  border-radius: 14px;
+  background: #100b0e;
+  box-shadow: none;
+}
+.stage .clean-sidebar :is(.health,.omni)::after { content: none }
+.stage .clean-sidebar .health { gap: 8px }
+.stage .clean-sidebar .health header { justify-content: flex-start }
+.stage .clean-sidebar .health header svg { flex: 0 0 auto; width: 26px; height: 26px; padding: 4px; filter: none }
+.stage .clean-sidebar .health-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px }
+.stage .clean-sidebar .health-metrics > div {
+  display: block;
+  min-height: 0;
+  padding: 6px;
+  border: 1px solid #372129;
+  border-radius: 8px;
+  background: #0a0709;
+}
+.stage .clean-sidebar .health-metrics dt { font-size: .8125rem }
+.stage .clean-sidebar .health-metrics dt svg { width: 15px; height: 15px; flex: 0 0 auto }
+.stage .clean-sidebar .health-metrics dd { min-height: 20px; text-align: start; overflow-wrap: anywhere }
+.health-meta { display: flex; gap: 4px 10px; flex-wrap: wrap; font-size: .75rem; color: var(--muted) }
+.health-actions { display: flex; flex-wrap: wrap; gap: 5px }
+.health-actions button,.omni-copy button { min-height: 44px; padding: 3px 8px; border: 1px solid #722937; border-radius: 8px; font-size: .875rem }
+.stage .clean-sidebar .omni { grid-template: auto / 54px minmax(0,1fr); align-items: center; direction: inherit; gap: 12px }
+.stage .clean-sidebar .omni .orb { grid-area: 1 / 1; align-self: center; max-width: 52px; border: 1px solid #ff7387; box-shadow: 0 0 10px #dd244b62; animation: none }
+.stage .clean-sidebar .omni .orb[data-voice] svg { animation: none }
+.stage .clean-sidebar .omni .orb::before { inset: 5px }
+.stage .clean-sidebar .omni .orb::after { content: none }
+.stage .clean-sidebar .omni-copy { grid-area: 1 / 2; margin: 0; align-self: center; text-align: start }
+.stage .clean-sidebar .omni-copy p { margin-block: 4px; font-size: .875rem }
+body:has(#lina[open]) .clean-sidebar .omni { display: none }
+#nexus-home.cinema-clean .stage { grid-template-columns: minmax(0,1fr) }
+#nexus-home.cinema-clean .clean-hero { min-height: clamp(350px, 70dvh, 690px) }
+#nexus-home.cinema-clean :is(.clean-sidebar,.quick,.catalogues,.modules),
+body:has(#nexus-home.cinema-clean:not([hidden])) :is(#nexus-status,#nexus-dock) { display: none }
+#nexus-home .quick { margin-top: 0 }
+#nexus-status,#nexus-dock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 14px;
+  padding-inline: var(--edge);
+  font-size: .8125rem;
+}
+#nexus-status { border-block-start: 1px solid #3b1a23; color: var(--muted) }
+#nexus-status button,#nexus-dock button { min-height: 44px }
+#nexus-status [data-error="true"] { color: #ff9aab }
+#nexus-dock {
+  position: sticky;
+  bottom: 6px;
+  z-index: 3;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  margin: 6px auto;
+  border: 1px solid #752936;
+  border-radius: 14px;
+  background: #100a0eee;
+}
+#dock-settings { display: flex; flex-wrap: wrap; gap: 4px 12px }
+#smart-results { display: grid; gap: 4px; list-style: none; padding: 0 }
+#smart-results button,#smart-results a { display: flex; align-items: center; min-height: 42px; padding: 4px 9px; text-align: start }
+#smart-results li { border-bottom: 1px solid #3d202a }
+
+#lina .lina-window-tools { display: none }
+#lina:not(.lina-live) .lina-window-tools { display: flex }
+#lina:not(.lina-live) .lina-window-tools button:not([data-close]) { display: none }
+#lina.lina-live .lina-window-tools { display: flex; align-items: center; gap: 2px }
+#lina.lina-live header { margin: 0 }
+#lina.lina-live header h2 { font-size: .9375rem }
+#lina.lina-live header button { display: grid; place-items: center; min-height: 44px; min-width: 44px; padding: 0; font-size: 1.25rem }
+#lina.lina-live header button svg { width: 17px; height: 17px }
+#lina.lina-live[open]:not(.lina-mini):not(.lina-full) { width: min(calc(100% - 24px), 360px) }
+#lina.lina-live[open] { padding: 12px 14px; background: #120b10 }
+#lina.lina-live .lina-stage { gap: 7px; padding: 4px 0 8px }
+#lina.lina-live .live-orb { width: clamp(110px,33vw,132px); box-shadow: 0 0 16px #ef133c6b }
+#lina.lina-live .lina-controls { gap: 8px }
+#lina.lina-live .lina-controls button { inline-size: 44px; block-size: 44px; border-radius: 50% }
+#lina.lina-live #lina-state { margin: 0; min-height: 1.5em; font-size: .8125rem }
+#lina.lina-live.lina-mini[open] { width: min(calc(100% - 24px), 290px) }
+#lina.lina-live.lina-mini .live-orb { width: 52px }
+#lina.lina-live.lina-full[open] { align-content: start }
+#lina.lina-live:not(.lina-writing):not(.lina-settings-open) { overscroll-behavior: contain }
+#lina.lina-live .lina-preferences:not([open]) > :not(summary) { display: none }
+
+@media (max-width: 760px) {
+  .stage { grid-template-columns: minmax(0,1fr); padding-block-start: 8px }
+  .clean-hero { --art-height: clamp(278px, 66vw, 420px) }
+  #nexus-home.cinema-clean .clean-hero { min-height: 65dvh }
+}
+#lina:not(.lina-live) .lina-stage {display:contents}
+#lina:not(.lina-live) .lina-stage > :not(#lina-state) {display:none}
+#lina.lina-live.lina-mini .lina-controls button:is(#lina-settings,#lina-write) {display:grid}
+#lina.lina-live.lina-mini.lina-writing :is(#chat,#chat-form),
+#lina.lina-live.lina-mini.lina-settings-open .lina-preferences {display:block}

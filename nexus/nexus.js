@@ -1,9 +1,10 @@
 'use strict';
 
-import {createVoiceTransport} from './omni-voice.js';
+import {createVoiceTransport,paintWavPlayback} from './omni-voice.js';
 import {attachOmniTools} from './omni-tools.js';
 import {cleanTurns,conversationArchive,taskHistory} from './omni-history.js';
 import {translated,staticTranslations} from './omni-language.js';
+import {cleanTools} from './clean-tools.js';
 
 (() => {
   const get = id => document.getElementById(id);
@@ -49,6 +50,8 @@ import {translated,staticTranslations} from './omni-language.js';
   const frame=get('nexus-content'), shell=get('nexus-section'), heading=get('nexus-section-heading');
   const localize=staticTranslations(document.documentElement);
   const providerEvents=new Map();
+  const localSearchItems=new Map();
+  let cleanUI,serviceSummary=null,providerError=null,cloudReady=null;
   function renderProviderUsage(){
     const text=(ar,en)=>language==='en'?en:ar;
     const rows=[...providerEvents.values()].reverse().map(item=>{
@@ -73,6 +76,8 @@ import {translated,staticTranslations} from './omni-language.js';
     };
     const entry=providerEvents.get(id)||{label:names[id],success:0,errors:0,used:null};
     if(response.ok)entry.success++;else entry.errors++;
+    providerError=response.ok?null:response.status;
+    cleanUI?.refresh();
     const used=count('x-sb-tokens-used');
     if(used!==null)entry.used=(entry.used??0)+used;
     entry.remaining=count('x-sb-requests-left');
@@ -99,6 +104,7 @@ import {translated,staticTranslations} from './omni-language.js';
       if(current)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
     }
     if(!activeSection)return;
+    if(cleanUI&&voiceOn&&get('lina').classList.contains('lina-live')&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
     heading.textContent=contents.get(activeSection)[language];
     if(!frame.hasAttribute('src'))frame.src='/nexus/content.html?sb-section='+activeSection;
     if(!frameReady)return;
@@ -106,6 +112,9 @@ import {translated,staticTranslations} from './omni-language.js';
     if(child?.querySelector('.page.show')?.id!==activeSection)child?.querySelector('#tabs button[data-p="'+activeSection+'"]:not([data-sb-lab-shortcut])')?.click();
     get('menu').close();
     document.querySelectorAll('dialog[open]:not(#lina)').forEach(dialog=>dialog.close());
+    const program=new URLSearchParams(location.hash.slice(1)).get('program');
+    const input=activeSection==='apps'&&program?.length<=100?child?.getElementById('q'):null;
+    if(input){input.value=program;input.dispatchEvent(new Event('input',{bubbles:true}));}
     heading.focus({preventScroll:true});
   }
   frame.addEventListener('load',()=>{
@@ -120,6 +129,12 @@ import {translated,staticTranslations} from './omni-language.js';
       activeSection=slug;
       heading.textContent=contents.get(slug)[language];
       history.replaceState(null,'',sectionURL(slug));
+    });
+    child.addEventListener('keydown',event=>{
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
+        event.preventDefault();
+        cleanUI?.openSearch();
+      }
     });
     child.addEventListener('click',event=>{
       const anchor=event.target.closest('a[href]');
@@ -167,13 +182,19 @@ import {translated,staticTranslations} from './omni-language.js';
   if(!location.hash&&contents.has(redirectedSection))history.replaceState(null,'',sectionURL(redirectedSection));
   syncSection();
   function show(id) {
+    if(id==='search'&&cleanUI){cleanUI.openSearch();return;}
     const dialog = get(id);
     if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
     if (id==='tasks') { unread=0; taskBadge(); }
   }
   document.addEventListener('click', event => {
     const item = event.target.closest('button');
-    if (item?.hasAttribute('data-live-entry')) { openLive(); return; }
+    if(item?.hasAttribute('data-live-entry')) {
+      const parent=item.closest('dialog');
+      if(parent&&parent.id!=='lina')parent.close();
+      openLive(item.classList.contains('gem'));
+      return;
+    }
     if (item?.dataset.panel) {
       const parent = item.closest('dialog');
       show(item.dataset.panel);
@@ -197,6 +218,7 @@ import {translated,staticTranslations} from './omni-language.js';
     const count = unread + tasks.filter(task => task.state === 'running').length;
     get('task-count').hidden = count === 0;
     get('task-count').textContent = count;
+    cleanUI?.refresh();
   }
   function taskUI(task) {
     task.bar.value = task.percent;
@@ -268,6 +290,7 @@ import {translated,staticTranslations} from './omni-language.js';
   async function request(path, signal, options) {
     const resp = await fetch(path, {...options,signal:AbortSignal.any([signal, AbortSignal.timeout(27000)])});
     observeProvider(resp);
+    if(!resp.ok&&!get('lina-private').checked&&/^\/api\/sb-ai-/.test(path)){providerError=resp.status;cleanUI?.refresh();}
     if (!resp.ok) {
       const details=await resp.json().catch(()=>null);
       throw Error(details?.error||String(resp.status));
@@ -275,53 +298,80 @@ import {translated,staticTranslations} from './omni-language.js';
     return resp.json();
   }
 
-  let activeScan;
-  function scan() {
-    show('health');
-    if (activeScan?.state === 'running') return activeScan;
-    const output = get('health-result');
-    output.textContent = say('جارٍ الفحص…','Running check…');
-    get('gauge-value').textContent = '0%';
-    get('gauge-label').textContent = say('تقدم الفحص','Check progress');
-    const total = 7;
-    let done = 0;
-    const tick = progress => {
-      progress(++done,total);
-      get('gauge-value').textContent = Math.round(100 * done / total) + '%';
-      get('gauge-arc').setAttribute('stroke-dasharray', (100 * done / total) + ' 100');
-    };
-    activeScan = start(say('فحص المتصفح والاتصال','Browser and connection check'), async ({signal, progress}) => {
-      const render = (id, val) => { get(id).textContent = val; tick(progress); };
+  let activeScan, lastHealthCheck;
+  function renderHealthTime(){
+    if(!lastHealthCheck)return;
+    const time=get('health-time');
+    time.hidden=false;
+    time.dateTime=lastHealthCheck.toISOString();
+    time.textContent=new Intl.DateTimeFormat(say('ar-SA','en-SA'),{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(lastHealthCheck);
+  }
+  get('nexus-language').addEventListener('click',renderHealthTime);
+  function scan(openReport=true) {
+    if(openReport)show('health');
+    if(activeScan?.state==='running')return activeScan;
+    const output=get('health-result'), state=get('health-state');
+    const reportControls=['view-health','health-to-lina','health-to-box'];
+    const showReport=available=>{for(const id of reportControls)get(id).disabled=!available;};
+    get('scan').disabled=get('scan-again').disabled=true;
+    for(const id of ['cores','memory','gpu','health-connection'])get(id).textContent='—';
+    showReport(false);
+    lastHealthCheck=null;
+    get('health-time').hidden=true;
+    output.textContent=state.textContent=say('جارٍ الفحص…','Running check…');
+    let done=0;
+    activeScan=start(say('فحص المتصفح والاتصال','Browser and connection check'),async({signal,progress})=>{
+      const tick=()=>progress(++done,7);
+      const render=(id,value)=>{get(id).textContent=value;tick();};
       const unavailable=say('غير متاح','Unavailable');
-      render('cores', navigator.hardwareConcurrency ? navigator.hardwareConcurrency + say(' خيوط',' threads') : unavailable);
-      render('memory', navigator.deviceMemory ? '≈ ' + navigator.deviceMemory + ' GB' : unavailable);
-      const context = document.createElement('canvas').getContext('webgl');
-      render('gpu', context ? say('WebGL متاح','WebGL available') : unavailable);
+      render('cores',navigator.hardwareConcurrency?navigator.hardwareConcurrency+say(' خيوط',' threads'):unavailable);
+      render('memory',navigator.deviceMemory?'≈ '+navigator.deviceMemory+' GB':unavailable);
+      const context=document.createElement('canvas').getContext('webgl');
+      render('gpu',context?say('WebGL متاح','WebGL available'):unavailable);
       context?.getExtension('WEBGL_lose_context')?.loseContext();
-      const estimate = await navigator.storage?.estimate?.().catch(() => null);
+      const estimate=await navigator.storage?.estimate?.().catch(()=>null);
       signal.throwIfAborted();
-      render('storage', Number.isFinite(estimate?.usage) ? (estimate.usage / 1048576).toFixed(1) + ' MB' : unavailable);
-      const times = [];
-      for (let i=0;i<3;i++) {
-        try {
-          const time = performance.now();
-          await request('/api/nexus?kind=ping', AbortSignal.any([signal,AbortSignal.timeout(4500)]),{cache:'no-store'});
-          times.push(Math.round(performance.now() - time));
-        } catch { signal.throwIfAborted(); }
-        tick(progress);
+      tick();
+      const times=[];
+      for(let i=0;i<3;i++){
+        try{
+          const began=performance.now();
+          await request('/api/nexus?kind=ping',AbortSignal.any([signal,AbortSignal.timeout(4500)]),{cache:'no-store'});
+          times.push(Math.round(performance.now()-began));
+        }catch{signal.throwIfAborted();}
+        tick();
       }
-      get('gauge-label').textContent = say('اكتمل الفحص','Check complete');
-      output.textContent = times.length
-        ? say('زمن الطلب إلى سعودي بايت: ','Round trip to Saudi Byte: ') + times.join(say('، ', ', ')) + say(' ms\nردود: ',' ms\nResponses: ') + times.length + say(' من 3.\nالقياس يشمل الشبكة واستجابة الخادم.',' of 3.\nThe measurement includes network and server response time.')
-        : say('اكتملت الخطوات المحلية. تعذّر قياس زمن الاتصال.','Local checks completed. Latency could not be measured.');
-    }, stopped => {
-      output.textContent = stopped ? say('أوقفت الفحص.','Check stopped.') : say('تعذّر الفحص.','Check failed.');
-      get('gauge-label').textContent = output.textContent;
+      const sorted=[...times].sort((a,b)=>a-b);
+      get('health-connection').textContent=sorted.length?Math.round((sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2)+' ms':unavailable;
+      lastHealthCheck=new Date();
+      renderHealthTime();
+      state.textContent=say('اكتمل الفحص','Check complete');
+      const rows=[
+        say('المعالج: ','CPU: ')+get('cores').textContent,
+        say('الذاكرة التقريبية: ','Estimated memory: ')+get('memory').textContent,
+        say('الرسومات: ','Graphics: ')+get('gpu').textContent,
+        say('تخزين الموقع: ','Site storage: ')+(Number.isFinite(estimate?.usage)?(estimate.usage/1048576).toFixed(1)+' MB':unavailable),
+        times.length?say('زمن الطلب إلى سعودي بايت: ','Round trip to Saudi Byte: ')+times.join(say('، ', ', '))+' ms · '+times.length+'/3':
+          say('تعذّر قياس زمن الاتصال.','Latency could not be measured.'),
+        lastHealthCheck.toISOString()
+      ];
+      output.textContent=rows.join('\n');
+      showReport(true);
+    },stopped=>{
+      output.textContent=state.textContent=stopped?say('أوقفت الفحص.','Check stopped.'):say('تعذّر الفحص.','Check failed.');
     });
+    activeScan.settled.finally(()=>{get('scan').disabled=get('scan-again').disabled=false;});
     return activeScan;
   }
-  get('scan').onclick = scan;
-  get('scan-again').onclick = scan;
+  get('scan').onclick=()=>scan(false);
+  get('scan-again').onclick=()=>scan();
+  get('health-to-box').onclick=()=>{
+    const report=get('health-result').textContent;
+    if(!lastHealthCheck||!report)return;
+    get('health').close();
+    show('blackbox');
+    analyzeLog(new File([report],'nexus-health.txt',{type:'text/plain'}),[':','/3','webgl']);
+  };
 
   function download(text,name,type='text/plain;charset=utf-8') {
     const url = URL.createObjectURL(new Blob([text],{type}));
@@ -364,9 +414,11 @@ import {translated,staticTranslations} from './omni-language.js';
   };
   get('blackbox-form').onsubmit = event => {
     event.preventDefault();
-    if (logJob?.state === 'running') return;
-    const file = get('log-file').files[0];
-    const filters = get('log-filter').value.toLowerCase().split('|').map(term=>term.trim()).filter(Boolean).slice(0,12);
+    analyzeLog(get('log-file').files[0]);
+  };
+  function analyzeLog(file,selectedFilters){
+    if(logJob?.state==='running')return;
+    const filters=selectedFilters||get('log-filter').value.toLowerCase().split('|').map(term=>term.trim()).filter(Boolean).slice(0,12);
     if (!file || file.size < 1 || file.size > 8*1024*1024 || !filters.length || !/\.(txt|log|csv|json)$/i.test(file.name)) {
       report.textContent = say('اختر ملفًا نصيًا مدعومًا حتى 8 ميغابايت وأدخل كلمة بحث.','Choose a supported text file up to 8 MB and enter a search term.');
       return;
@@ -408,14 +460,19 @@ import {translated,staticTranslations} from './omni-language.js';
         stream.releaseLock();
       }
     }, stopped => { report.textContent = stopped ? say('أوقف تحليل السجل.','Log analysis stopped.') : say('تعذّر فتح السجل.','Could not open the log.'); });
-  };
+  }
   get('export-log').onclick = () => download(report.textContent,'black-box-byte-report.txt');
 
   let radarJob, searchJob;
   const radarStatus = {none:'تعمل بصورة طبيعية',minor:'اضطراب جزئي',major:'اضطراب واسع',critical:'عطل حرج',maintenance:'صيانة',unavailable:'تعذّر الاتصال بالمصدر'};
   const radarStatusEn={none:'Operational',minor:'Minor disruption',major:'Major disruption',critical:'Critical outage',maintenance:'Maintenance',unavailable:'Source unavailable'};
   let currentRadarState='';
-  const radarState=items=>JSON.stringify(items.map(({name,status})=>[name,status]));
+  function radarState(items){
+    const available=items.filter(item=>item.status!=='unavailable');
+    serviceSummary={total:items.length,operational:available.filter(item=>item.status==='none').length,available:available.length};
+    cleanUI?.refresh();
+    return JSON.stringify(items.map(({name,status})=>[name,status]));
+  }
   function updateRadar() {
     if (radarJob?.state === 'running') return radarJob;
     const list = get('radar-results');
@@ -433,16 +490,17 @@ import {translated,staticTranslations} from './omni-language.js';
         return row;
       });
       list.replaceChildren(...rows);
+      currentRadarState=radarState(data.items);
       if (!data.items.some(item=>item.status!=='unavailable')) throw Error('upstream');
       const time = new Intl.DateTimeFormat(say('ar-SA','en-SA'),{timeStyle:'short',dateStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(data.checkedAt));
       list.after(get('radar-time')||node('p'));
       list.nextElementSibling.id='radar-time';
       list.nextElementSibling.textContent=say('آخر تحقق: ','Last checked: ') + time;
-      currentRadarState=radarState(data.items);
     }, stopped => { if (stopped || list.children.length===1) list.replaceChildren(node('li',stopped?say('أوقف تحديث الحالة.','Status check stopped.'):say('تعذّر تحميل الحالة.','Could not load service status.'))); });
     return radarJob;
   }
   get('refresh-radar').onclick = updateRadar;
+  get('status-services').addEventListener('click',()=>{if(!serviceSummary)updateRadar();});
   let radarWatch, radarSnapshot='';
   get('radar-watch').onchange=()=>{
     radarWatch?.abort();
@@ -489,11 +547,11 @@ import {translated,staticTranslations} from './omni-language.js';
     const research=get('omni-research').checked;
     exportSearch.hidden=true;
     compare.hidden=true;
-    list.replaceChildren(node('li','جارٍ البحث…'));
+    list.replaceChildren(node('li',say('جارٍ البحث…','Searching…')));
     searchJob = start(research?'بحث في المصادر العامة':'البحث في ويكيبيديا',async ({signal,progress}) => {
       const data = await request('/api/nexus?kind='+(research?'research':'search')+'&q='+encodeURIComponent(q),signal);
       const items = data.items.map(row=>({row,a:external(row)})).filter(entry=>entry.a);
-      const sources=data.sources?.map(entry=>entry.name+' · '+(entry.ok?'أجاب':'تعذّر الوصول'))||['Wikipedia'];
+      const sources=data.sources?.map(entry=>entry.name+' · '+(entry.ok?say('أجاب','Responded'):say('تعذّر الوصول','Unavailable')))||['Wikipedia'];
       progress(1,2);
       const rows=items.map(({a,row})=>{
         const li=node('li');li.append(a);
@@ -502,7 +560,7 @@ import {translated,staticTranslations} from './omni-language.js';
         return li;
       });
       if(research)rows.push(node('li',sources.join(' | ')));
-      if(!items.length)rows.unshift(node('li','لا توجد نتائج من المصادر المتاحة لهذا الطلب.'));
+      if(!items.length)rows.unshift(node('li',say('لا توجد نتائج من المصادر المتاحة لهذا الطلب.','No results from the selected sources.')));
       list.replaceChildren(...rows);
       exportSearch.hidden=!items.length;
       exportSearch.onclick=()=>download(
@@ -517,7 +575,7 @@ import {translated,staticTranslations} from './omni-language.js';
         get('lina-mode').value='deep';
         get('chat-input').value='قارني المقتطفات المرفقة، وانسبي الادعاءات إلى أرقام المصادر. افصلي الاتفاق والاختلاف، وحددي ما تعجز المقتطفات عن إثباته.';
       };
-    }, stopped => list.replaceChildren(node('li',stopped?'أوقف البحث.':'تعذّر البحث في المصادر.')),()=>{
+    }, stopped => list.replaceChildren(node('li',stopped?say('أوقف البحث.','Search stopped.'):say('تعذّر البحث في المصادر.','Could not search the selected sources.'))),()=>{
       if(searchJob?.state==='running')return;
       get('search-query').value=q;
       get('omni-research').checked=research;
@@ -572,6 +630,8 @@ import {translated,staticTranslations} from './omni-language.js';
       return result.json();
     }).then(data=>{
       const rows=(normalize(data)||[]).slice(0,24).filter(item=>external(item));
+      for(const item of rows)localSearchItems.set(item.url,{title:item.title,href:item.url});
+      cleanUI?.localResults();
       if(!rows.length){
         container.replaceChildren(node('p','لا توجد عناصر من المصدر الآن.'));
         return;
@@ -662,10 +722,12 @@ import {translated,staticTranslations} from './omni-language.js';
   };
   const cloudStatus=fetch('/api/nexus?kind=capabilities',{signal:AbortSignal.timeout(5500)}).then(r=>r.ok?r.json():null).then(value=>{
     capabilities=value;
+    cloudReady=Boolean(value?.assistant);
+    cleanUI?.refresh();
     get('cloud').disabled=!value?.assistant;
     get('lina-free-fallback').disabled=!value?.fallback;
     get('cloud-note').textContent=value?.assistant?'المزوّد مهيّأ. الطلبات والمرفقات المختارة تُرسل بموافقتك.':'المعاينة تعمل بالأدوات المحلية. مزوّد المحادثة العامة غير مهيّأ.';
-  }).catch(()=>{get('cloud-note').textContent='تعذّر التحقق من اتصال المزوّد.';});
+  }).catch(()=>{cloudReady=false;cleanUI?.refresh();get('cloud-note').textContent=say('تعذّر التحقق من اتصال المزوّد.','Could not check provider availability.');});
 
   const attachment = get('attachment');
   let mediaFileUrl='';
@@ -851,6 +913,7 @@ import {translated,staticTranslations} from './omni-language.js';
       observeProvider(response);
       if(!response.ok){
         const reason=await response.json().catch(()=>null);
+        if(!get('lina-private').checked){providerError=response.status;cleanUI?.refresh();}
         throw Error(reason?.error||'image_provider');
       }
       if(response.headers.get('content-type')?.split(';')[0]!=='image/jpeg')throw Error('image_provider');
@@ -912,6 +975,7 @@ import {translated,staticTranslations} from './omni-language.js';
 
   attachment.onchange = async () => {
     get('lina-ocr').checked=false;
+    get('lina-ocr-start').value='1';
     get('lina-ocr-choice').hidden=selectedMime(attachment.files[0]||{name:'',type:''})!=='application/pdf';
     const file = attachment.files[0], note = get('attachment-note');
     note.value = '';
@@ -1019,8 +1083,9 @@ import {translated,staticTranslations} from './omni-language.js';
     if(/(?:المهام|الإشعارات|notifications)/i.test(question))return {label:'افتح قائمة المهام',run:()=>show('tasks')};
     const requested = question.replace(/^(?:افتحي?|انتقلي? إلى|روح(?:ي)? إلى|open)\s+/iu,'');
     if (requested !== question) {
-      const section = sections.find(([key,label]) => requested.toLowerCase()===key || label.includes(requested));
-      if (section) return {label:'افتح '+section[1],href:sectionURL(section[0])};
+      const value=requested.toLowerCase();
+      const section=sections.find(([key,ar,en])=>value===key||value===en.toLowerCase()||ar.includes(requested));
+      if(section)return {label:say('افتح '+section[1],'Open '+section[2]),href:sectionURL(section[0])};
     }
     return null;
   }
@@ -1053,24 +1118,34 @@ import {translated,staticTranslations} from './omni-language.js';
       if(mode==='agent'&&actions.some(action=>action.execute)){
         const approved=node('button','نفّذ خطوات الفحص المتاحة','lina-action');
         approved.type='button';
-        approved.onclick=()=>{
-          if(!confirm('تنفيذ فحص الاتصال أو طلب حالة الخدمات؟'))return;
+        const plan=actions.filter(action=>action.execute);
+        let committed=0, planJob;
+        const runPlan=()=>{
+          if(planJob?.state==='running'||committed>=plan.length)return;
+          if(!confirm(say('تنفيذ خطوات الفحص المتبقية وطلب حالة الخدمات عند الحاجة؟','Run the remaining checks and request service status when needed?')))return;
           approved.disabled=true;
-          const plan=actions.filter(action=>action.execute);
-          start('خطوات لينا المعتمدة',async({signal,progress})=>{
-            for(const [index,action] of plan.entries()){
+          planJob=start(say('خطوات لينا المعتمدة','Approved Lina actions'),async({signal,progress})=>{
+            progress(committed,plan.length);
+            while(committed<plan.length){
               signal.throwIfAborted();
-              const child=action.execute();
-              if(!child)throw Error('لم تبدأ خطوة الفحص');
+              const child=plan[committed].execute();
+              if(!child)throw Error(say('لم تبدأ خطوة الفحص','The check did not start'));
               const stop=()=>{if(child.state==='running')child.stop.click();};
               signal.addEventListener('abort',stop,{once:true});
               try{await child.settled;}finally{signal.removeEventListener('abort',stop);}
+              if(child.state==='done')committed++;
               signal.throwIfAborted();
-              if(child.state!=='done')throw Error('لم تكتمل خطوة الفحص');
-              progress(index+1,plan.length);
+              if(child.state!=='done')throw Error(say('لم تكتمل خطوة الفحص','The check did not complete'));
+              progress(committed,plan.length);
             }
+          },null,runPlan);
+          planJob.settled.finally(()=>{
+            approved.disabled=committed>=plan.length;
+            if(!approved.disabled)approved.textContent=say('استأنف خطوات الفحص','Resume checks');
           });
         };
+        approved.textContent=say('نفّذ خطوات الفحص المتاحة','Run available checks');
+        approved.onclick=runPlan;
         chat.append(approved);
       }
       if (actions.length===1 && actions[0].run && /^افت(?:ح|حي)\s/u.test(question)) actions[0].run();
@@ -1107,7 +1182,13 @@ import {translated,staticTranslations} from './omni-language.js';
     const needed=ocr||video||mime?.startsWith('image/')?'vision':audio?'transcription':'document';
     if(file && !capabilities[needed]) { reply('المزوّد الحالي لا يدعم تحليل هذا النوع من الملفات.');return; }
     if(audio&&file.size>1048576){reply('ملف الصوت يجب ألا يتجاوز 1 ميغابايت.');return;}
-    const attachmentConsent=ocr?'تحويل أول صفحتين محليًا وإرسال صور الصفحات فقط إلى مزوّد الرؤية؟':video
+    const startPage=ocr?Number(get('lina-ocr-start').value):1;
+    if(ocr&&(!Number.isInteger(startPage)||startPage<1||startPage>1000)){
+      reply(say('أدخل رقم صفحة بداية من 1 إلى 1000.','Enter a start page between 1 and 1000.'));
+      return;
+    }
+    const attachmentConsent=ocr?say('تحويل صفحتين كحد أقصى بدءًا من الصفحة '+startPage+' وإرسال صورهما فقط إلى مزوّد الرؤية؟',
+      'Render up to two pages starting at page '+startPage+' and send only those page images to the vision provider?'):video
       ?'إرسال ثلاث لقطات من الفيديو لتحليل الصورة؟ الصوت وملف الفيديو يبقيان على جهازك.'
       :audio?'إرسال ملف الصوت للتفريغ ثم إرسال التفريغ إلى مزوّد المحادثة؟':'إرسال الملف المختار إلى مزوّد التحليل؟';
     if(file && !confirm(attachmentConsent)){queueListening();return;}
@@ -1121,10 +1202,10 @@ import {translated,staticTranslations} from './omni-language.js';
         fallbackConsent:!file&&get('lina-free-fallback').checked,omniProfile:{mode,tone:get('lina-tone').value,target}};
       if(ocr){
         const {scannedPdfImage}=await import('./omni-pdf.js');
-        const scan=await scannedPdfImage(file,signal);
+        const scan=await scannedPdfImage(file,signal,startPage);
         payload.attachment=scan.attachment;
         payload.history=[];
-        payload.question=('Read only the visible text in the '+scan.count+' uploaded PDF page image(s), from a document of '+scan.total+' pages. Do not infer other pages. Preserve the page numbers and mark unreadable text. User request: '+question).slice(0,1500);
+        payload.question=('Read only the visible text in the '+scan.count+' uploaded PDF page image(s) starting at page '+scan.startPage+', from a document of '+scan.total+' pages. Do not infer other pages. Preserve the page numbers and mark unreadable text. User request: '+question).slice(0,1500);
       }else if(file){
         payload.attachment=await encodeAttachment(file,signal,language);
         if(video)payload.question=('The image contains three sampled frames from one video, ordered top to bottom. Describe only visible evidence. No audio was sent. User question: '+question).slice(0,1500);
@@ -1141,7 +1222,7 @@ import {translated,staticTranslations} from './omni-language.js';
       }
     }, (stopped,error)=>{
       if(stopped){voiceWaiting=false;queueListening();return;}
-      const message={office_no_text:'لم أجد نصًا قابلاً للقراءة في ملف Office.',office_limit:'يتجاوز محتوى ملف Office حد الاستخراج الآمن.',pdf_no_text:'لم أجد نصًا قابلاً للاستخراج. فعّل OCR من إعدادات المرفق إذا كان الملف مصوّرًا.',pdf_render:'تعذّر تحويل صفحات PDF. جرّب صورة للصفحة المطلوبة أو ملفًا أصغر.',media_decode:'تعذّر قراءة الفيديو أو ترميزه في هذا المتصفح.',invalid_audio:'صيغة الصوت أو حجمه غير مدعومين.',no_transcription:'لم يُعثر على كلام واضح في الملف.',provider_quota:'وصل المزوّد إلى حد الاستخدام مؤقتًا. جرّب بعد قليل.',blocked:'تعذّر إكمال هذا الطلب.'};
+      const message={office_no_text:'لم أجد نصًا قابلاً للقراءة في ملف Office.',office_limit:'يتجاوز محتوى ملف Office حد الاستخراج الآمن.',pdf_no_text:'لم أجد نصًا قابلاً للاستخراج. فعّل OCR من إعدادات المرفق إذا كان الملف مصوّرًا.',pdf_page_range:say('صفحة البداية خارج نطاق الملف.','The start page is outside this document.'),pdf_render:'تعذّر تحويل صفحات PDF. جرّب صورة للصفحة المطلوبة أو ملفًا أصغر.',media_decode:'تعذّر قراءة الفيديو أو ترميزه في هذا المتصفح.',invalid_audio:'صيغة الصوت أو حجمه غير مدعومين.',no_transcription:'لم يُعثر على كلام واضح في الملف.',provider_quota:'وصل المزوّد إلى حد الاستخدام مؤقتًا. جرّب بعد قليل.',blocked:'تعذّر إكمال هذا الطلب.'};
       if(!get('chat-input').value)get('chat-input').value=question;
       reply(message[error?.message]||'تعذّر رد المزوّد. بقي الطلب في حقل الكتابة لإعادة المحاولة.');
     });
@@ -1157,6 +1238,7 @@ import {translated,staticTranslations} from './omni-language.js';
   const orb=document.querySelector('.orb');
   const liveOrb=document.querySelector('.live-orb');
   const waveform=liveOrb.querySelector('path');
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let cloudVoice=false, muted=false, speaking=false, voiceEpoch=0;
   let captureAfter=0, reconnectAttempts=0;
   const stateLabels={
@@ -1173,16 +1255,18 @@ import {translated,staticTranslations} from './omni-language.js';
   };
   function setVoiceState(state){
     liveOrb.dataset.voice=state;
+    refreshVoiceControls(state);
     if(state==='speaking'){
       waveform.setAttribute('d','M0 32H35l6-7 6 16 6-23 6 30 6-19 6 8 6-23 6 35 7-28 7 20 6-14 6 5h57');
       delete liveOrb.dataset.signal;
-    }else if(state==='muted'||state==='thinking'||state==='transcribing'||state==='offline') {
+    }else if(state==='muted'||state==='thinking'||state==='transcribing'||state==='offline'||state==='idle'||state==='waiting') {
       waveform.setAttribute('d','M0 32H184');
       delete liveOrb.dataset.signal;
     }
     get('lina-state').textContent=(language==='en'?englishVoiceStates:stateLabels)[state];
   }
-  function paintVoice(samples,rms) {
+  function paintVoice(samples) {
+    if(reduceMotion.matches)return;
     if(!samples){waveform.setAttribute('d','M0 32H184');delete liveOrb.dataset.signal;return;}
     liveOrb.setAttribute('data-signal','');
     let line='M0 32';
@@ -1211,7 +1295,7 @@ import {translated,staticTranslations} from './omni-language.js';
     return typeof result.text==='string'?result.text.trim():'';
   }
   const transport=createVoiceTransport({
-    transcribe:voiceTranscribe,onText:text=>void send(text,true),onLevel:paintVoice,onState:setVoiceState,
+    transcribe:voiceTranscribe,onText:text=>void send(text,true),onLevel:samples=>{if(!speaking)paintVoice(samples);},onState:setVoiceState,
     onError:error=>{
       if(!navigator.onLine){setVoiceState('offline');return;}
       if(['rate_limit','transcription_unavailable','transcription_network'].includes(error.message)){
@@ -1273,6 +1357,7 @@ import {translated,staticTranslations} from './omni-language.js';
         const url=URL.createObjectURL(blob);
         const audio=new Audio(url);
         audio.playbackRate=Number(get('lina-rate').value)||1;
+        const stopPaint=paintWavPlayback(blob,audio,paintVoice);
         try{
           await new Promise((resolve,reject)=>{
             const done=error=>{
@@ -1290,6 +1375,7 @@ import {translated,staticTranslations} from './omni-language.js';
             audio.play().catch(done);
           });
         }finally{
+          stopPaint();
           URL.revokeObjectURL(url);
           if(speechRequest===controller)speaking=false;
         }
@@ -1394,14 +1480,13 @@ import {translated,staticTranslations} from './omni-language.js';
     };
     try{current.start();}catch{stopVoice('تعذّر بدء التعرف الصوتي.');}
   }
-  function stopVoice(message='الصوت متوقف. الميكروفون مغلق.') {
+  function stopVoice(message=say('الصوت متوقف. الميكروفون مغلق.','Voice stopped. Microphone is off.')) {
     voiceEpoch++;
     captureAfter=reconnectAttempts=0;
     voiceOn=false; voiceWaiting=false; muted=false;cloudVoice=false; clearTimeout(voiceTimer);
     transport.stop();
     clearCapture();
-    get('lina-mute').setAttribute('aria-pressed','false');
-    labelControl('lina-mute','كتم الميكروفون');
+    setVoiceState('idle');
     delete orb.dataset.voice;
     const current=recognition;
     recognition=null;
@@ -1444,12 +1529,31 @@ import {translated,staticTranslations} from './omni-language.js';
       }
     }else listen();
   }
-  function openLive(){
+  function openLive(startMic=false){
     const dialog=get('lina');
-    if(dialog.open)dialog.close();
+    if(dialog.open&&!dialog.classList.contains('lina-live'))dialog.close();
     dialog.classList.add('lina-live');
     if(!dialog.open)dialog.show();
-    if(!voiceOn)void activateVoice();
+    if(dialog.classList.contains('lina-mini'))setLiveSize('');
+    if(startMic&&!voiceOn)void activateVoice();
+  }
+  function refreshVoiceControls(state=liveOrb.dataset.voice){
+    const interrupt=voiceOn&&!muted&&['thinking','transcribing','speaking'].includes(state);
+    const text=!voiceOn?'تشغيل الميكروفون':muted?'إلغاء الكتم':interrupt?'قاطع الرد':'كتم الميكروفون';
+    get('lina-mic').setAttribute('aria-pressed',String(muted));
+    get('lina-mic').querySelector('use').setAttribute('href',muted?'#i-mute':'#i-mic');
+    labelControl('lina-mic',text);
+  }
+  function setLiveSize(size){
+    const dialog=get('lina');
+    dialog.classList.toggle('lina-mini',size==='mini');
+    dialog.classList.toggle('lina-full',size==='full');
+    for(const [id,pressed,off,on] of [
+      ['lina-float',size==='mini','تصغير','تكبير'],['lina-expand',size==='full','ملء النافذة','استعادة الحجم']
+    ]){
+      get(id).setAttribute('aria-pressed',String(pressed));
+      labelControl(id,pressed?on:off);
+    }
   }
   function labelControl(id,text){
     const button=get(id);
@@ -1464,48 +1568,48 @@ import {translated,staticTranslations} from './omni-language.js';
     return pressed;
   }
   get('voice-start').onclick=()=>{void activateVoice();};
-  get('lina-mic').onclick=()=>{void activateVoice();};
+  get('lina-mic').onclick=()=>{
+    if(!voiceOn){void activateVoice();return;}
+    if(!muted&&['thinking','transcribing','speaking'].includes(liveOrb.dataset.voice)){interruptVoice();return;}
+    toggleMute();
+  };
   get('lina-write').onclick=()=>{
     if(toggleLivePanel('lina-write','lina-writing','عرض المحادثة','إخفاء المحادثة'))get('chat-input').focus();
   };
   get('lina-settings').onclick=()=>{
-    get('lina').querySelector('.lina-preferences').open=toggleLivePanel('lina-settings','lina-settings-open','إعدادات الصوت','إخفاء الإعدادات');
+    get('lina').querySelector('.lina-preferences').open=toggleLivePanel('lina-settings','lina-settings-open','المزيد من خيارات لينا','إخفاء خيارات لينا');
   };
   get('lina-live-file').onclick=()=>attachment.click();
-  get('lina-live-camera').onclick=()=>get('lina-camera').click();
   get('cloud').addEventListener('change',()=>{
     if(get('cloud').checked)return;
     if(omniTask?.state==='running')omniTask.stop.click();
     if(voiceOn)stopVoice('أُوقف الصوت والإرسال إلى المزوّد بعد إلغاء الموافقة.');
   });
-  get('lina-cut').onclick=interruptVoice;
-  get('lina-mute').onclick=()=>{
+  function toggleMute(){
     if(!voiceOn)return;
     muted=!muted;
-    get('lina-mute').setAttribute('aria-pressed',String(muted));
-    labelControl('lina-mute',muted?'إلغاء الكتم':'كتم الميكروفون');
+    refreshVoiceControls();
     if(cloudVoice)transport.setMuted(muted);
     else if(muted){
       const current=recognition;recognition=null;current?.abort();
     }
     if(muted)setVoiceState('muted');
     else queueListening();
-  };
+  }
   get('lina-device').onchange=async()=>{
     if(!voiceOn||!cloudVoice)return;
     try{await transport.start(get('lina-device').value);transport.setMuted(muted);}
     catch{stopVoice('تعذّر تشغيل الميكروفون المحدد.');}
   };
-  for(const [key,klass,off,on] of [['lina-float','lina-mini','تصغير','تكبير'],['lina-expand','lina-full','ملء النافذة','استعادة الحجم']]){
-    get(key).onclick=()=>toggleLivePanel(key,klass,off,on);
-  }
+  get('lina-float').onclick=()=>setLiveSize(get('lina').classList.contains('lina-mini')?'':'mini');
+  get('lina-expand').onclick=()=>setLiveSize(get('lina').classList.contains('lina-full')?'':'full');
   get('voice-stop').onclick=()=>stopVoice();
   get('lina-end').onclick=()=>stopVoice();
   get('lina').addEventListener('close',()=>{
     if(get('lina').open)return;
     stopVoice();
     get('lina').classList.remove('lina-live','lina-mini','lina-full','lina-writing','lina-settings-open');
-    for(const [id,label] of [['lina-float','تصغير'],['lina-expand','ملء النافذة'],['lina-write','عرض المحادثة'],['lina-settings','إعدادات الصوت']]){
+    for(const [id,label] of [['lina-float','تصغير'],['lina-expand','ملء النافذة'],['lina-write','عرض المحادثة'],['lina-settings','المزيد من خيارات لينا']]){
       get(id).setAttribute('aria-pressed','false');
       labelControl(id,label);
     }
@@ -1518,4 +1622,17 @@ import {translated,staticTranslations} from './omni-language.js';
     if(!speaking)setVoiceState('offline');
   });
   window.addEventListener('online',()=>{if(voiceOn)queueListening();});
+  cleanUI=cleanTools({
+    get,node,say,contents,searchItems:()=>[...localSearchItems.values()],
+    taskCount:()=>tasks.filter(task=>task.state==='running').length,
+    serviceState:()=>serviceSummary,
+    cloudState:()=>({ready:cloudReady,error:providerError}),
+    openLina:text=>{
+      openLive();
+      if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();
+      get('chat-input').value=text;
+      get('chat-input').focus();
+    }
+  });
+  get('nexus-language').addEventListener('click',()=>refreshVoiceControls());
 })();

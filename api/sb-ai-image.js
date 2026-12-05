@@ -16,11 +16,8 @@ module.exports=async function(req,res){
  const settings=imageSettings();
  if(!settings.available){
   if(process.env.VERCEL_ENV==='preview')console.warn('SB_IMAGE_CONFIG',settings.missing.join(','));
+  if(settings.missing.includes('cloudflare_token_format'))return fail(res,503,'image_provider_auth');
   return fail(res,503,'image_disabled');
- }
- if(!/^[A-Za-z0-9._~+/=-]+$/.test(settings.token)){
-  if(process.env.VERCEL_ENV==='preview')console.warn('SB_IMAGE_DETAIL',JSON.stringify({stage:'settings',reason:'token_format'}));
-  return fail(res,503,'image_provider_auth');
  }
  const edit=b.operation==='edit';
  if(b.operation!==undefined&&!['generate','edit'].includes(b.operation))return fail(res,400,'invalid_request');

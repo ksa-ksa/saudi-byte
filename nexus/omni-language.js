@@ -1,4 +1,6 @@
 const labels=new Map(Object.entries({
+ 'المزيد من خيارات لينا':'More Lina options','إخفاء خيارات لينا':'Hide Lina options',
+ 'اختصارات سعودي بايت':'Saudi Byte shortcuts','حالة سعودي بايت':'Saudi Byte status',
  'سعودي بايت | الألعاب والكمبيوتر والتقنية':'Saudi Byte | Gaming, PCs and technology',
  'الإشعارات والمهام':'Notifications and tasks','القائمة الرئيسية':'Main menu','سعودي بايت Nexus Edition':'Saudi Byte Nexus Edition',
  'واجهة سعودي بايت':'Saudi Byte home','حالة فحص المتصفح':'Browser check status','أدوات NEXUS':'NEXUS tools',

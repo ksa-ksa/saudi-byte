@@ -39,17 +39,19 @@ export function calendar(rows,now=new Date()) {
 }
 export function attachOmniTools({get,node,download,request,start,external}){
   const entries=get('workspace-items'), status=get('workspace-status');
-  let records=[], snapshots=[], editing=null;
+  const say=(ar,en)=>document.documentElement.lang==='en'?en:ar;
+  let records=[], snapshots=[], forward=[], editing=null;
   try{
     const saved=JSON.parse(localStorage.getItem(workspaceKey)||'{}');
     records=cleanRecords(saved.records);
     snapshots=Array.isArray(saved.snapshots)?saved.snapshots.slice(-8).map(cleanRecords):[];
+    forward=Array.isArray(saved.forward)?saved.forward.slice(-8).map(cleanRecords):[];
   }catch{}
   function persist(){
-    try{localStorage.setItem(workspaceKey,JSON.stringify({records,snapshots}));return true;}
+    try{localStorage.setItem(workspaceKey,JSON.stringify({records,snapshots,forward}));return true;}
     catch{status.textContent='تعذّر حفظ التعديلات في المتصفح. صدّر نسخة إذا أردت الاحتفاظ بها.';return false;}
   }
-  function checkpoint(){snapshots=[...snapshots,records.map(x=>({...x}))].slice(-8);}
+  function checkpoint(){snapshots=[...snapshots,records.map(x=>({...x}))].slice(-8);forward=[];}
   function paint(){
     entries.replaceChildren();
     for(const record of records){
@@ -57,7 +59,7 @@ export function attachOmniTools({get,node,download,request,start,external}){
       row.append(node('strong',kinds[record.kind]+' · '+record.title+(record.completed?' ✓':'')));
       if(record.date)row.append(node('p',record.date));
       if(record.detail)row.append(node('p',record.detail));
-      const edit=node('button','تعديل'),del=node('button','حذف');
+      const edit=node('button',say('تعديل','Edit')),del=node('button',say('حذف','Delete'));
       edit.onclick=()=>{
         editing=record.id;
         get('workspace-kind').value=record.kind;
@@ -67,18 +69,19 @@ export function attachOmniTools({get,node,download,request,start,external}){
         get('workspace-title').focus();
       };
       del.onclick=()=>{
-        if(!confirm('حذف هذا العنصر المحلي؟'))return;
+        if(!confirm(say('حذف هذا العنصر المحلي؟','Delete this local item?')))return;
         checkpoint();records=records.filter(item=>item.id!==record.id);persist();paint();
       };
       row.append(edit,del);
       if(record.kind==='task'){
-        const toggle=node('button',record.completed?'أعد فتح المهمة':'أنهِ المهمة');
+        const toggle=node('button',record.completed?say('أعد فتح المهمة','Reopen task'):say('أنهِ المهمة','Complete task'));
         toggle.onclick=()=>{checkpoint();record.completed=!record.completed;persist();paint();};
         row.append(toggle);
       }
       entries.append(row);
     }
     get('workspace-undo').disabled=!snapshots.length;
+    get('workspace-redo').disabled=!forward.length;
   }
   get('workspace-reset').onclick=()=>{editing=null;get('workspace-form').reset();get('workspace-title').focus();};
   get('workspace-form').onsubmit=event=>{
@@ -95,9 +98,16 @@ export function attachOmniTools({get,node,download,request,start,external}){
     editing=null;event.target.reset();paint();
   };
   get('workspace-undo').onclick=()=>{
-    if(!snapshots.length||!confirm('استعادة حالة مساحة العمل قبل آخر تعديل؟'))return;
+    if(!snapshots.length||!confirm(say('استعادة حالة مساحة العمل قبل آخر تعديل؟','Undo the last workspace change?')))return;
+    forward=[...forward,records].slice(-8);
     records=snapshots.pop();persist();editing=null;get('workspace-form').reset();paint();
   };
+  get('workspace-redo').onclick=()=>{
+    if(!forward.length||!confirm(say('إعادة تطبيق تعديل مساحة العمل؟','Restore the workspace change?')))return;
+    snapshots=[...snapshots,records].slice(-8);
+    records=forward.pop();persist();editing=null;get('workspace-form').reset();paint();
+  };
+  get('nexus-language').addEventListener('click',paint);
   const exportJSON=()=>JSON.stringify({exportedAt:new Date().toISOString(),items:records},null,2);
   get('workspace-export').onclick=()=>download(exportJSON(),'nexus-workspace.json','application/json');
   const report=()=>records.map(row=>kinds[row.kind]+' — '+row.title+'\n'+row.date+'\n'+row.detail).join('\n\n');

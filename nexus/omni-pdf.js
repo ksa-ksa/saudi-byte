@@ -1,6 +1,6 @@
 const moduleURL='/nexus/pdf/pdfjs.mjs';
 
-export async function scannedPdfImage(file,signal) {
+export async function scannedPdfImage(file,signal,startPage=1) {
   const timeout=AbortSignal.any([signal,AbortSignal.timeout(12000)]);
   const {getDocument,PDFWorker}=await import(moduleURL);
   timeout.throwIfAborted();
@@ -16,7 +16,8 @@ export async function scannedPdfImage(file,signal) {
   try{
     const pdf=await loading.promise;
     timeout.throwIfAborted();
-    for(let number=1;number<=Math.min(pdf.numPages,2);number++){
+    if(!Number.isInteger(startPage)||startPage<1||startPage>pdf.numPages)throw Error('pdf_page_range');
+    for(let number=startPage;number<=Math.min(pdf.numPages,startPage+1);number++){
       const page=await pdf.getPage(number);
       const native=page.getViewport({scale:1});
       const viewport=page.getViewport({scale:Math.min(4,1400/Math.max(native.width,native.height))});
@@ -41,15 +42,16 @@ export async function scannedPdfImage(file,signal) {
     pen.fillStyle='#111';pen.font='18px sans-serif';
     let offset=0;
     for(const [index,canvas] of canvases.entries()){
-      pen.fillText('PDF page '+(index+1),12,offset+23);
+      pen.fillText('PDF page '+(startPage+index),12,offset+23);
       pen.drawImage(canvas,0,offset+34);
       offset+=canvas.height+34;
     }
     const jpeg=grid.toDataURL('image/jpeg',.83).split(',')[1];
     if(!jpeg||jpeg.length>2600000)throw Error('pdf_render');
-    return {attachment:{mime:'image/jpeg',data:jpeg},count:canvases.length,total:pdf.numPages};
+    return {attachment:{mime:'image/jpeg',data:jpeg},count:canvases.length,total:pdf.numPages,startPage};
   }catch(error){
     signal.throwIfAborted();
+    if(error.message==='pdf_page_range')throw error;
     throw Error('pdf_render',{cause:error});
   }finally{
     timeout.removeEventListener('abort',release);
