@@ -2,7 +2,7 @@
 
 const assert=require('node:assert/strict');
 const test=require('node:test');
-const {productURL,readProduct}=require('../lib/nexus-retail.cjs');
+const {productURL,readProduct,compareProducts}=require('../lib/nexus-retail.cjs');
 const {observed}=require('../lib/nexus-provider-meter.cjs');
 const {imageSettings}=require('../lib/nexus-image-settings.cjs');
 
@@ -29,6 +29,31 @@ test('image credentials stay separate from chat configuration and metrics omit u
   assert.equal(edit.model,'gemini-fixture');
   assert.deepEqual(imageSettings({VERCEL_ENV:'preview',SB_IMAGE_ENABLED:'true',SB_IMAGE_GEMINI_API_KEY:'image-key',SB_CF_ACCOUNT_ID:'invalid',SB_CF_AI_TOKEN:'worker-key'}).missing,['cloudflare_account']);
   assert.deepEqual(observed({headers:new Headers({'x-ratelimit-remaining-requests':'0','retry-after':'17'})},{total_tokens:321}),{requestsLeft:0,tokensLeft:null,tokens:321,retryAfter:17});
+});
+
+test('retail recovery follows only the same retailer and product identifier',async()=>{
+  const jarir='https://www.jarir.com/sa-en/old-product-223355.html';
+  const canonical='https://www.jarir.com/sa-en/new-product-223355.html';
+  const extra='https://www.extra.com/en-sa/phones/p/100373224';
+  const prior=global.fetch;
+  let redirect=canonical;
+  const calls=[];
+  global.fetch=async url=>{
+    calls.push(url.href);
+    if(url.href===jarir)return new Response(null,{status:302,headers:{Location:redirect}});
+    const body={'@type':'Product',name:'Test phone',mpn:'MATCH',url:url.href,offers:{price:99,priceCurrency:'SAR'}};
+    return new Response('<script type="application/ld+json">'+JSON.stringify(body)+'</script>',{headers:{'Content-Type':'text/html'}});
+  };
+  try{
+    const exact=await compareProducts([jarir,extra]);
+    assert.equal(exact.matches,true);
+    assert.equal(exact.offers[0].url,canonical);
+    redirect='https://www.jarir.com/sa-en/other-product-223356.html';
+    assert.equal((await compareProducts([jarir,extra])).offers[0].error,'retailer_unavailable');
+    redirect='https://www.extra.com/en-sa/phones/p/223355';
+    assert.equal((await compareProducts([jarir,extra])).offers[0].error,'retailer_unavailable');
+    assert(!calls.includes(redirect));
+  }finally{global.fetch=prior;}
 });
 
 test('image editing requires explicit attachment consent and Gemini approval before multipart upload',async()=>{

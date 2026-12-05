@@ -2,6 +2,7 @@
 const {imageSettings}=require('../lib/nexus-image-settings.cjs');
 const {parseAttachment}=require('../lib/omni-attachment.cjs');
 const meter=require('../lib/nexus-provider-meter.cjs');
+const transportCodes=new Set(['ECONNRESET','ECONNREFUSED','ENOTFOUND','EAI_AGAIN','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_SOCKET','ERR_TLS_CERT_ALTNAME_INVALID','UNABLE_TO_VERIFY_LEAF_SIGNATURE']);
 const limits=new Map();let day=-1,used=0;const WINDOW_MS=10000,WINDOW_MAX=100,DAILY_MAX=100;const model='@cf/black-forest-labs/flux-1-schnell';
 const imageEditor='@cf/black-forest-labs/flux-2-klein-4b';
 const fail=(res,status,error)=>{console.warn('SB_IMAGE',error);return res.status(status).json({error});};
@@ -48,6 +49,10 @@ module.exports=async function(req,res){
  if(decision.promptFeedback?.blockReason||['SAFETY','PROHIBITED_CONTENT','BLOCKLIST'].includes(candidate?.finishReason)||answer==='BLOCK')return fail(res,400,'image_blocked');
  if(candidate?.finishReason!=='STOP'||answer!=='ALLOW')return fail(res,503,'image_safety_unavailable');
  stage='provider';
+ if(!/^[A-Za-z0-9._~+/=-]+$/.test(settings.token)){
+  if(process.env.VERCEL_ENV==='preview')console.warn('SB_IMAGE_DETAIL',JSON.stringify({stage,reason:'token_format'}));
+  return fail(res,503,'image_provider_auth');
+ }
  const headers={Authorization:'Bearer '+settings.token};
  let body;
  if(edit){
@@ -80,5 +85,12 @@ module.exports=async function(req,res){
  }
  if(bytes[0]!==255||bytes[1]!==216||bytes[2]!==255){diagnostic('invalid_jpeg');return fail(res,502,'image_provider_response');}
  console.info('SB_IMAGE success');res.setHeader('Content-Type','image/jpeg');return res.status(200).send(bytes);
- }catch(e){if(disconnected.signal.aborted)return;const timeout=e?.name==='TimeoutError'||e?.name==='AbortError';console.warn('SB_IMAGE_DETAIL',JSON.stringify({stage,reason:timeout?'timeout':'transport_error'}));if(stage==='safety')return fail(res,503,'image_safety_unavailable');return fail(res,timeout?504:502,timeout?'image_provider_timeout':'image_provider');}
+ }catch(e){
+  if(disconnected.signal.aborted)return;
+  const timeout=e?.name==='TimeoutError'||e?.name==='AbortError';
+  const codes=[e?.cause?.code,...(e?.cause?.errors||[]).map(error=>error.code)].filter(code=>transportCodes.has(code));
+  console.warn('SB_IMAGE_DETAIL',JSON.stringify({stage,reason:timeout?'timeout':'transport_error',codes:[...new Set(codes)]}));
+  if(stage==='safety')return fail(res,503,'image_safety_unavailable');
+  return fail(res,timeout?504:502,timeout?'image_provider_timeout':'image_provider');
+ }
 };

@@ -32,9 +32,6 @@
 #nexus-content{display:block;width:100%;height:calc(100dvh - 146px);min-height:480px;border:1px solid #51212a;border-radius:14px;background:#080609}
 .top .brand img{width:80%;height:auto;margin-inline:auto}
 .stage .identity h1 img{max-width:80%}
-.stage .identity p{font-size:clamp(13px,1.3vw,21px);white-space:normal}
-:is(.stage .health h2,.stage .omni h2,.catalogue h2){font-size:clamp(15px,1.35vw,23px)}
-.quick a,.top .primary :is(a,button){font-size:clamp(12px,1.12vw,17px)}
 #nexus-language{font-size:12px;font-weight:800}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #lina.lina-live[open]:not(.lina-mini):not(.lina-full){inset:auto 12px 12px auto;width:min(100% - 24px,560px)}

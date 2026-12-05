@@ -82,6 +82,7 @@ import {translated,staticTranslations} from './omni-language.js';
     renderProviderUsage();
   }
   let language='ar', frameReady=false, activeSection='';
+  const say=(ar,en)=>language==='en'?en:ar;
   try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
   function frameLanguage(){
     const doc=frame.contentDocument;
@@ -189,6 +190,8 @@ import {translated,staticTranslations} from './omni-language.js';
 
   const tasks = [];
   const states = {running:'قيد التنفيذ',done:'اكتملت',failed:'تعذّرت',stopped:'توقفت'};
+  const englishStates={running:'Running',done:'Completed',failed:'Failed',stopped:'Stopped'};
+  get('nexus-language').addEventListener('click',()=>tasks.forEach(taskUI));
   const saveTask=taskHistory({get,node,states,privateMode:()=>get('lina-private').checked});
   function taskBadge() {
     const count = unread + tasks.filter(task => task.state === 'running').length;
@@ -197,7 +200,9 @@ import {translated,staticTranslations} from './omni-language.js';
   }
   function taskUI(task) {
     task.bar.value = task.percent;
-    task.status.textContent = task.percent + '% · ' + states[task.state] + (task.ended ? ' · '+Math.round((task.ended-task.began)/100)/10+' ث' : '');
+    task.status.textContent = task.percent + '% · ' + (language==='en'?englishStates:states)[task.state] + (task.ended ? ' · '+Math.round((task.ended-task.began)/100)/10+say(' ث',' s') : '');
+    task.stop.textContent=say('أوقف المهمة','Stop task');
+    if(task.retry)task.retry.textContent=say('أعد المحاولة','Try again');
     task.stop.disabled = task.state !== 'running';
     if(task.retry)task.retry.hidden=!['failed','stopped'].includes(task.state);
     taskBadge();
@@ -217,7 +222,7 @@ import {translated,staticTranslations} from './omni-language.js';
       task.state = 'stopped';
       task.ended=performance.now();
       taskUI(task);
-      get('task-message').textContent = 'أوقفت مهمة ' + title;
+      get('task-message').textContent = say('أوقفت مهمة ','Stopped: ') + title;
       failed?.(true);
     };
     row.append(node('strong',title),task.bar,task.status,task.stop);
@@ -228,7 +233,7 @@ import {translated,staticTranslations} from './omni-language.js';
       row.append(task.retry);
     }
     get('task-list').prepend(row);
-    get('task-message').textContent = 'بدأت مهمة ' + title;
+    get('task-message').textContent = say('بدأت مهمة ','Started: ') + title;
     tasks.unshift(task);
     const prune = tasks.findLastIndex((record, i) => i >= 20 && record.state !== 'running');
     if (prune >= 0) tasks.splice(prune,1)[0].row.remove();
@@ -244,14 +249,14 @@ import {translated,staticTranslations} from './omni-language.js';
       task.ended=performance.now();
       task.percent = 100;
       if(!get('tasks').open)unread++;
-      get('task-message').textContent = 'اكتملت مهمة ' + title;
+      get('task-message').textContent = say('اكتملت مهمة ','Completed: ') + title;
     }).catch(error => {
       if (signal.aborted) return;
       task.state = 'failed';
       task.ended=performance.now();
       row.append(node('span',String(error?.message||'تعذّر التنفيذ').slice(0,150)));
       if(!get('tasks').open)unread++;
-      get('task-message').textContent = 'تعذّرت مهمة ' + title;
+      get('task-message').textContent = say('تعذّرت مهمة ','Failed: ') + title;
       failed?.(false,error);
     }).finally(() => {
       taskUI(task);
@@ -275,9 +280,9 @@ import {translated,staticTranslations} from './omni-language.js';
     show('health');
     if (activeScan?.state === 'running') return activeScan;
     const output = get('health-result');
-    output.textContent = 'جارٍ الفحص…';
+    output.textContent = say('جارٍ الفحص…','Running check…');
     get('gauge-value').textContent = '0%';
-    get('gauge-label').textContent = 'تقدم الفحص';
+    get('gauge-label').textContent = say('تقدم الفحص','Check progress');
     const total = 7;
     let done = 0;
     const tick = progress => {
@@ -285,16 +290,17 @@ import {translated,staticTranslations} from './omni-language.js';
       get('gauge-value').textContent = Math.round(100 * done / total) + '%';
       get('gauge-arc').setAttribute('stroke-dasharray', (100 * done / total) + ' 100');
     };
-    activeScan = start('فحص المتصفح والاتصال', async ({signal, progress}) => {
+    activeScan = start(say('فحص المتصفح والاتصال','Browser and connection check'), async ({signal, progress}) => {
       const render = (id, val) => { get(id).textContent = val; tick(progress); };
-      render('cores', navigator.hardwareConcurrency ? navigator.hardwareConcurrency + ' خيوط' : 'غير متاح');
-      render('memory', navigator.deviceMemory ? '≈ ' + navigator.deviceMemory + ' GB' : 'غير متاح');
+      const unavailable=say('غير متاح','Unavailable');
+      render('cores', navigator.hardwareConcurrency ? navigator.hardwareConcurrency + say(' خيوط',' threads') : unavailable);
+      render('memory', navigator.deviceMemory ? '≈ ' + navigator.deviceMemory + ' GB' : unavailable);
       const context = document.createElement('canvas').getContext('webgl');
-      render('gpu', context ? 'WebGL متاح' : 'غير متاح');
+      render('gpu', context ? say('WebGL متاح','WebGL available') : unavailable);
       context?.getExtension('WEBGL_lose_context')?.loseContext();
       const estimate = await navigator.storage?.estimate?.().catch(() => null);
       signal.throwIfAborted();
-      render('storage', Number.isFinite(estimate?.usage) ? (estimate.usage / 1048576).toFixed(1) + ' MB' : 'غير متاح');
+      render('storage', Number.isFinite(estimate?.usage) ? (estimate.usage / 1048576).toFixed(1) + ' MB' : unavailable);
       const times = [];
       for (let i=0;i<3;i++) {
         try {
@@ -304,12 +310,12 @@ import {translated,staticTranslations} from './omni-language.js';
         } catch { signal.throwIfAborted(); }
         tick(progress);
       }
-      get('gauge-label').textContent = 'اكتمل الفحص';
+      get('gauge-label').textContent = say('اكتمل الفحص','Check complete');
       output.textContent = times.length
-        ? 'زمن الطلب إلى سعودي بايت: ' + times.join('، ') + ' ms\nردود: ' + times.length + ' من 3.\nالقياس يشمل الشبكة واستجابة الخادم.'
-        : 'اكتملت الخطوات المحلية. تعذّر قياس زمن الاتصال.';
+        ? say('زمن الطلب إلى سعودي بايت: ','Round trip to Saudi Byte: ') + times.join(say('، ', ', ')) + say(' ms\nردود: ',' ms\nResponses: ') + times.length + say(' من 3.\nالقياس يشمل الشبكة واستجابة الخادم.',' of 3.\nThe measurement includes network and server response time.')
+        : say('اكتملت الخطوات المحلية. تعذّر قياس زمن الاتصال.','Local checks completed. Latency could not be measured.');
     }, stopped => {
-      output.textContent = stopped ? 'أوقفت الفحص.' : 'تعذّر الفحص.';
+      output.textContent = stopped ? say('أوقفت الفحص.','Check stopped.') : say('تعذّر الفحص.','Check failed.');
       get('gauge-label').textContent = output.textContent;
     });
     return activeScan;
@@ -362,12 +368,12 @@ import {translated,staticTranslations} from './omni-language.js';
     const file = get('log-file').files[0];
     const filters = get('log-filter').value.toLowerCase().split('|').map(term=>term.trim()).filter(Boolean).slice(0,12);
     if (!file || file.size < 1 || file.size > 8*1024*1024 || !filters.length || !/\.(txt|log|csv|json)$/i.test(file.name)) {
-      report.textContent = 'اختر ملفًا نصيًا مدعومًا حتى 8 ميغابايت وأدخل كلمة بحث.';
+      report.textContent = say('اختر ملفًا نصيًا مدعومًا حتى 8 ميغابايت وأدخل كلمة بحث.','Choose a supported text file up to 8 MB and enter a search term.');
       return;
     }
     get('export-log').hidden = true;
-    report.textContent = 'جارٍ قراءة الملف…';
-    logJob = start('تحليل سجل محلي', async ({signal,progress}) => {
+    report.textContent = say('جارٍ قراءة الملف…','Reading the file…');
+    logJob = start(say('تحليل سجل محلي','Analyze local log'), async ({signal,progress}) => {
       const stream = file.stream().getReader();
       const abortRead = () => { void stream.cancel().catch(()=>{}); };
       signal.addEventListener('abort',abortRead,{once:true});
@@ -395,67 +401,82 @@ import {translated,staticTranslations} from './omni-language.js';
         }
         pending += decoder.decode();
         if (pending) inspect(pending);
-        report.textContent = 'السطور المطابقة: ' + matches + ' من ' + lineNumber + (matches>100?' (عرض أول 100)':'') + '\n' + lines.join('\n');
+        report.textContent = say('السطور المطابقة: ','Matching lines: ') + matches + say(' من ',' of ') + lineNumber + (matches>100?say(' (عرض أول 100)',' (showing the first 100)'):'') + '\n' + lines.join('\n');
         get('export-log').hidden = false;
       } finally {
         signal.removeEventListener('abort',abortRead);
         stream.releaseLock();
       }
-    }, stopped => { report.textContent = stopped ? 'أوقف تحليل السجل.' : 'تعذّر فتح السجل.'; });
+    }, stopped => { report.textContent = stopped ? say('أوقف تحليل السجل.','Log analysis stopped.') : say('تعذّر فتح السجل.','Could not open the log.'); });
   };
   get('export-log').onclick = () => download(report.textContent,'black-box-byte-report.txt');
 
   let radarJob, searchJob;
   const radarStatus = {none:'تعمل بصورة طبيعية',minor:'اضطراب جزئي',major:'اضطراب واسع',critical:'عطل حرج',maintenance:'صيانة',unavailable:'تعذّر الاتصال بالمصدر'};
+  const radarStatusEn={none:'Operational',minor:'Minor disruption',major:'Major disruption',critical:'Critical outage',maintenance:'Maintenance',unavailable:'Source unavailable'};
+  let currentRadarState='';
+  const radarState=items=>JSON.stringify(items.map(({name,status})=>[name,status]));
   function updateRadar() {
     if (radarJob?.state === 'running') return radarJob;
     const list = get('radar-results');
-    list.replaceChildren(node('li','جارٍ طلب الحالة…'));
-    radarJob = start('تحديث الرادار',async ({signal,progress}) => {
+    list.replaceChildren(node('li',say('جارٍ طلب الحالة…','Checking service status…')));
+    radarJob = start(say('تحديث الرادار','Refresh service radar'),async ({signal,progress}) => {
       const data = await request('/api/nexus?kind=radar',signal);
+      const states=language==='en'?radarStatusEn:radarStatus;
       const rows = data.items.map((item,i) => {
         const row = node('li');
         const source = external({title:item.name,url:item.url});
         if (source) row.append(source);
-        row.append(' · ' + (radarStatus[item.status]||radarStatus.unavailable));
+        row.append(' · ' + (states[item.status]||states.unavailable));
         if (item.status!=='unavailable' && item.description) row.append(' · ' + item.description);
         progress(i+1,data.items.length);
         return row;
       });
       list.replaceChildren(...rows);
       if (!data.items.some(item=>item.status!=='unavailable')) throw Error('upstream');
-      const time = new Intl.DateTimeFormat('ar-SA',{timeStyle:'short',dateStyle:'short'}).format(new Date(data.checkedAt));
+      const time = new Intl.DateTimeFormat(say('ar-SA','en-SA'),{timeStyle:'short',dateStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(data.checkedAt));
       list.after(get('radar-time')||node('p'));
       list.nextElementSibling.id='radar-time';
-      list.nextElementSibling.textContent='آخر تحقق: ' + time;
-    }, stopped => { if (stopped || list.children.length===1) list.replaceChildren(node('li',stopped?'أوقف تحديث الحالة.':'تعذّر تحميل الحالة.')); });
+      list.nextElementSibling.textContent=say('آخر تحقق: ','Last checked: ') + time;
+      currentRadarState=radarState(data.items);
+    }, stopped => { if (stopped || list.children.length===1) list.replaceChildren(node('li',stopped?say('أوقف تحديث الحالة.','Status check stopped.'):say('تعذّر تحميل الحالة.','Could not load service status.'))); });
     return radarJob;
   }
   get('refresh-radar').onclick = updateRadar;
   let radarWatch, radarSnapshot='';
   get('radar-watch').onchange=()=>{
-    clearInterval(radarWatch);
-    if(!get('radar-watch').checked)return;
-    radarWatch=setInterval(async()=>{
-      if(document.hidden||!get('radar').open)return;
-      const job=updateRadar();
-      if(!job)return;
-      await job.settled;
-      if(job.state!=='done')return;
-      const current=get('radar-results').textContent;
-      if(radarSnapshot&&radarSnapshot!==current){
-        unread++;
-        get('task-message').textContent='ترصد GLOBAL RADAR تغيّرًا في حالة إحدى الخدمات.';
-        taskBadge();
-      }
-      radarSnapshot=current;
-    },60000);
+    radarWatch?.abort();
+    const toggle=get('radar-watch');
+    if(!toggle.checked)return;
+    const controller=new AbortController();
+    radarWatch=controller;
+    radarSnapshot=currentRadarState;
+    let timer;
+    const schedule=()=>{timer=setTimeout(check,60000);};
+    async function check(){
+      try{
+        if(document.hidden||navigator.onLine===false)return;
+        if(get('radar').open){
+          const job=updateRadar();
+          await job.settled;
+          if(job.state!=='done')return;
+        }else{
+          const data=await request('/api/nexus?kind=radar',controller.signal);
+          if(!data.items.some(item=>item.status!=='unavailable'))return;
+          currentRadarState=radarState(data.items);
+        }
+        if(controller.signal.aborted)return;
+        if(radarSnapshot&&radarSnapshot!==currentRadarState){
+          unread++;
+          get('task-message').textContent=say('ترصد GLOBAL RADAR تغيّرًا في حالة إحدى الخدمات.','GLOBAL RADAR detected a service status change.');
+          taskBadge();
+        }
+        radarSnapshot=currentRadarState;
+      }catch{}finally{if(!controller.signal.aborted)schedule();}
+    }
+    controller.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
+    schedule();
   };
-  get('radar').addEventListener('close',()=>{
-    clearInterval(radarWatch);
-    get('radar-watch').checked=false;
-    radarSnapshot='';
-  });
   attachOmniTools({get,node,download,request,start,external});
   get('search-form').onsubmit = event => {
     event.preventDefault();
