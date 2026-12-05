@@ -1,4 +1,5 @@
 const tools=[
+  ['tools','مركز الأدوات','Tools center','سرعة الاتصال أدوات سعودي بايت تشخيص توافق جهاز toolbox speed tools'],
   ['lina','لينا OMNI','Lina OMNI','مساعد ذكاء صوت كتابة assistant voice chat'],
   ['health','مركز صحة الجهاز','Device health','فحص المعالج الذاكرة graphics CPU memory'],
   ['blackbox','مركز تشخيص الأعطال','Crash diagnosis center','الصندوق الأسود بلاك بوكس BLACK BOX BYTE PRO شاشة زرقاء رمز خطأ عطل لعبة سجل الأعطال تقارير logs bsod crash error'],
@@ -15,7 +16,7 @@ const dockKey='nexus-clean-dock-v1';
 export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount,serviceState,cloudState}){
   const dock=get('nexus-dock'), enabled=get('dock-enabled');
   const query=get('search-query'), results=get('smart-results');
-  const safeTools=new Set(tools.slice(0,6).map(([id])=>id));
+  const safeTools=new Set(tools.filter(([id])=>['lina','health','blackbox','radar','search','tasks'].includes(id)).map(([id])=>id));
   let chosen=[...safeTools];
   let searchPrograms=[], programRequest;
   try{
@@ -33,6 +34,7 @@ export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount
     const button=node('button',label);
     button.type='button';
     if(id==='lina')button.setAttribute('data-live-entry','');
+    else if(id==='tools')button.onclick=()=>{get('search').close();if(location.hash==='#tools'){history.replaceState(null,'',location.pathname+location.search);}location.hash='tools';};
     else if(id==='toolbox')button.onclick=()=>location.assign('/nexus/toolbox.html');
     else button.dataset.panel=id;
     return button;
@@ -42,7 +44,7 @@ export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount
     dock.replaceChildren(...tools.filter(([id])=>chosen.includes(id)).map(([id,ar,en])=>makeButton(say(ar,en),id)));
   }
   function dockSettings(){
-    get('dock-settings').replaceChildren(...tools.slice(0,6).map(([id,ar,en])=>{
+    get('dock-settings').replaceChildren(...tools.filter(([id])=>['lina','health','blackbox','radar','search','tasks'].includes(id)).map(([id,ar,en])=>{
       const label=node('label',null,'toggle'), box=node('input');
       box.type='checkbox';
       box.checked=chosen.includes(id);
