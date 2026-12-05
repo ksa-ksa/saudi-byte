@@ -1,4 +1,8 @@
 const labels=new Map(Object.entries({
+ 'سعودي بايت | الألعاب والكمبيوتر والتقنية':'Saudi Byte | Gaming, PCs and technology',
+ 'الإشعارات والمهام':'Notifications and tasks','القائمة الرئيسية':'Main menu','سعودي بايت Nexus Edition':'Saudi Byte Nexus Edition',
+ 'واجهة سعودي بايت':'Saudi Byte home','حالة فحص المتصفح':'Browser check status','أدوات NEXUS':'NEXUS tools',
+ 'مركز صحة الجهاز':'Device health center','قسم سعودي بايت':'Saudi Byte section','جلسة لينا الصوتية':'Lina voice session',
  'الإغلاق':'Close','إغلاق':'Close','البحث':'Search','جميع الأقسام':'All sections','أقسام سعودي بايت':'Saudi Byte sections',
  'تحدث مع لينا من أي قسم':'Talk to Lina from any section','افتح لينا OMNI':'Open Lina OMNI',
  'الملفات والذاكرة وإعدادات لينا':'Files, memory and Lina settings','عرض وتعديل المحادثة المحفوظة':'View and edit the saved conversation',
@@ -112,8 +116,8 @@ export function staticTranslations(root){
     if(english)textTargets.push({item,original,english:original.replace(original.trim(),english)});
   }
   const attrs=[];
-  for(const item of root.querySelectorAll('[aria-label],[title],[placeholder]')){
-    for(const key of ['aria-label','title','placeholder']){
+  for(const item of root.querySelectorAll('[aria-label],[title],[placeholder],[alt]')){
+    for(const key of ['aria-label','title','placeholder','alt']){
       const original=item.getAttribute(key);
       if(labels.has(original))attrs.push({item,key,original,english:labels.get(original)});
     }

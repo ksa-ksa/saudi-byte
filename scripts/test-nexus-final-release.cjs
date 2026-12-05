@@ -27,6 +27,7 @@ test('image credentials stay separate from chat configuration and metrics omit u
   const edit=imageSettings({SB_IMAGE_ENABLED:'true',SB_IMAGE_GEMINI_API_KEY:'image-key',SB_IMAGE_GEMINI_MODEL:'models/gemini-fixture',SB_CF_ACCOUNT_ID:'ab'.repeat(16),SB_CF_AI_TOKEN:'worker-key'});
   assert.equal(edit.available,true);
   assert.equal(edit.model,'gemini-fixture');
+  assert.deepEqual(imageSettings({VERCEL_ENV:'preview',SB_IMAGE_ENABLED:'true',SB_IMAGE_GEMINI_API_KEY:'image-key',SB_CF_ACCOUNT_ID:'invalid',SB_CF_AI_TOKEN:'worker-key'}).missing,['cloudflare_account']);
   assert.deepEqual(observed({headers:new Headers({'x-ratelimit-remaining-requests':'0','retry-after':'17'})},{total_tokens:321}),{requestsLeft:0,tokensLeft:null,tokens:321,retryAfter:17});
 });
 

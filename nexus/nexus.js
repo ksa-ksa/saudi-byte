@@ -47,7 +47,7 @@ import {translated,staticTranslations} from './omni-language.js';
   }
   let unread = 0;
   const frame=get('nexus-content'), shell=get('nexus-section'), heading=get('nexus-section-heading');
-  const localize=staticTranslations(document.body);
+  const localize=staticTranslations(document.documentElement);
   const providerEvents=new Map();
   function renderProviderUsage(){
     const text=(ar,en)=>language==='en'?en:ar;
