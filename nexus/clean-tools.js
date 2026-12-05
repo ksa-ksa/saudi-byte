@@ -56,7 +56,9 @@ export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount
   function cinemaLabel(){
     const active=home.classList.contains('cinema-clean');
     cinema.setAttribute('aria-pressed',String(active));
-    cinema.querySelector('span').textContent=active?say('الخروج من الوضع السينمائي','Exit cinema mode'):say('الوضع السينمائي','Cinema mode');
+    const name=active?say('الخروج من الوضع السينمائي','Exit cinema mode'):say('الوضع السينمائي','Cinema mode');
+    cinema.setAttribute('aria-label',name);
+    cinema.title=name;
   }
   cinema.onclick=()=>{home.classList.toggle('cinema-clean');cinemaLabel();};
 

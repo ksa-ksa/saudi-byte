@@ -304,6 +304,8 @@ export function attachOmniTools({get,node,download,request,start,external}){
       });
       const offers=data.offers.map(offer=>snapshot&&offer.retailer==='Jarir'?snapshot:offer);
       const money=new Intl.NumberFormat(english?'en-SA':'ar-SA',{style:'currency',currency:'SAR'});
+      const timeLabel=value=>new Date(value).toLocaleString(english?'en-SA':'ar-SA',{timeZone:'Asia/Riyadh'});
+      const snapshotDate=savedPage?.lastModified?say(' · تعديل الملف: ',' · File modified: ')+timeLabel(savedPage.lastModified):'';
       const list=node('ul');
       for(const offer of offers){
         const item=node('li');
@@ -311,8 +313,8 @@ export function attachOmniTools({get,node,download,request,start,external}){
         if(a)item.append(a);
         const stock={in_stock:say('متوفر وفق الصفحة','Listed in stock'),out_of_stock:say('غير متوفر','Out of stock'),unknown:say('التوفر غير مؤكد','Availability unconfirmed')};
         item.append(offer.error?' — '+say('السعر غير متاح من صفحة المتجر','Price unavailable from the retailer'):
-          ' — '+money.format(offer.price)+' · '+(offer===snapshot?say('من نسخة محفوظة، والسعر الحالي غير مؤكّد','Saved snapshot, current price unconfirmed'):
-            stock[offer.stock]+' · '+new Date(offer.checkedAt).toLocaleString(english?'en-SA':'ar-SA',{timeZone:'Asia/Riyadh'})));
+          ' — '+money.format(offer.price)+' · '+(offer===snapshot?say('من نسخة محفوظة، والسعر الحالي غير مؤكّد','Saved snapshot, current price unconfirmed')+snapshotDate:
+            say('سعر مباشر','Live quote')+' · '+stock[offer.stock]+' · '+timeLabel(offer.checkedAt)));
         list.append(item);
       }
       result.replaceChildren(list,node('p',sameProduct(...offers)?say('معرّفا الطراز متطابقان. راجع السعر والشحن والتوفر في المتجر قبل الشراء.','The product identifiers match. Check the current price, delivery, and availability at each store.'):

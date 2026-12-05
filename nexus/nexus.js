@@ -5,6 +5,7 @@ import {attachOmniTools} from './omni-tools.js';
 import {cleanTurns,conversationArchive,taskHistory} from './omni-history.js';
 import {translated,staticTranslations} from './omni-language.js';
 import {cleanTools} from './clean-tools.js';
+import {sectionView} from './section-view.js';
 
 (() => {
   const get = id => document.getElementById(id);
@@ -88,12 +89,14 @@ import {cleanTools} from './clean-tools.js';
   }
   let language='ar', frameReady=false, activeSection='';
   const say=(ar,en)=>language==='en'?en:ar;
+  const sectionsView=sectionView({frame,heading,filters:get('section-filters'),language:()=>language});
   try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
   function frameLanguage(){
     const doc=frame.contentDocument;
     if(doc&&doc.documentElement.lang!==language)doc.querySelector('.lang-switch button[data-lang="'+language+'"]')?.click();
   }
   function syncSection(){
+    const previous=activeSection;
     const slug=new URLSearchParams(location.hash.slice(1)).get('section');
     activeSection=contents.has(slug)?slug:'';
     shell.hidden=!activeSection;
@@ -103,7 +106,7 @@ import {cleanTools} from './clean-tools.js';
       item.classList.toggle('is-current',current);
       if(current)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
     }
-    if(!activeSection)return;
+    if(!activeSection){if(previous)window.scrollTo(0,0);return;}
     if(cleanUI&&voiceOn&&get('lina').classList.contains('lina-live')&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
     heading.textContent=contents.get(activeSection)[language];
     if(!frame.hasAttribute('src'))frame.src='/nexus/content.html?sb-section='+activeSection;
@@ -115,13 +118,17 @@ import {cleanTools} from './clean-tools.js';
     const program=new URLSearchParams(location.hash.slice(1)).get('program');
     const input=activeSection==='apps'&&program?.length<=100?child?.getElementById('q'):null;
     if(input){input.value=program;input.dispatchEvent(new Event('input',{bubbles:true}));}
+    sectionsView.refresh({reset:previous!==activeSection});
+    if(previous!==activeSection)sectionsView.jump();
     heading.focus({preventScroll:true});
   }
   frame.addEventListener('load',()=>{
     const child=frame.contentDocument;
     if(!child?.documentElement.classList.contains('nexus-section-page'))return;
     frameReady=true;
+    sectionsView.connect(child);
     frameLanguage();
+    sectionsView.refresh();
     frame.contentWindow.addEventListener('sb-page-opened',event=>{
       const slug=event.detail?.id;
       if(!activeSection||!contents.has(slug)||activeSection===slug)return;
@@ -129,6 +136,8 @@ import {cleanTools} from './clean-tools.js';
       activeSection=slug;
       heading.textContent=contents.get(slug)[language];
       history.replaceState(null,'',sectionURL(slug));
+      sectionsView.refresh({reset:true});
+      sectionsView.jump();
     });
     child.addEventListener('keydown',event=>{
       if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
@@ -140,10 +149,11 @@ import {cleanTools} from './clean-tools.js';
       const anchor=event.target.closest('a[href]');
       if(!anchor||anchor.hasAttribute('download')||event.defaultPrevented)return;
       const url=new URL(anchor.href,location.origin);
+      if(url.origin===location.origin&&url.pathname==='/ai-assistant.html'){event.preventDefault();openLive();return;}
       if(url.origin!==location.origin&&url.protocol==='https:'){
         anchor.target='_blank';anchor.rel='noopener noreferrer';return;
       }
-      const slug=url.searchParams.get('sb-section');
+      const slug=url.searchParams.get('sb-section')||new URLSearchParams(url.hash.slice(1)).get('section');
       if(url.origin===location.origin&&contents.has(slug)&&url.pathname==='/'){
         event.preventDefault();location.hash='section='+slug;
       }
@@ -170,6 +180,7 @@ import {cleanTools} from './clean-tools.js';
       if(item)item.textContent=next==='ar'?ar:en;
     }
     frameLanguage();
+    sectionsView.refresh();
     if(activeSection)heading.textContent=contents.get(activeSection)[language];
   }
   get('nexus-language').onclick=()=>{
@@ -183,6 +194,7 @@ import {cleanTools} from './clean-tools.js';
   syncSection();
   function show(id) {
     if(id==='search'&&cleanUI){cleanUI.openSearch();return;}
+    if(id==='lina'){openLive();if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();return;}
     const dialog = get(id);
     if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
     if (id==='tasks') { unread=0; taskBadge(); }
@@ -192,7 +204,7 @@ import {cleanTools} from './clean-tools.js';
     if(item?.hasAttribute('data-live-entry')) {
       const parent=item.closest('dialog');
       if(parent&&parent.id!=='lina')parent.close();
-      openLive(item.classList.contains('gem'));
+      openLive();
       return;
     }
     if (item?.dataset.panel) {
@@ -726,8 +738,13 @@ import {cleanTools} from './clean-tools.js';
     cleanUI?.refresh();
     get('cloud').disabled=!value?.assistant;
     get('lina-free-fallback').disabled=!value?.fallback;
-    get('cloud-note').textContent=value?.assistant?'المزوّد مهيّأ. الطلبات والمرفقات المختارة تُرسل بموافقتك.':'المعاينة تعمل بالأدوات المحلية. مزوّد المحادثة العامة غير مهيّأ.';
-  }).catch(()=>{cloudReady=false;cleanUI?.refresh();get('cloud-note').textContent=say('تعذّر التحقق من اتصال المزوّد.','Could not check provider availability.');});
+    renderCloudNote();
+  }).catch(()=>{cloudReady=false;cleanUI?.refresh();renderCloudNote();});
+  function renderCloudNote(){
+    get('cloud-note').textContent=cloudReady===null?say('جارٍ التحقق من اتصال المزوّد…','Checking provider availability…'):
+      cloudReady?say('المزوّد مهيّأ. الطلبات والمرفقات المختارة تُرسل بموافقتك.','The provider is configured. Your requests and selected attachments are sent with your consent.'):
+        say('أدوات المتصفح متاحة. تعذّر التحقق من توفر المزوّد.','Browser tools are available. Could not verify provider availability.');
+  }
 
   const attachment = get('attachment');
   let mediaFileUrl='';
@@ -1100,6 +1117,15 @@ import {cleanTools} from './clean-tools.js';
   async function send(raw,spoken=false) {
     const question=raw.trim().slice(0,1500);
     if (!question || omniTask?.state==='running') return;
+    get('lina-welcome').hidden=true;
+    if(spoken){
+      const voiceLanguage=spokenLanguageCommand(question);
+      if(voiceLanguage){
+        setVoiceLanguage(voiceLanguage);
+        reply(voiceLanguage==='en-US'?'Voice language switched to English.':'تم تغيير لغة الصوت إلى العربية.',false);
+        return;
+      }
+    }
     const mode=get('lina-mode').value;
     const past=turns.slice(-8);
     addTurn('user',question);
@@ -1195,7 +1221,7 @@ import {cleanTools} from './clean-tools.js';
     voiceWaiting=voiceOn;
     if(voiceOn)setVoiceState('thinking');
     omniTask=start('طلب لينا OMNI',async ({signal,progress})=>{
-      const language=/\p{Script=Arabic}/u.test(question)?'ar':'en';
+      const language=spoken&&mode!=='translate'?get('voice-language').value.slice(0,2):/\p{Script=Arabic}/u.test(question)?'ar':'en';
       const target=spoken&&!file&&cloudVoice&&mode==='translate'&&get('lina-translate-auto').checked
         ?(language==='ar'?'en':'ar'):get('lina-translate').value;
       const payload={question,lang:language,history:past,voice:voiceOn,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:'omni',consent:true,
@@ -1391,8 +1417,8 @@ import {cleanTools} from './clean-tools.js';
       }
     }
   }
-  function reply(text) {
-    addTurn('assistant',text);
+  function reply(text,save=true) {
+    if(save)addTurn('assistant',text);
     voiceWaiting=false;
     if(!voiceOn || !get('lina').open)return;
     cancelPlayback();
@@ -1462,7 +1488,7 @@ import {cleanTools} from './clean-tools.js';
       if(!text || !voiceOn || recognition!==current || spoken)return;
       spoken=true;
       reconnectAttempts=0;
-      void send(text);
+      void send(text,true);
     };
     current.onerror=event=>{
       if(!voiceOn || recognition!==current || event.error==='aborted'||event.error==='no-speech')return;
@@ -1505,16 +1531,18 @@ import {cleanTools} from './clean-tools.js';
   async function activateVoice(){
     if(voiceOn){interruptVoice();return;}
     const attempt=++voiceEpoch;
-    get('lina-state').textContent='أتحقق من مسار الصوت…';
+    get('lina-state').textContent=say('أتحقق من مسار الصوت…','Checking voice availability…');
     await cloudStatus;
     if(attempt!==voiceEpoch||!get('lina').open)return;
     const consent=get('cloud');
     const useCloud=Boolean(!get('lina-private').checked&&capabilities?.transcription&&navigator.mediaDevices?.getUserMedia&&globalThis.MediaRecorder);
-    if(!useCloud&&!recognizer){stopVoice('هذا المتصفح لا يدعم التعرف الصوتي هنا. يمكنك الكتابة.');return;}
+    if(!useCloud&&!recognizer){stopVoice(say('هذا المتصفح لا يدعم التعرف الصوتي هنا. يمكنك الكتابة.','Speech recognition is unavailable in this browser. You can still type.'));return;}
     const message=useCloud
-      ? 'هل تسمح باستخدام الميكروفون وإرسال المقاطع المنطوقة للتفريغ والنص وسياق المحادثة لمزوّد لينا؟ إذا لم يتوفر صوت محلي، يُرسل نص الرد إلى خدمة النطق.'
-      : 'قد يعالج المتصفح صوتك عبر خدمة التعرف التابعة له. هل تسمح بالجلسة؟';
+      ? say('هل تسمح باستخدام الميكروفون وإرسال المقاطع المنطوقة للتفريغ والنص وسياق المحادثة لمزوّد لينا؟ إذا لم يتوفر صوت محلي، يُرسل نص الرد إلى خدمة النطق.',
+        'Allow the microphone and send spoken clips for transcription, then send text and conversation context to Lina’s provider? If local speech is unavailable, the reply text goes to the speech provider.')
+      : say('قد يعالج المتصفح صوتك عبر خدمة التعرف التابعة له. هل تسمح بالجلسة؟','Your browser may process audio through its speech recognition service. Start the session?');
     if(!confirm(message)){stopVoice();return;}
+    get('lina-welcome').hidden=true;
     if(useCloud)consent.checked=true;
     const current=++voiceEpoch;
     voiceOn=true;cloudVoice=useCloud;
@@ -1529,14 +1557,56 @@ import {cleanTools} from './clean-tools.js';
       }
     }else listen();
   }
-  function openLive(startMic=false){
+  let welcomed=false;
+  function showWelcome(){
+    const message=get('lina-welcome');
+    message.textContent=say('هلا والله! أنا لينا، مساعدتك الذكية في سعودي بايت. كيف أقدر أساعدك اليوم؟ إذا حبيت تتكلم معي، اضغط على الميكروفون',
+      'Hi! I’m Lina, your AI assistant at Saudi Byte. How can I help you today? If you’d like to talk with me, press the microphone.');
+  }
+  function openLive(){
     const dialog=get('lina');
-    if(dialog.open&&!dialog.classList.contains('lina-live'))dialog.close();
     dialog.classList.add('lina-live');
     if(!dialog.open)dialog.show();
     if(dialog.classList.contains('lina-mini'))setLiveSize('');
-    if(startMic&&!voiceOn)void activateVoice();
+    if(!welcomed){
+      welcomed=true;
+      if(!get('remember').checked&&language==='en')setVoiceLanguage('en-US');
+      showWelcome();
+      get('lina-welcome').hidden=false;
+    }
   }
+  function spokenLanguageCommand(text){
+    const command=text.toLowerCase().replace(/[.!؟?،,]+$/g,'').replace(/[أإآ]/g,'ا').trim();
+    const english=/^(?:please )?(?:switch|change|set|speak)(?:(?: the)?(?: voice| spoken)? language)?(?: to| in)? (english|arabic)$/.exec(command);
+    if(english)return english[1]==='english'?'en-US':'ar-SA';
+    const arabic=/^(?:غيري?|غيّري?|بدلي?|بدّلي?|حولي?|حوّلي?|تكلمي?|خليك)(?: لغة الصوت| اللغة| اللغة الصوتية)?(?: الى| لل| لـ| ل| بـ| ب| على)?\s*(?:ال)?(انجليزية|عربية)$/.exec(command);
+    if(arabic)return arabic[1]==='عربية'?'ar-SA':'en-US';
+    return null;
+  }
+  function paintVoiceLanguage(){
+    const english=get('voice-language').value==='en-US';
+    const button=get('lina-voice-language');
+    button.dataset.voiceLanguage=english?'en':'ar';
+    const label=english?say('لغة الصوت: الإنجليزية. بدّل إلى العربية','Voice language: English. Switch to Arabic'):
+      say('لغة الصوت: العربية. بدّل إلى الإنجليزية','Voice language: Arabic. Switch to English');
+    button.setAttribute('aria-label',label);
+    button.title=label;
+  }
+  function setVoiceLanguage(value){
+    const selector=get('voice-language');
+    if(selector.value===value)return;
+    selector.value=value;
+    selector.dispatchEvent(new Event('change'));
+  }
+  get('lina-voice-language').onclick=()=>setVoiceLanguage(get('voice-language').value==='ar-SA'?'en-US':'ar-SA');
+  get('voice-language').addEventListener('change',()=>{
+    paintVoiceLanguage();
+    if(!voiceOn||muted)return;
+    if(cloudVoice)transport.discardRecording();
+    else if(recognition){const old=recognition;recognition=null;old.abort();}
+    if(!voiceWaiting&&!speaking)queueListening();
+  });
+  paintVoiceLanguage();
   function refreshVoiceControls(state=liveOrb.dataset.voice){
     const interrupt=voiceOn&&!muted&&['thinking','transcribing','speaking'].includes(state);
     const text=!voiceOn?'تشغيل الميكروفون':muted?'إلغاء الكتم':interrupt?'قاطع الرد':'كتم الميكروفون';
@@ -1608,6 +1678,7 @@ import {cleanTools} from './clean-tools.js';
   get('lina').addEventListener('close',()=>{
     if(get('lina').open)return;
     stopVoice();
+    get('lina-welcome').hidden=true;
     get('lina').classList.remove('lina-live','lina-mini','lina-full','lina-writing','lina-settings-open');
     for(const [id,label] of [['lina-float','تصغير'],['lina-expand','ملء النافذة'],['lina-write','عرض المحادثة'],['lina-settings','المزيد من خيارات لينا']]){
       get(id).setAttribute('aria-pressed','false');
@@ -1634,5 +1705,10 @@ import {cleanTools} from './clean-tools.js';
       get('chat-input').focus();
     }
   });
-  get('nexus-language').addEventListener('click',()=>refreshVoiceControls());
+  get('nexus-language').addEventListener('click',()=>{
+    refreshVoiceControls();paintVoiceLanguage();renderCloudNote();
+    if(!get('lina-welcome').hidden)showWelcome();
+    const state=liveOrb.dataset.voice, status=get('lina-state');
+    if(state&&[stateLabels[state],englishVoiceStates[state]].includes(status.textContent))status.textContent=(language==='en'?englishVoiceStates:stateLabels)[state];
+  });
 })();

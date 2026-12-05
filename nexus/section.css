@@ -13,3 +13,68 @@
 .nexus-section-page .page :is(input,select,textarea){color:#fff;background-color:#190d12;border-color:#68313a}
 .nexus-section-page .page :is(h1,h2,h3){line-height:1.35}
 .nexus-section-page a:focus-visible,.nexus-section-page button:focus-visible{outline:2px solid #ff8290;outline-offset:3px}
+
+/* The outer Nexus document owns the page header, navigation and scroll position. */
+html.nexus-section-page,
+.nexus-section-page body {
+  margin: 0;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: hidden !important;
+  background: #080607;
+}
+.nexus-section-page .shell,
+.nexus-section-page .main,
+.nexus-section-page main.content { height: auto; min-height: 0; overflow: visible }
+.nexus-section-page body .main { margin: 0 !important; width: 100% !important; padding: 0 !important; min-height: 0 !important }
+.nexus-section-page main.content { padding: 0 0 12px }
+.nexus-section-page :is(.topbar,.sb-mobile-bottom,.sb-home-return,.sb-sections-return,#home > .hero,body > footer,.sb-trust-links,#sb-companion-open,.sb-head-ai) {
+  display: none !important;
+}
+.nexus-section-page #home a[href^="/ai-assistant"] { display: none !important }
+.nexus-section-page .page.show { margin: 0; padding: 0; min-height: 0 }
+.nexus-section-page .page > :is(.section-head,.games-head) { margin: 0 0 10px; gap: 10px }
+.nexus-section-page .page > :is(.section-head,.games-head) :is(.section-kicker,h2) { display: none }
+.nexus-section-page .page :is(.section-head p,.games-head p) { color: #c0aeb6; font-size: .875rem }
+.nexus-section-page .page :is(h2,h3) { font-size: clamp(.9375rem,1.4vw,1.125rem) }
+.nexus-section-page .page :is(button,input,select,textarea) { font-size: .875rem }
+.nexus-section-page .page :is(.btn,input,select) { min-height: 40px }
+.nexus-section-page .page :is(.card,.game,.item,.launch,.sa-anime-card,.sb-stream-card,.sb-aw-card) {
+  background-color: #130d10;
+  border-color: #542631;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.nexus-section-page .page :is(.btn-red,.btn-p) {
+  background: #270810;
+  border: 1px solid #8c2b3d;
+  box-shadow: none;
+}
+.nexus-section-page .page .cacts { display: flex; flex-wrap: wrap; gap: 6px }
+.nexus-section-page .page .cacts > :is(a,button) { min-width: 0; width: auto; flex: 1 1 76px }
+.nexus-section-page .page :is(#appGrid,#gameGrid,#dealsGrid,#freeGrid,#movieGrid,#upcomingGrid,#saAnimeGrid,#sb-aw-grid) {
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,196px),1fr));
+  gap: clamp(10px,1.5vw,18px);
+}
+.nexus-section-page .nx-section-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block: 6px 12px;
+}
+.nexus-section-page .nx-section-toolbar :is(input,select) { max-width: 100% }
+.nexus-section-page #apps .toolbar .sbox { flex: 1 1 220px }
+.nexus-section-page #modal.show {
+  align-items: flex-start;
+  padding-block-start: calc(var(--nexus-viewport-top, 0px) + 58px);
+}
+.nexus-section-page #modal #box { max-height: max(220px,calc(var(--nexus-viewport-height, 700px) - 66px)) }
+@media (max-width: 760px) {
+  .nexus-section-page[data-nx-filters="closed"] .nx-foldable-filter { display: none !important }
+  .nexus-section-page .page :is(#appGrid,#gameGrid,#dealsGrid,#freeGrid,#movieGrid,#upcomingGrid,#saAnimeGrid,#sb-aw-grid) {
+    grid-template-columns: repeat(auto-fill,minmax(min(100%,145px),1fr));
+  }
+  .nexus-section-page .page :is(.btn,input,select) { min-height: 44px }
+}

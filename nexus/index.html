@@ -17,7 +17,7 @@
  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"سعودي بايت","alternateName":"SAUDI BYTE","url":"https://saudi-byte.vercel.app/","inLanguage":"ar"}</script>
  <link rel="stylesheet" href="/nexus/nexus.css?v=cinematic-02">
  <link rel="stylesheet" href="/nexus/reference-layout.css?v=reference-compact-01">
- <link rel="stylesheet" href="/nexus/omni.css?v=clean-mini-pro-01">
+ <link rel="stylesheet" href="/nexus/omni.css?v=unified-01">
  <script src="/nexus/nexus.js" defer></script>
 </head>
 <body>
@@ -49,7 +49,7 @@
      <h1 aria-label="سعودي بايت Nexus Edition"><img src="/nexus/reference-lockup.png" alt="" width="540" height="194"></h1>
      <p data-copy-en="Gaming, computers and tech in one place.">الألعاب والكمبيوتر والتقنية .. بمكان واحد.</p>
     </div>
-    <button type="button" id="cinema-mode" aria-pressed="false"><svg aria-hidden="true"><use href="#i-expand"/></svg><span data-copy-en="Cinema mode">الوضع السينمائي</span></button>
+    <button type="button" id="cinema-mode" aria-pressed="false" aria-label="الوضع السينمائي" title="الوضع السينمائي"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
    </div>
    <aside class="clean-sidebar">
     <article class="surface health">
@@ -94,7 +94,7 @@
    <button type="button" data-panel="health"><svg><use href="#i-pulse"/></svg><span><strong>مركز صحة الجهاز</strong><small>معلومات المتصفح وزمن الاتصال</small></span></button>
   </section>
  </main>
- <section id="nexus-section" hidden aria-labelledby="nexus-section-heading"><h2 id="nexus-section-heading" tabindex="-1"></h2><iframe id="nexus-content" title="قسم سعودي بايت" allow="camera 'none'; microphone 'none'; display-capture 'none'; geolocation 'none'"></iframe></section>
+ <section id="nexus-section" hidden aria-labelledby="nexus-section-heading"><div class="nexus-section-bar"><h2 id="nexus-section-heading" tabindex="-1"></h2><button type="button" id="section-filters" aria-expanded="false" aria-controls="nexus-content" hidden></button></div><iframe id="nexus-content" title="قسم سعودي بايت" allow="camera 'none'; microphone 'none'; display-capture 'none'; geolocation 'none'"></iframe></section>
  <div id="nexus-status" aria-label="حالة سعودي بايت"><span id="status-connection"></span><button type="button" id="status-services" data-panel="radar"></button><span id="status-lina"></span><button type="button" id="status-tasks" data-panel="tasks"></button><span id="status-provider" hidden></span></div>
  <nav id="nexus-dock" aria-label="اختصارات سعودي بايت" hidden></nav>
  <footer><a data-copy-en="Saudi Byte services" href="/#section=home">جميع وظائف سعودي بايت</a><a data-copy-en="Privacy" href="/privacy.html">الخصوصية</a><a data-copy-en="About" href="/about.html">عن الموقع</a></footer>
@@ -186,12 +186,14 @@
  <dialog id="workbench" aria-labelledby="code-name"><header><h2 id="code-name">محرر الأكواد والملفات</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>اكتب JSON أو الصق نصًا برمجيًا. تعرض الأداة فحص البنية لـ JSON وإحصاءات النص، دون تشغيل الكود.</p><form id="code-form"><label>النوع<select id="code-type"><option value="json">JSON</option><option value="text">نص أو كود</option></select></label><label>المحتوى<textarea id="code-input" rows="8" maxlength="100000" required spellcheck="false" dir="ltr"></textarea></label><button class="red">افحص المحتوى</button></form><pre id="code-result" aria-live="polite"></pre><button type="button" id="export-code" hidden>نزّل الناتج</button></dialog>
  <dialog id="lina" aria-labelledby="lina-name"><header><h2 id="lina-name" lang="en">LINA <em>OMNI</em></h2>
   <div class="lina-window-tools">
+   <button type="button" id="lina-voice-language" aria-label="لغة الصوت" title="لغة الصوت"><span dir="ltr" lang="en">AR / EN</span></button>
    <button type="button" id="lina-float" title="تصغير" aria-pressed="false"><svg aria-hidden="true"><use href="#i-minus"/></svg><span class="visually-hidden">تصغير</span></button>
    <button type="button" id="lina-expand" title="ملء النافذة" aria-pressed="false"><svg aria-hidden="true"><use href="#i-expand"/></svg><span class="visually-hidden">ملء النافذة</span></button>
    <button type="button" data-close aria-label="إغلاق">×</button>
   </div></header>
   <section class="lina-stage" aria-label="جلسة لينا الصوتية">
     <div class="live-orb" aria-hidden="true"><svg viewBox="0 0 184 65"><path d="M0 32H184"/></svg></div>
+    <p id="lina-welcome" hidden></p>
     <p id="lina-state" role="status">جاهزة للكتابة. الميكروفون مغلق.</p>
     <div class="lina-controls">
       <button type="button" id="lina-mic" title="تشغيل الميكروفون" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mic"/></svg><span class="visually-hidden">تشغيل الميكروفون</span></button>

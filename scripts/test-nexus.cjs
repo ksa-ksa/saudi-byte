@@ -135,13 +135,18 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
 
     await page.locator('.top .menu-trigger').click();
     await page.locator('#section-links [data-panel=lina]').click();
-    await page.locator('#voice-start').click();
+    await page.locator('#lina-welcome').filter({hasText:'هلا والله! أنا لينا'}).waitFor();
     assert.equal(await page.evaluate(()=>window.voiceStarts),0);
+    await page.locator('#lina-mic').click();
+    assert.equal(await page.evaluate(()=>window.voiceStarts),0);
+    await page.locator('#lina-voice-language').click();
+    assert.equal(await page.locator('#voice-language').inputValue(),'en-US');
+    await page.locator('#lina-voice-language').click();
     await page.locator('#chat-input').fill('احسب ٢٢ × ٣');
     await page.locator('#chat-form button').click();
     await page.locator('#chat p').filter({hasText:/^66$/}).waitFor();
     allowVoice=true;
-    await page.locator('#voice-start').click();
+    await page.locator('#lina-mic').click();
     assert.equal(await page.evaluate(()=>window.voiceStarts),1);
     await page.evaluate(()=>{
       const current=window.voiceTurn;
@@ -151,11 +156,15 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#chat p').filter({hasText:/^56$/}).waitFor();
     await page.locator('#lina-state').filter({hasText:'أستمع لك'}).waitFor();
     assert.equal(await page.evaluate(()=>window.voiceStarts),2);
-    await page.getByRole('button',{name:'قاطع وتحدث'}).click();
-    await page.locator('#voice-stop').click();
+    await page.evaluate(()=>{
+      const current=window.voiceTurn;
+      current.onresult({resultIndex:0,results:[[{transcript:'غيري اللغة للإنجليزية'}]]});
+      current.onend();
+    });
+    assert.equal(await page.locator('#voice-language').inputValue(),'en-US');
+    await page.locator('#lina-voice-language').click();
+    await page.locator('#lina-end').click();
     assert(await page.locator('#voice-stop').isDisabled());
-    await page.evaluate(()=>window.voiceTurn.onend());
-    assert.equal(await page.evaluate(()=>window.voiceStarts),2);
     allowVoice=false;
 
     await page.locator('#chat-input').fill('ابحثي بالويب عن Saudi Arabia ثم افتحي فحص الجهاز');
@@ -169,7 +178,7 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.getByRole('button',{name:'افحص المحتوى'}).click();
     await page.locator('#code-result').filter({hasText:'JSON صالح'}).waitFor();
     await page.locator('#workbench [data-close]').click();
-    await page.locator('#lina > .lina-preferences > summary').click();
+    await page.locator('#lina-settings').click();
     await page.locator('#remember').check();
     assert(await page.evaluate(()=>localStorage.getItem('nexus-omni-chat-1')));
     await page.locator('#lina-memory').click();
@@ -192,6 +201,7 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
 
     allowVoice=true;
     await page.locator('.stage .orb').click();
+    assert(!await page.locator('#lina-welcome').isVisible());
     assert.equal(await page.locator('.lina-controls > button').count(),4);
     assert(Math.abs((await page.locator('#lina').boundingBox()).width-360)<=1);
     await page.locator('#lina-mic').click();
@@ -213,7 +223,11 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     assert.equal(await page.locator('#nexus-section-heading').textContent(),'Games');
     const frame=page.frameLocator('#nexus-content');
     await frame.locator('html[lang=en]').waitFor();
-    await frame.locator('#sb-command-toggle').waitFor();
+    assert(!await frame.locator('#sb-command-toggle').isVisible());
+    assert(!await frame.locator('.topbar').isVisible());
+    await frame.locator('body').press('Control+k');
+    await page.locator('#search').waitFor();
+    await page.locator('#search [data-close]').click();
     await page.locator('#nexus-language').click();
     await frame.locator('html[lang=ar]').waitFor();
     await page.locator('a.brand').click();
@@ -294,6 +308,12 @@ test('Nexus Chromium: local tools, privacy, cancellation and regression anchors'
     await page.locator('#smart-results a').filter({hasText:'Bitwarden'}).click();
     await page.frameLocator('#nexus-content').locator('#q').waitFor();
     assert.equal(await page.frameLocator('#nexus-content').locator('#q').inputValue(),'Bitwarden');
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('#section-filters').waitFor();
+    assert(!await page.frameLocator('#nexus-content').locator('#sb-app-category').isVisible());
+    await page.locator('#section-filters').click();
+    await page.frameLocator('#nexus-content').locator('#sb-app-category').waitFor();
+    await page.setViewportSize({width:1440,height:920});
     await page.locator('a.brand').click();
     await page.locator('.top .menu-trigger').click();
     await page.locator('#menu details summary').click();
