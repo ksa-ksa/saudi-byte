@@ -1913,3 +1913,5 @@ import {mountHomeSports} from './home-sports.js';
   mountHomeSports({get,node,say});
   openLinkedPanel();
 })();
+
+;(()=>{if(!location.hostname.startsWith('saudi-99-preview'))return;const key='sb-preview-presence-v1';let id;try{id=localStorage.getItem(key);if(!/^[0-9a-f-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem(key,id)}}catch{return}const tick=()=>{if(document.visibilityState!=='visible')return;fetch('https://fsctbkyzgckbuxejiaxe.supabase.co/rest/v1/rpc/sb_preview_heartbeat',{method:'POST',headers:{apikey:'sb_publishable_XpTnggE5lZfaG334Il-eIg_utGn32dI','Content-Type':'application/json'},body:JSON.stringify({p_session:id}),cache:'no-store'}).catch(()=>{})};tick();setInterval(tick,30000);document.addEventListener('visibilitychange',tick)})();
