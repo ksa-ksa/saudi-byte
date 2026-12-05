@@ -274,6 +274,7 @@ import {mountMyByte} from './my-byte.js';
       paintPrimaryNav();
       heading.textContent=contents.get(slug)[language];
       history.replaceState(null,'',sectionURL(slug));
+      myByte?.remember(heading.textContent,sectionURL(slug));myByte?.render();
       renderSectionNav();
       sectionsView.refresh({reset:true});
       sectionsView.jump();
