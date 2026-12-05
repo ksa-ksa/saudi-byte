@@ -115,6 +115,7 @@ html,body{max-width:100%;overflow-x:clip}
         #tv .tv-channel{width:100%;text-align:right;justify-content:flex-start;min-height:42px;white-space:normal;font-size:13px}
         #tv .tv-channel.active{border-color:#c8101e;background:#2a1114;color:#fff}
         #tv .tv-channel:after{content:"";display:none}
+        #tv .tv-channel[hidden],#tv .tv-channel[data-tv-unavailable="1"],#tv #tv-official-fallback[hidden],#tv #tv-official-link[hidden]{display:none!important}
         @media(max-width:760px){#tv-layout{grid-template-columns:1fr!important}#tv-channel-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));max-height:none!important}#tv-channel-list .section-kicker{grid-column:1/-1}}
       </style>
 <style id="sb-facets-css">
