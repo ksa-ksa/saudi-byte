@@ -51,6 +51,10 @@ section=section.replace(/<option value="(?:sb-upgrade|sb-fix)"[^>]*>[\s\S]*?<\/o
  .replaceAll('مقارنة القطع والبرامج','مقارنة القطع').replaceAll('Compare hardware & apps','Compare hardware').replaceAll('Hardware and software comparison','Hardware comparison')
  .replace('data-ar="استخدم نفس الاختبار والإعدادات للقطعتين، ونفس مدة الترخيص للبرامج." data-en="Use identical benchmark settings for hardware and the same license period for software.">استخدم نفس الاختبار والإعدادات للقطعتين، ونفس مدة الترخيص للبرامج.','data-ar="استخدم نفس الاختبار والإعدادات للقطعتين." data-en="Use identical benchmark settings for both components.">استخدم نفس الاختبار والإعدادات للقطعتين.');
 if(/<option value="(?:sb-upgrade|sb-fix)"/.test(section))throw Error('Retired tool selector remains');
+fs.copyFileSync(path.join(root,'nexus','ultimate-sections.js'),path.join(artifacts,'ultimate-sections.js'));
+execFileSync(process.execPath,['--check',path.join(artifacts,'ultimate-sections.js')]);
+execFileSync(process.execPath,['--check',path.join(root,'api','sb-ultimate-news.js')]);
+section=section.replace('</body>','<script defer src="/nexus/ultimate-sections.js"></script></body>');
 fs.writeFileSync(path.join(artifacts,'content.html'),section);
 const replacement = fs.readFileSync(path.join(root,'nexus','index.html'),'utf8').replace('<!-- NEXUS_ROBOTS -->',isProduction?'':'<meta name="robots" content="noindex,nofollow">');
 
