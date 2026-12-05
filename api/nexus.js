@@ -6,11 +6,11 @@ const {imageSettings}=require('../lib/nexus-image-settings.cjs');
 
 const monitored = [
   {name:'Epic Games',origin:'https://status.epicgames.com',group:'gaming',detail:'Fortnite / Epic Games Store'},
-  {name:'Roblox',origin:'https://status.roblox.com',group:'gaming'},
   {name:'Discord',origin:'https://discordstatus.com',group:'social',detail:'Voice / chat'},
-  {name:'Twitch',origin:'https://status.twitch.tv',group:'social',detail:'Streaming'}
+  {name:'Twitch',origin:'https://status.twitch.com',group:'social',detail:'Streaming'}
 ];
 const referenceServices=[
+  {name:'Roblox',url:'https://status.roblox.com/',group:'gaming'},
   {name:'Steam',url:'https://steamstat.us/',group:'gaming',source:'community'},
   {name:'PlayStation Network',url:'https://status.playstation.com/',group:'gaming'},
   {name:'Xbox Network',url:'https://support.xbox.com/en-US/xbox-live-status',group:'gaming'},
