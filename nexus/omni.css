@@ -311,3 +311,22 @@ body:has(#nexus-section:not([hidden])) > .top { position: sticky; top: 0; z-inde
 #radar .radar-help p{font-size:12px;margin:3px 0}
 #radar .radar-help a{border:1px solid #8a3c50;background:#381520;border-radius:8px;padding:8px 12px;font-size:12px;text-decoration:none}
 @media(max-width:520px){#radar{padding:12px}#radar :is(#radar-results,#radar-references){grid-template-columns:1fr}}
+
+/* SPEED PRO home card */
+#legacy-health-controls[hidden]{display:none!important}
+.stage .clean-sidebar .home-speed{position:relative;isolation:isolate;border:1px solid #e02b46;border-radius:17px;background:radial-gradient(ellipse at bottom,#48101e 0,transparent 70%),linear-gradient(145deg,#230e16,#100b0f 65%);box-shadow:0 0 15px #f3223e35,inset 0 0 16px #f3223e19;overflow:hidden;gap:10px}
+.stage .clean-sidebar .home-speed:before{content:'';position:absolute;inset:auto -15% -22% -15%;height:55%;border-radius:50% 50% 0 0;background:radial-gradient(circle,#f52d4c 1px,transparent 1.7px) 0 0/8px 8px;transform:perspective(140px) rotateX(36deg);opacity:.21;z-index:-1;pointer-events:none}
+.stage .clean-sidebar .home-speed header svg{width:33px;height:33px;color:#ff7089;filter:drop-shadow(0 0 5px #ed1743);stroke-width:1.6}
+.home-speed-mark{margin-inline-start:auto;color:#ff2347;letter-spacing:2px;font:italic bold 20px Arial}
+.stage .clean-sidebar .home-speed .health-metrics>div{background:#120b10;border:1px solid #68313e;border-radius:9px;padding:7px 9px}
+.stage .clean-sidebar .home-speed .health-metrics dt svg{color:#ff5371;filter:drop-shadow(0 0 4px #ed1743)}
+.home-speed .health-metrics dd{display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums}
+.home-speed dd small{font:10px Arial;color:#b9a0a8}
+.speed-mini-status{display:flex;justify-content:center;align-items:center;gap:7px;font-size:12px;color:#f8dce4;min-height:22px}
+.speed-mini-status svg{width:19px;height:19px;color:#ff4561}
+.speed-mini-status:before,.speed-mini-status:after{content:'';height:1px;width:25px;background:linear-gradient(90deg,transparent,#ff3759)}
+.speed-mini-status:after{transform:rotate(180deg)}
+.speed-mini-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.speed-mini-actions a{display:grid;place-items:center;text-align:center;min-height:44px;padding:6px 9px;border:1px solid #8a3447;background:#1a1117;border-radius:9px;font-weight:700;font-size:.875rem;color:#f4dfe5}
+.speed-mini-actions .mini-start{background:linear-gradient(145deg,#bd1432,#72091d);border-color:#ff4d67;box-shadow:0 0 12px #ff204a55,inset 0 0 12px #ff54632c;color:white}
+.speed-mini-actions a:focus-visible{outline:2px solid white;outline-offset:3px}
