@@ -1,4 +1,6 @@
 const tools=[
+  ['sports','مباريات كرة القدم','Football matches','رياضة مباريات كرة قدم الدوري السعودي الخليجي العالمي sports football'],
+  ['my-byte','مساحتي والمفضلة','My Byte and favorites','تقويم تنبيهات المفضلة سجل التصفح calendar alerts favorites'],
   ['tools','مركز الأدوات','Tools center','سرعة الاتصال أدوات سعودي بايت تشخيص توافق جهاز toolbox speed tools'],
   ['lina','لينا OMNI','Lina OMNI','مساعد ذكاء صوت كتابة assistant voice chat'],
   ['health','مركز صحة الجهاز','Device health','فحص المعالج الذاكرة graphics CPU memory'],
@@ -13,7 +15,7 @@ const tools=[
 const normalize=value=>value.normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').trim();
 const dockKey='nexus-clean-dock-v1';
 
-export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount,serviceState,cloudState}){
+export function cleanTools({myByte,get,node,say,contents,openLina,searchItems,taskCount,serviceState,cloudState}){
   const dock=get('nexus-dock'), enabled=get('dock-enabled');
   const query=get('search-query'), results=get('smart-results');
   const safeTools=new Set(tools.filter(([id])=>['lina','health','blackbox','radar','search','tasks'].includes(id)).map(([id])=>id));
@@ -35,6 +37,7 @@ export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount
     button.type='button';
     if(id==='lina')button.setAttribute('data-live-entry','');
     else if(id==='tools')button.onclick=()=>{get('search').close();if(location.hash==='#tools'){history.replaceState(null,'',location.pathname+location.search);}location.hash='tools';};
+    else if(id==='sports')button.onclick=()=>location.assign('/nexus/sports.html');
     else if(id==='toolbox')button.onclick=()=>location.assign('/nexus/toolbox.html');
     else button.dataset.panel=id;
     return button;
@@ -77,7 +80,7 @@ export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount
       item.href=href;item.rel='noopener noreferrer';item.target='_blank';
       rows.push(item);
     }
-    results.replaceChildren(...rows.slice(0,10).map(control=>{const row=node('li');row.append(control);return row;}));
+    const seen=new Set();const unique=rows.filter(c=>{const id=c.tagName==='A'?c.getAttribute('href'):normalize(c.textContent);if(seen.has(id))return false;seen.add(id);return true;});results.replaceChildren(...unique.slice(0,15).map(control=>{const row=node('li');row.append(control);if(control.tagName==='A'&&myByte?.canSave(control.href)){const star=node('button','☆');star.type='button';star.setAttribute('aria-label',say('حفظ في المفضلة','Save to favorites'));star.onclick=()=>{const saved=myByte.save(control.textContent,control.href);star.textContent=saved?'★':'☆';};row.append(star);}return row;}));
     if(!rows.length)results.append(node('li',say('لا توجد نتيجة محلية. يمكنك فتح العبارة في لينا أو اختيار البحث الخارجي.','No local match. Open your query in Lina or choose external search.')));
   }
   query.addEventListener('input',localResults);
