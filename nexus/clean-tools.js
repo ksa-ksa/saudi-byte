@@ -114,15 +114,15 @@ export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount
     const status=serviceState();
     services.textContent=status===null?say('الخدمات: لم تُفحص','Services: not checked'):status.available===0?
       say('الخدمات: تعذّر التحقق','Services: check unavailable'):
-      say('خدمات الألعاب العاملة: ','Gaming services operational: ')+status.operational+'/'+status.total;
+      say('خدمات تعمل: ','Operational services: ')+status.operational+' · '+say('غير مؤكدة: ','Unknown: ')+(status.total-status.available);
     const cloud=cloudState();
     lina.textContent=cloud.ready===null?say('لينا: جارٍ التحقق','Lina: checking'):
-      cloud.ready?say('لينا: المزوّد مهيّأ','Lina: provider configured'):say('لينا: أدوات محلية','Lina: local tools');
+      cloud.ready?say('لينا: افتح المساعد','Lina: open assistant'):say('لينا: الأدوات المحلية متاحة','Lina: local tools available');
     tasks.textContent=say('المهام الجارية: ','Running tasks: ')+taskCount();
     provider.hidden=!cloud.error;
     provider.dataset.error=String(Boolean(cloud.error));
-    provider.textContent=cloud.error===429?say('آخر رد للمزوّد: حد الاستخدام','Last provider response: usage limit'):
-      cloud.error?say('آخر رد للمزوّد: تعذّر الطلب','Last provider response: request failed'):'';
+    provider.textContent=cloud.error===429?say('لينا مشغولة حاليًا، حاول لاحقًا','Lina is busy; try again later'):
+      cloud.error?say('تعذّرت إجابة لينا، جرّب الأدوات المحلية','Lina could not respond; try local tools'):'';
   }
   for(const event of ['online','offline'])window.addEventListener(event,refresh);
   get('nexus-language').addEventListener('click',()=>{renderDock();dockSettings();localResults();refresh();});
