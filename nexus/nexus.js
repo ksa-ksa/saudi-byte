@@ -18,7 +18,7 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
   };
   const sectionURL = section => '/#section=' + encodeURIComponent(section);
   const sections = [
-    ['games','الألعاب','Games'],['mods','المودات','Mods'],['apps','البرامج والأدوات','Software and tools'],['lab','التجميعات ومختبر الأداء','PC builds and benchmarks'],
+    ['games','الألعاب','Games'],['mods','المودات','Mods'],['apps','البرامج والتنزيلات','Software and downloads'],['lab','تجميعات الكمبيوتر','PC builds'],
     ['deals','العروض','Deals'],['free','المجانيات','Free games'],['upcoming','الألعاب القادمة','Upcoming games'],['guides','الشروحات والأخبار','Guides and news'],
     ['health','صحة الجهاز','Device health'],['movies','الأفلام والمسلسلات','Film and TV'],['anime','الأنمي','Anime'],['tv','التلفزيون','Television'],
     ['themes','الثيمات','Themes'],['trending','الرائج','Trending']
@@ -140,18 +140,16 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
   try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
   const categoryGroups=[
     {ar:'الألعاب والمودات',en:'Games and mods',ids:[['games','i-game','مكتبة الألعاب','Game library'],['mods','i-layers','ورشة المودات','Mod workshop'],['trending','i-spark-menu','المودات الرائجة','Trending mods'],['upcoming','i-clock-menu','الإصدارات القادمة','Upcoming games'],['deals','i-tag','العروض','Deals'],['free','i-tag','الألعاب المجانية','Free games']]},
-    {ar:'التقنية والكمبيوتر',en:'Technology and PC',ids:[['apps','i-layers'],['lab','i-chip','تجميعات ومختبر الأداء','Builds and benchmarks'],['health','i-pulse'],['themes','i-gpu'],['guides','i-book']]},
+    {ar:'التقنية والكمبيوتر',en:'Technology and PC',ids:[['apps','i-layers'],['lab','i-chip','تجميعات الكمبيوتر','PC builds'],['health','i-pulse'],['themes','i-gpu'],['guides','i-book']]},
     {ar:'الترفيه',en:'Entertainment',ids:[['movies','i-film'],['anime','i-spark-menu'],['tv','i-tv-menu']]},
     {ar:'خدمات سعودي بايت',en:'Saudi Byte services',ids:[['home','i-home']]}
   ];
   const toolGroups={
-    lab:{select:'sb-lab-category',default:'sb-upgrade',items:[
+    lab:{select:'sb-lab-category',default:'sb-builder',items:[
       ['sb-builder','i-chip','بناء تجميعة','PC builder'],
-      ['sb-upgrade','i-pulse','ترقية الجهاز والأداء','Upgrade and performance'],
-      ['sb-compare','i-layers','مقارنة القطع والبرامج','Hardware and software comparison'],
+      ['sb-compare','i-layers','مقارنة القطع','Hardware comparison'],
       ['sb-hardware-compare','i-tag','أسعار القطع','Part prices'],
-      ['sb-fix','i-game','حل مشاكل الألعاب','Game troubleshooting'],
-      ['labGrid','i-box','مصادر وأدوات','Resources']]},
+      ['labGrid','i-box','مراجع القطع','Hardware references']]},
     health:{select:'sb-health-category',default:'sb-protection-health',items:[
       ['sb-protection-health','i-pulse','النظام والتحديثات','System and updates'],
       ['sb-pc','i-chip','المواصفات والتعريفات','Specs and drivers'],
@@ -184,6 +182,12 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
         nav.append(item);
       }
     }
+    const contextual={
+      games:[['i-chip','توافق جهازك مع الألعاب','Game compatibility','/#section=health&tool=sb-compat'],['i-box','تشخيص الأعطال','Crash diagnosis','#blackbox'],['i-radar','حالة السيرفرات','Game server status','#radar']],
+      apps:[['i-box','تشخيص أخطاء البرامج','App error diagnosis','#blackbox'],['i-pulse','فحص النظام والتحديثات','System and updates','/#section=health&tool=sb-protection-health']],
+      guides:[['i-box','مركز تشخيص الأعطال','Crash diagnosis','#blackbox']]
+    }[activeSection];
+    if(contextual){tools.hidden=false;tools.append(node('span',say('اختصارات مرتبطة','Related shortcuts'),'nexus-nav-label'));for(const [icon,ar,en,href] of contextual){const item=link('',href);item.className='nexus-section-tab';item.append(menuIcon(icon),node('span',say(ar,en)));if(href==='#blackbox'||href==='#radar'){item.addEventListener('click',e=>{e.preventDefault();show(href.slice(1));});}tools.append(item);}}
     const config=toolGroups[activeSection];
     if(config){
       const label=node('span',say('أدوات القسم','Section tools'),'nexus-nav-label');tools.append(label);
@@ -221,6 +225,9 @@ import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
   function syncSection(){
     const previous=activeSection;
     const slug=new URLSearchParams(location.hash.slice(1)).get('section');
+    const oldTool=new URLSearchParams(location.hash.slice(1)).get('tool');
+    if(slug==='lab'&&oldTool==='sb-upgrade'){history.replaceState(null,'',toolURL('lab','sb-builder'));}
+    if(slug==='lab'&&oldTool==='sb-fix'){history.replaceState(null,'','/#blackbox');show('blackbox');return;}
     if(slug==='health'&&new URLSearchParams(location.hash.slice(1)).get('tool')==='sb-speed'){location.replace('/nexus/speed-pro.html');return;}
     activeSection=contents.has(slug)?slug:'';
     paintMenuCurrent(activeSection);
