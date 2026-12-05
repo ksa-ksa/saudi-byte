@@ -8,6 +8,7 @@ import {cleanTools} from './clean-tools.js';
 import {sectionView} from './section-view.js';
 import {diagnosis,identify,mountBlackbox} from './blackbox-pro.mjs';
 import {mountMyByte} from './my-byte.js';
+import {mountHomeSports} from './home-sports.js';
 
 (() => {
   const get = id => document.getElementById(id);
@@ -1907,7 +1908,6 @@ import {mountMyByte} from './my-byte.js';
     const state=liveOrb.dataset.voice, status=get('lina-state');
     if(state&&[stateLabels[state],englishVoiceStates[state]].includes(status.textContent))status.textContent=(language==='en'?englishVoiceStates:stateLabels)[state];
   });
-  function refreshHomeSpeed(){let last;try{const records=JSON.parse(localStorage.getItem('sb-speed-pro-history-v1')||'[]');if(Array.isArray(records))last=records[0];}catch{}const valid=last&&['ping','down','up','jitter'].some(k=>Number.isFinite(last[k]));for(const k of ['ping','down','up','jitter']){const v=get('home-speed-'+k);if(v)v.textContent=valid&&Number.isFinite(last[k])?last[k].toFixed(1):'—';}const state=get('home-speed-state');if(state)state.textContent=valid?say('آخر نتيجة محفوظة','Last saved result'):say('جاهز للاختبار','Ready to test');}
-  refreshHomeSpeed();window.addEventListener('pageshow',refreshHomeSpeed);window.addEventListener('storage',refreshHomeSpeed);get('nexus-language').addEventListener('click',refreshHomeSpeed);
+  mountHomeSports({get,node,say});
   openLinkedPanel();
 })();
