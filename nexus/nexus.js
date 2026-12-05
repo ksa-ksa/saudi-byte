@@ -817,7 +817,7 @@ import {mountHomeSports} from './home-sports.js';
     const container=card.querySelector('.posters');
     const load=(url,convert)=>fetch(url,{signal:AbortSignal.timeout(10500)}).then(result=>{if(!result.ok)throw Error('upstream');return result.json()}).then(data=>convert(data)||[]);
     const combined=card.dataset.catalogue==='cinema';
-    const request=combined?Promise.allSettled([load(path,normalize),load('/api/sb-cinema-catalog?type=tv',normalize),load(...endpoints.anime)]).then(results=>{const lists=results.filter(x=>x.status==='fulfilled').map(x=>x.value);if(!lists.length)throw Error('upstream');const mixed=[];for(let i=0;i<24;i++)for(const list of lists)if(list[i])mixed.push(list[i]);return [...new Map(mixed.map(x=>[x.url,x])).values()]}):load(path,normalize);
+    const request=combined?Promise.allSettled([load(path,normalize),load('/api/sb-cinema-catalog?type=series',normalize),load(...endpoints.anime)]).then(results=>{const lists=results.filter(x=>x.status==='fulfilled').map(x=>x.value);if(!lists.length)throw Error('upstream');const mixed=[];for(let i=0;i<24;i++)for(const list of lists)if(list[i])mixed.push(list[i]);return [...new Map(mixed.map(x=>[x.url,x])).values()]}):load(path,normalize);
     request.then(data=>{
       const rows=data.slice(0,combined?60:24).filter(item=>external(item));
       for(const item of rows)localSearchItems.set(item.url,{title:item.title,href:item.url});
@@ -833,7 +833,7 @@ import {mountHomeSports} from './home-sports.js';
       previous.setAttribute('aria-label','العناصر السابقة');
       next.setAttribute('aria-label','العناصر التالية');
       let offset=0;
-      const pageSize=combined&&matchMedia('(min-width: 1000px)').matches?8:4;
+      const pageSize=4;
       function render() {
         const end=Math.min(rows.length,offset+pageSize);
         container.replaceChildren(...rows.slice(offset,end).map(poster));
