@@ -248,6 +248,7 @@ import {mountHomeSports} from './home-sports.js';
     if(!frame.hasAttribute('src'))frame.src='/nexus/content.html?sb-section='+activeSection;
     if(!frameReady)return;
     const child=frame.contentDocument;
+    if(child?.querySelector('.page.show')?.id===activeSection)frame.contentWindow?.dispatchEvent(new CustomEvent('sb-infinity-enter',{detail:{id:activeSection}}));
     if(child?.querySelector('.page.show')?.id!==activeSection)child?.querySelector('#tabs button[data-p="'+activeSection+'"]:not([data-sb-lab-shortcut])')?.click();
     applySectionTool(child);
     get('menu').close();
