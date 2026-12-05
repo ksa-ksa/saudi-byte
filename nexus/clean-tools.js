@@ -114,7 +114,7 @@ export function cleanTools({get,node,say,contents,openLina,searchItems,taskCount
     const status=serviceState();
     services.textContent=status===null?say('الخدمات: لم تُفحص','Services: not checked'):status.available===0?
       say('الخدمات: تعذّر التحقق','Services: check unavailable'):
-      say('الخدمات العاملة: ','Operational services: ')+status.operational+'/'+status.total;
+      say('خدمات الألعاب العاملة: ','Gaming services operational: ')+status.operational+'/'+status.total;
     const cloud=cloudState();
     lina.textContent=cloud.ready===null?say('لينا: جارٍ التحقق','Lina: checking'):
       cloud.ready?say('لينا: المزوّد مهيّأ','Lina: provider configured'):say('لينا: أدوات محلية','Lina: local tools');

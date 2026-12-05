@@ -5,9 +5,20 @@ const {compareProducts}=require('../lib/nexus-retail.cjs');
 const {imageSettings}=require('../lib/nexus-image-settings.cjs');
 
 const monitored = [
-  {name: 'GitHub', origin: 'https://www.githubstatus.com'},
-  {name: 'Discord', origin: 'https://discordstatus.com'},
-  {name: 'Vercel', origin: 'https://www.vercel-status.com'}
+  {name:'Epic Games',origin:'https://status.epicgames.com',group:'gaming',detail:'Fortnite / Epic Games Store'},
+  {name:'Roblox',origin:'https://status.roblox.com',group:'gaming'},
+  {name:'Discord',origin:'https://discordstatus.com',group:'social',detail:'Voice / chat'},
+  {name:'Twitch',origin:'https://status.twitch.tv',group:'social',detail:'Streaming'}
+];
+const referenceServices=[
+  {name:'Steam',url:'https://steamstat.us/',group:'gaming',source:'community'},
+  {name:'PlayStation Network',url:'https://status.playstation.com/',group:'gaming'},
+  {name:'Xbox Network',url:'https://support.xbox.com/en-US/xbox-live-status',group:'gaming'},
+  {name:'EA SPORTS FC / EA',url:'https://help.ea.com/en/server-status/',group:'gaming'},
+  {name:'Call of Duty / Warzone',url:'https://support.activision.com/onlineservices',group:'gaming'},
+  {name:'GTA Online / Rockstar',url:'https://support.rockstargames.com/servicestatus',group:'gaming'},
+  {name:'VALORANT / League of Legends',url:'https://status.riotgames.com/',group:'gaming'},
+  {name:'Netflix',url:'https://help.netflix.com/ar/is-netflix-down',group:'social'}
 ];
 
 async function upstream(url, signal) {
@@ -126,17 +137,17 @@ module.exports = async (req, res) => {
     return res.json({...capabilities(process.env),image,imageEdit:image,fallback});
   }
   if (kind === 'radar') {
-    const items = await Promise.all(monitored.map(async ({name, origin}) => {
+    const items = await Promise.all(monitored.map(async ({name, origin, group, detail}) => {
       try {
         const data = await upstream(origin + '/api/v2/status.json', AbortSignal.timeout(4500));
         if (!['none', 'minor', 'major', 'critical', 'maintenance'].includes(data.status?.indicator)) throw Error('format');
-        return {name, url: origin, status: data.status.indicator, description: String(data.status.description).slice(0, 140), updated: data.page?.updated_at};
+        return {name, group, detail, url: origin, status: data.status.indicator, description: String(data.status.description).slice(0, 140), updated: data.page?.updated_at};
       } catch {
-        return {name, url: origin, status: 'unavailable'};
+        return {name, group, detail, url: origin, status: 'unavailable'};
       }
     }));
     if (items.some(item => item.status !== 'unavailable')) res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=180');
-    return res.json({items, checkedAt: new Date().toISOString()});
+    return res.json({items, references:referenceServices, checkedAt: new Date().toISOString()});
   }
   if(kind==='research'){
     if(typeof q!=='string'||!q.trim()||q.length>120)return res.status(400).json({error:'query'});

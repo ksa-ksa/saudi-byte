@@ -326,6 +326,7 @@ import {sectionView} from './section-view.js';
     const dialog = get(id);
     if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
     if(id==='menu')paintMenuOpen(dialog.open);
+    if(id==='radar')updateRadar();
     if (id==='tasks') { unread=0; taskBadge(); }
   }
   document.addEventListener('click', event => {
@@ -614,34 +615,57 @@ import {sectionView} from './section-view.js';
     cleanUI?.refresh();
     return JSON.stringify(items.map(({name,status})=>[name,status]));
   }
+  let radarData=null;
+  function renderRadar(data){
+    const list=get('radar-results'), states=language==='en'?radarStatusEn:radarStatus;
+    const rows=data.items.map(item=>{
+      const row=node('li',null,'radar-service');row.dataset.state=item.status;
+      const top=node('div',null,'radar-service-top');
+      const icon=menuIcon(item.group==='gaming'?'i-game':'i-tv-menu');
+      top.append(icon,node('strong',item.name));row.append(top);
+      if(item.detail)row.append(node('small',item.detail,'radar-detail'));
+      const status=node('span',states[item.status]||states.unavailable,'radar-indicator');
+      row.append(status);
+      const source=external({title:say('المصدر الرسمي ↗','Official source ↗'),url:item.url});
+      if(source)row.append(source);
+      return row;
+    });
+    list.replaceChildren(...rows);
+    const known=data.items.filter(i=>i.status!=='unavailable'), ok=known.filter(i=>i.status==='none').length;
+    const summary=get('radar-summary');
+    summary.replaceChildren(
+      node('span',say('تعمل: ','Operational: ')+ok,'radar-count-good'),
+      node('span',say('اضطرابات: ','Disruptions: ')+(known.length-ok),'radar-count-issue'),
+      node('span',say('غير متحقق: ','Unknown: ')+(data.items.length-known.length),'radar-count-unknown')
+    );
+    const refs=get('radar-references');
+    refs.replaceChildren(...(data.references||[]).map(item=>{
+      const row=node('li',null,'radar-reference');
+      const a=external({title:item.name,url:item.url});
+      if(a)row.append(menuIcon(item.group==='gaming'?'i-game':'i-tv-menu'),a);
+      row.append(node('small',item.source==='community'?say('مصدر مستقل','Community source'):say('صفحة الحالة الرسمية','Official status page')));
+      return row;
+    }));
+    const time=new Intl.DateTimeFormat(say('ar-SA','en-SA'),{timeStyle:'short',dateStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(data.checkedAt));
+    get('radar-time').textContent=say('آخر تحقق: ','Last checked: ')+time;
+  }
   function updateRadar() {
-    if (radarJob?.state === 'running') return radarJob;
-    const list = get('radar-results');
-    list.replaceChildren(node('li',say('جارٍ طلب الحالة…','Checking service status…')));
-    radarJob = start(say('تحديث الرادار','Refresh service radar'),async ({signal,progress}) => {
-      const data = await request('/api/nexus?kind=radar',signal);
-      const states=language==='en'?radarStatusEn:radarStatus;
-      const rows = data.items.map((item,i) => {
-        const row = node('li');
-        const source = external({title:item.name,url:item.url});
-        if (source) row.append(source);
-        row.append(' · ' + (states[item.status]||states.unavailable));
-        if (item.status!=='unavailable' && item.description) row.append(' · ' + item.description);
-        progress(i+1,data.items.length);
-        return row;
-      });
-      list.replaceChildren(...rows);
+    if(radarJob?.state==='running')return radarJob;
+    const list=get('radar-results');
+    if(!radarData)list.replaceChildren(node('li',say('جارٍ طلب الحالة…','Checking service status…')));
+    radarJob=start(say('تحديث رادار الألعاب','Refresh gaming radar'),async ({signal,progress})=>{
+      const data=await request('/api/nexus?kind=radar',signal);
+      radarData=data;renderRadar(data);
       currentRadarState=radarState(data.items);
-      if (!data.items.some(item=>item.status!=='unavailable')) throw Error('upstream');
-      const time = new Intl.DateTimeFormat(say('ar-SA','en-SA'),{timeStyle:'short',dateStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(data.checkedAt));
-      list.after(get('radar-time')||node('p'));
-      list.nextElementSibling.id='radar-time';
-      list.nextElementSibling.textContent=say('آخر تحقق: ','Last checked: ') + time;
-    }, stopped => { if (stopped || list.children.length===1) list.replaceChildren(node('li',stopped?say('أوقف تحديث الحالة.','Status check stopped.'):say('تعذّر تحميل الحالة.','Could not load service status.'))); });
+      progress(data.items.length,data.items.length);
+    },stopped=>{
+      if(!radarData)list.replaceChildren(node('li',stopped?say('أوقف تحديث الحالة.','Status check stopped.'):say('تعذّر تحميل الحالة.','Could not load service status.')));
+      else get('radar-time').textContent=say('لم ينجح التحديث؛ النتائج السابقة قديمة.','Refresh failed; previous results may be stale.');
+    });
     return radarJob;
   }
-  get('refresh-radar').onclick = updateRadar;
-  get('status-services').addEventListener('click',()=>{if(!serviceSummary)updateRadar();});
+  get('refresh-radar').onclick=updateRadar;
+  get('nexus-language').addEventListener('click',()=>{if(radarData)renderRadar(radarData);});
   let radarWatch, radarSnapshot='';
   get('radar-watch').onchange=()=>{
     radarWatch?.abort();

@@ -271,3 +271,43 @@ body:has(#nexus-section:not([hidden])) > .top { position: sticky; top: 0; z-inde
 #nexus-section .nexus-tool-nav {background:#100c10;border-color:#36232d;padding-block:9px}
 #nexus-section .nexus-tool-nav .nexus-section-tab {font-size:12px;min-height:36px;padding:6px 10px}
 @media(max-width:760px){#nexus-section .nexus-category-nav,#nexus-section .nexus-tool-nav{gap:6px;padding:8px;margin-bottom:9px}#nexus-section .nexus-section-tab{flex:1 1 calc(50% - 6px);min-height:44px;justify-content:flex-start;padding:8px 10px;font-size:12px}#nexus-section .nexus-tool-nav .nexus-section-tab{min-height:44px}}
+
+/* Visitor-first gaming radar */
+#radar{width:min(calc(100% - 24px),850px);max-height:88dvh;padding:18px;background:linear-gradient(145deg,#1b1016,#100b0e);border-color:#873546;box-shadow:0 20px 80px #000a}
+#radar .radar-heading{display:flex;gap:10px;justify-content:flex-start;margin-bottom:8px}
+#radar .radar-heading>div:nth-child(2){flex:1;min-width:0}
+#radar .radar-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid #783143;background:#34121e;color:#ff798d}
+#radar .radar-mark svg{width:24px;height:24px}
+#radar .radar-eyebrow{font:700 10px/1.4 Arial;letter-spacing:1.2px;color:#df91a2}
+#radar h2{font-size:20px}
+#radar header button{display:grid;place-items:center;width:40px;min-height:40px;padding:0;background:#20131b;border:1px solid #57313e;border-radius:9px;text-decoration:none}
+#radar header button svg{width:18px;height:18px}
+#radar .radar-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+#radar #refresh-radar{width:auto;min-width:140px;border-radius:9px}
+#radar .radar-controls .toggle{flex:1 1 220px;font-size:12px;margin:0}
+#radar #radar-summary{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+#radar #radar-summary span{padding:6px 10px;border:1px solid #53313a;border-radius:7px;background:#20151c;font-size:12px}
+#radar .radar-count-good{color:#6de1ae}
+#radar .radar-count-issue{color:#ffb178}
+#radar .radar-count-unknown{color:#c7b6c0}
+#radar .radar-subhead{font-size:14px;margin:16px 0 8px;color:#f7e5e9}
+#radar :is(#radar-results,#radar-references){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;gap:9px;padding:0;margin:0}
+#radar .radar-service{display:grid;gap:6px;min-width:0;border:1px solid #4d2835;border-radius:11px;background:#140e13;padding:12px}
+#radar .radar-service-top{display:flex;align-items:center;gap:8px;font-size:14px}
+#radar .radar-service-top svg,#radar .radar-reference svg{color:#fa8299;width:18px;height:18px;flex:none}
+#radar .radar-detail,#radar .radar-reference small{font-size:11px;color:#bbaab5}
+#radar .radar-indicator{display:flex;align-items:center;gap:7px;color:#cbbdc5;font-size:12px}
+#radar .radar-indicator:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#radar [data-state="none"] .radar-indicator{color:#60dfaa}
+#radar :is([data-state="minor"],[data-state="maintenance"]) .radar-indicator{color:#ffc179}
+#radar :is([data-state="major"],[data-state="critical"]) .radar-indicator{color:#ff7388}
+#radar .radar-service a{font-size:11px;text-decoration:none;padding:2px 0;color:#df9eae;justify-self:start}
+#radar .radar-reference{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 7px;border:1px solid #392531;border-radius:8px;padding:8px;background:#181117;min-width:0}
+#radar .radar-reference a{font-size:12px;padding:0;text-decoration:none;overflow-wrap:anywhere}
+#radar .radar-reference small{grid-column:2}
+#radar :is(.radar-note,#radar-time){font-size:11px;color:#b8a8b0}
+#radar .radar-help{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;padding:12px;border:1px solid #4a2935;border-radius:10px;background:#1b1017}
+#radar .radar-help>div{flex:1 1 250px;font-size:13px}
+#radar .radar-help p{font-size:12px;margin:3px 0}
+#radar .radar-help a{border:1px solid #8a3c50;background:#381520;border-radius:8px;padding:8px 12px;font-size:12px;text-decoration:none}
+@media(max-width:520px){#radar{padding:12px}#radar :is(#radar-results,#radar-references){grid-template-columns:1fr}}
