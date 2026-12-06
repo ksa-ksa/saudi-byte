@@ -1,0 +1,1 @@
+const film=document.getElementById('film');if(typeof window.videojs==='function'){try{window.videojs(film,{fluid:false,fill:true,controls:true,preload:'metadata'})}catch{}}
