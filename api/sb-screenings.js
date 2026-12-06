@@ -25,7 +25,21 @@ function cached(key, load) {
 
 async function json(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(8000), redirect: 'error' });
-  if (!response.ok) throw Error('source-unavailable');
+  if (!response.ok) {
+    const error = Error('source-unavailable');
+    if (url.origin === 'https://www.googleapis.com') {
+      const body = await response.json().catch(() => null);
+      const code = body?.error?.errors?.[0]?.reason;
+      if (['quotaExceeded', 'dailyLimitExceeded', 'dailyLimitExceededUnreg', 'rateLimitExceeded', 'userRateLimitExceeded'].includes(code) || response.status === 429) {
+        error.sourceReason = 'youtube-quota';
+      } else if (['keyInvalid', 'accessNotConfigured', 'ipRefererBlocked'].includes(code) || [401, 403].includes(response.status)) {
+        error.sourceReason = 'youtube-configuration';
+      } else {
+        error.sourceReason = 'youtube-upstream';
+      }
+    }
+    throw error;
+  }
   return response.json();
 }
 
@@ -208,14 +222,15 @@ module.exports = async function screenings(req, res) {
   if (cursor && (!id || !cursorId(cursor))) return res.status(400).json({ error: 'cursor' });
   const work = id && programme.find(item => item.key === id && !item.film);
   if (id && !work) return res.status(404).json({ error: 'work' });
-  if (!process.env.SB_YOUTUBE_API_KEY) return res.status(503).json({ status: 'unavailable' });
+  if (!process.env.SB_YOUTUBE_API_KEY) return res.status(503).json({ status: 'unavailable', reason: 'youtube-configuration' });
   try {
     const result = work
       ? await cached('episodes:' + id + ':' + cursor, async () => programmeEpisodes(work, (await anchors()).get(work.anchor), cursor))
       : await cached('catalogue', catalogue);
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=300');
     return res.status(200).json({ status: 'connected', ...result });
-  } catch {
-    return res.status(503).json({ status: 'unavailable' });
+  } catch (error) {
+    const reason = error?.sourceReason || (error?.name === 'TimeoutError' ? 'youtube-timeout' : 'youtube-unavailable');
+    return res.status(503).json({ status: 'unavailable', reason });
   }
 };

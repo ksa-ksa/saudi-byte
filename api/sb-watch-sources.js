@@ -68,7 +68,7 @@ module.exports=async (req,res)=>{
  if(!refresh){
   const stored=await readSnapshot();
   if(stored){
-   const stale=!(Date.now()-Date.parse(stored.refreshed_at)<SIX);
+   const stale=!(Date.now()-Date.parse(stored.refreshed_at)<26*60*60*1000);
    res.setHeader('Cache-Control','public, s-maxage=300');
    return res.end(JSON.stringify({...stored.payload,storage:'supabase',
     lastSuccessfulRefreshAt:stored.refreshed_at,stale,partial:stale||stored.payload.partial}));
