@@ -1,0 +1,216 @@
+'use strict';
+
+const programme = require('../lib/sb-screening-programme.js');
+const { eligible, epNum } = require('./sb-infinity-watch.js');
+
+const videoId = value => /^[A-Za-z0-9_-]{11}$/.test(value || '');
+const cursorId = value => /^[A-Za-z0-9_=-]{1,200}$/.test(value || '');
+const rejected = /\b(?:trailer|teaser|promo|preview|recap|reaction|review|highlight|compilation|clips?|shorts|fragman|sahne|özet)\b|مشاهد|إعلان|اعلان|لقطات|ملخص|كواليس|片花|预告|預告|花絮|予告|ダイジェスト/iu;
+const refreshMs = 6 * 60 * 60 * 1000;
+const cache = new Map();
+const pending = new Map();
+
+function cached(key, load) {
+  const prior = cache.get(key);
+  if (prior && Date.now() - prior.at < refreshMs) return Promise.resolve(prior.value);
+  if (pending.has(key)) return pending.get(key);
+  const request = load().then(value => {
+    cache.set(key, { at: Date.now(), value });
+    if (cache.size > 160) cache.delete(cache.keys().next().value);
+    return value;
+  }).finally(() => pending.delete(key));
+  pending.set(key, request);
+  return request;
+}
+
+async function json(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(8000), redirect: 'error' });
+  if (!response.ok) throw Error('source-unavailable');
+  return response.json();
+}
+
+function youtube(resource, params) {
+  const url = new URL('https://www.googleapis.com/youtube/v3/' + resource);
+  url.search = new URLSearchParams({ ...params, key: process.env.SB_YOUTUBE_API_KEY });
+  return json(url);
+}
+
+function durationSeconds(value) {
+  const match = String(value || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  return match ? Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0) : 0;
+}
+
+function isPublicEmbed(video) {
+  const detail = video.contentDetails || {};
+  const title = video.snippet?.title || '';
+  return videoId(video.id) && video.status?.privacyStatus === 'public' && video.status?.embeddable === true &&
+    !detail.contentRating?.ytRating &&
+    (!detail.regionRestriction?.allowed || detail.regionRestriction.allowed.includes('SA')) &&
+    !detail.regionRestriction?.blocked?.includes('SA') &&
+    !['upcoming', 'live'].includes(video.snippet?.liveBroadcastContent) &&
+    !/members?[- ]only|membership exclusive|VIP\s*(?:only|exclusive)|会员|メンバー限定|للأعضاء فقط|للمشتركين فقط/iu.test(title) &&
+    !rejected.test(title);
+}
+
+function numbered(title) {
+  const text = title.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));
+  const explicit = text.match(/\b(?:ep\.?|episode)\s*0*(\d{1,3})(?!\d)|(?:第\s*)?(\d{1,3})\s*話/iu);
+  const ordinal = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
+  const arabic = text.match(/الحلقة\s+(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة)(?=$|[\s|،])/u);
+  return Number(explicit?.[1] || explicit?.[2] || epNum(text) || (arabic ? ordinal.indexOf(arabic[1]) + 1 : 0));
+}
+
+function seasonNumber(title) {
+  return Number(title.match(/(?:\bseason|\bsezon|الموسم)\s*(\d{1,3})|\bS(\d{1,3})\s*E/iu)?.slice(1).find(Boolean)) || null;
+}
+
+function episode(work, video, channel) {
+  if (!isPublicEmbed(video) || video.snippet?.channelId !== channel) return null;
+  const title = video.snippet.title;
+  if (!work.match.test(title)) return null;
+  const seconds = durationSeconds(video.contentDetails?.duration);
+  const split = title.match(/\[(\d{1,2})\s*\/\s*(\d{1,2})\]/);
+  if (split && !work.multipart) return null;
+  if (split ? seconds < 240 : seconds < work.minMinutes * 60) return null;
+  if (work.film && !eligible(video)) return null;
+  const number = work.film ? 0 : numbered(title);
+  if (!work.film && !number) return null;
+  const arabic = work.arabic || /(?:مدبلج|مترجم)\s*(?:إلى )?العربية|arabic sub|arabic dub/iu.test(title);
+  return {
+    id: video.id, title: work.film ? work.title : title, number, season: seasonNumber(title),
+    duration: seconds, part: Number(split?.[1]) || null, partCount: Number(split?.[2]) || null,
+    arabic, captions: video.contentDetails?.caption === 'true',
+    thumbnail: video.snippet.thumbnails?.high?.url || 'https://i.ytimg.com/vi/' + video.id + '/hqdefault.jpg',
+    publishedAt: video.snippet.publishedAt
+  };
+}
+
+function completeEpisodes(rows, work) {
+  const complete = rows.filter(row => !row.part);
+  if (!work.multipart) return complete;
+  const split = new Map();
+  for (const row of rows.filter(row => row.part && row.partCount >= 2 && row.partCount <= 8 && row.part <= row.partCount)) {
+    const key = [row.season, row.number, row.partCount].join(':');
+    const parts = split.get(key) || new Map();
+    parts.set(row.part, row);
+    split.set(key, parts);
+  }
+  for (const parts of split.values()) {
+    const inOrder = [...parts.values()].sort((a, b) => a.part - b.part);
+    if (parts.size === inOrder[0].partCount && inOrder.reduce((sum, item) => sum + item.duration, 0) >= work.minMinutes * 60) {
+      const first = inOrder[0];
+      if (!complete.some(row => row.number === first.number && row.season === first.season)) complete.push(...inOrder);
+    }
+  }
+  return complete;
+}
+
+async function details(ids) {
+  if (!ids.length) return [];
+  const response = await youtube('videos', { part: 'snippet,status,contentDetails', id: [...new Set(ids)].join(',') });
+  return response.items || [];
+}
+
+function anchors() {
+  return cached('anchors', async () => new Map((await details(programme.map(work => work.anchor))).map(video => [video.id, video])));
+}
+
+function normalized(title) {
+  return String(title || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+async function tmdb(work) {
+  const key = process.env.SB_TMDB_API_KEY;
+  if (!key) return null;
+  const type = work.film ? 'movie' : 'tv';
+  const url = new URL('https://api.themoviedb.org/3/search/' + type);
+  url.search = new URLSearchParams({
+    api_key: key, query: work.query || work.title, language: 'ar-SA', include_adult: 'false',
+    [work.film ? 'year' : 'first_air_date_year']: work.year
+  });
+  const data = await json(url);
+  const names = [work.title, work.query].filter(Boolean).map(normalized);
+  const candidates = (data.results || []).filter(row => !row.adult &&
+    Number(String(row.release_date || row.first_air_date || '').slice(0, 4)) === work.year &&
+    [row.title, row.name, row.original_title, row.original_name].some(name => names.includes(normalized(name))));
+  if (candidates.length !== 1) return null;
+  const row = candidates[0];
+  return {
+    id: row.id, type, title: row.title || row.name, overview: row.overview,
+    genres: row.genre_ids || [],
+    image: /^\/[A-Za-z0-9_-]+\.(?:jpg|png)$/i.test(row.poster_path || '') ? 'https://image.tmdb.org/t/p/w342' + row.poster_path : ''
+  };
+}
+
+async function sourcePage(work, channel, cursor) {
+  const params = { part: 'snippet', maxResults: '50', ...(cursor ? { pageToken: cursor } : {}) };
+  const response = work.playlist
+    ? await youtube('playlistItems', { ...params, part: 'contentDetails', playlistId: work.playlist })
+    : await youtube('search', { ...params, q: work.query || work.title, channelId: channel, type: 'video', videoEmbeddable: 'true', order: 'date' });
+  const ids = (response.items || []).map(item => item.contentDetails?.videoId || item.id?.videoId).filter(videoId);
+  const rows = (await details(ids)).map(video => episode(work, video, channel)).filter(Boolean);
+  return { rows, next: cursorId(response.nextPageToken) ? response.nextPageToken : '' };
+}
+
+async function programmeEpisodes(work, anchor, cursor) {
+  const channel = work.channel || anchor?.snippet?.channelId;
+  if (!channel || anchor?.snippet?.channelId !== channel) return { episodes: [], next: '' };
+  if (!work.multipart) {
+    const page = await sourcePage(work, channel, cursor);
+    const sample = !cursor && episode(work, anchor, channel);
+    return { episodes: [...new Map([...(sample ? [sample] : []), ...page.rows].map(row => [row.id, row])).values()], next: page.next };
+  }
+  const rows = new Map();
+  const seen = new Set();
+  let next = '';
+  do {
+    seen.add(next);
+    const page = await sourcePage(work, channel, next);
+    for (const row of page.rows) rows.set(row.id, row);
+    next = page.next;
+  } while (next && !seen.has(next));
+  return { episodes: completeEpisodes([...rows.values()], work), next: '' };
+}
+
+async function catalogue() {
+  const index = await anchors();
+  const results = await Promise.allSettled(programme.map(async work => {
+    const anchor = index.get(work.anchor);
+    if (!anchor) return null;
+    const channel = work.channel || anchor.snippet?.channelId;
+    const sample = episode(work, anchor, channel);
+    if (work.film && !sample) return null;
+    const page = !sample || work.multipart ? await cached('episodes:' + work.key + ':', () => programmeEpisodes(work, anchor, '')) : null;
+    const first = work.multipart ? page?.episodes[0] : sample || page?.episodes[0];
+    if (!first) return null;
+    const meta = await tmdb(work).catch(() => null);
+    return {
+      id: work.film ? first.id : 'screening:' + work.key, screening: work.key, title: work.title,
+      group: work.groups[0], groups: work.groups, publisher: work.publisher,
+      releaseYear: work.year, image: meta?.image || first.thumbnail, metadata: meta, individual: !!work.film,
+      sampleEpisode: work.film ? first : undefined, sampleEpisodes: work.film ? undefined : [first],
+      eligibleSampleCount: work.film ? undefined : 1, sourceEligible: true, arabic: work.arabic || first.arabic
+    };
+  }));
+  return { collections: results.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []),
+    partial: results.some(result => result.status === 'rejected'), updatedAt: new Date().toISOString() };
+}
+
+module.exports = async function screenings(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'GET') return res.status(405).json({ error: 'method' });
+  const { work: id, cursor = '' } = req.query || {};
+  if (cursor && (!id || !cursorId(cursor))) return res.status(400).json({ error: 'cursor' });
+  const work = id && programme.find(item => item.key === id && !item.film);
+  if (id && !work) return res.status(404).json({ error: 'work' });
+  if (!process.env.SB_YOUTUBE_API_KEY) return res.status(503).json({ status: 'unavailable' });
+  try {
+    const result = work
+      ? await cached('episodes:' + id + ':' + cursor, async () => programmeEpisodes(work, (await anchors()).get(work.anchor), cursor))
+      : await cached('catalogue', catalogue);
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=300');
+    return res.status(200).json({ status: 'connected', ...result });
+  } catch {
+    return res.status(503).json({ status: 'unavailable' });
+  }
+};
