@@ -82,6 +82,7 @@ function episode(work, video, channel) {
   if (!isPublicEmbed(video) || video.snippet?.channelId !== channel) return null;
   const title = video.snippet.title;
   if (!work.match.test(title)) return null;
+  if (work.singleEpisode && /\b(?:ep\.?|episode)\s*\d+\s*[-–~〜至/]\s*\d+|全集|合集|\b(?:full season|compilation|recap)\b/iu.test(title)) return null;
   const seconds = durationSeconds(video.contentDetails?.duration);
   const split = title.match(/\[(\d{1,2})\s*\/\s*(\d{1,2})\]/);
   if (split && !work.multipart) return null;
