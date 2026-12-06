@@ -27,7 +27,7 @@ export function mountTurkish(root,{n,t,button,picture,read,save}){
   if(externalLoading)return externalLoading;
   externalLoading=(async()=>{
    try{
-    const [licensed,screened]=await Promise.allSettled([getJSON('/api/sb-watch-sources'),getJSON('/api/sb-screenings')]);
+    const [licensed,screened]=await Promise.allSettled([getJSON('/api/sb-watch-sources'+(force?'?view='+(Math.floor(Date.now()/60000)):'')),getJSON('/api/sb-screenings')]);
     if(licensed.status==='fulfilled'){
      const d=licensed.value;
      if(d.posterReview?.approved && Array.isArray(d.posterReview.blocked))posterReview=d.posterReview;

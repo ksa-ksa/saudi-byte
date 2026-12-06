@@ -316,7 +316,7 @@ function getFootballFixture(club,key){
  if(footballPending.has(club))return footballPending.get(club);
  const task=(async()=>{
   const teams=await footballRequest('/teams',{search:club},key);
-  const candidates=teams.filter(({team})=>team?.country==='Saudi-Arabia'&&!team.national&&team.name.toLowerCase()===club.toLowerCase());
+  const candidates=teams.filter(({team})=>team&&normalizedClub(team.country)==='saudiarabia'&&!team.national&&normalizedClub(team.name)===normalizedClub(club));
   if(candidates.length!==1||!Number.isSafeInteger(candidates[0].team.id))return null;
   const id=candidates[0].team.id;
   const rows=await footballRequest('/fixtures',{team:String(id),next:'1',timezone:'Asia/Riyadh'},key);
@@ -331,14 +331,34 @@ function getFootballFixture(club,key){
  footballPending.set(club,task);
  return task;
 }
+function normalizedClub(value){
+ return String(value||'').toLowerCase().replace(/[^a-z]/g,'').replace(/jeddah$/,'');
+}
+async function currentStoredFixture(club){
+ const url='https://saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app/api/sb-sports-live';
+ const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(5000)});
+ if(!response.ok)return null;
+ const data=await response.json();
+ if(!data.available||!Array.isArray(data.items))return null;
+ const requested=normalizedClub(club);
+ const row=data.items.filter(item=>item.state==='scheduled'&&Date.parse(item.date)>Date.now()&&
+  normalizedClub(item.country)==='saudiarabia'&&[item.home,item.away].some(name=>normalizedClub(name)===requested))
+  .sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
+ if(!row)return null;
+ return {fixture:{date:row.date,status:{short:row.status}},teams:{home:{name:row.home},away:{name:row.away}},league:{name:row.league},
+  provider:data.source==='SportAPI'?'SportAPI':'API-Football'};
+}
 async function nextFootballFixture(club,language){
  const ar=language==='ar';
  const key=process.env.SB_FOOTBALL_API_KEY?.trim();
- const match=key&&process.env.SB_FOOTBALL_ENABLED?.trim()==='1'?await getFootballFixture(club,key):null;
+ let match=key&&process.env.SB_FOOTBALL_ENABLED?.trim()==='1'?await getFootballFixture(club,key):null;
+ if(!match)match=await currentStoredFixture(club).catch(()=>null);
  if(!match)return {answer:ar?'تعذّر تأكيد موعد المباراة المقبلة من مزوّد النتائج.':'The football data provider did not confirm a next fixture.',sources:[],media:[],provider:'football_unavailable'};
  const when=match.fixture.status.short==='TBD'?(ar?'موعد البداية غير مؤكد':'Kickoff is to be confirmed'):new Intl.DateTimeFormat(ar?'ar-SA-u-ca-gregory':'en-GB',{dateStyle:'full',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(match.fixture.date))+(ar?' بتوقيت السعودية':' Saudi time');
- return {answer:[match.teams.home.name+' – '+match.teams.away.name,match.league?.name,when,ar?'المصدر API-Football.':'Source API-Football.'].filter(Boolean).join('\n'),sources:[],media:[],provider:'api_football'};
+ const source=match.provider||'API-Football';
+ return {answer:[match.teams.home.name+' – '+match.teams.away.name,match.league?.name,when,(ar?'المصدر ':'Source ')+source+'.'].filter(Boolean).join('\n'),sources:[],media:[],provider:source==='SportAPI'?'sportapi':'api_football'};
 }
+
 function isSaudiNewsBrief(q){
  const t=normalizeRoute(q).replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
  if(!/(?:\b(?:news|headlines)\b|اخبار)/iu.test(t)||!/(?:\bsaudi(?: arabia)?\b|السعودية|المملكة)/iu.test(t))return false;

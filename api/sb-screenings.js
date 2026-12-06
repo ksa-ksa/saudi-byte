@@ -23,30 +23,62 @@ function cached(key, load) {
   return request;
 }
 
+const isYouTube = url => url.origin === 'https://www.googleapis.com';
+const pause = milliseconds => new Promise(resolve => setTimeout(resolve,milliseconds));
+const retryableStatus = new Set([500,502,503,504]);
+
 async function json(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(8000), redirect: 'error' });
-  if (!response.ok) {
-    const error = Error('source-unavailable');
-    if (url.origin === 'https://www.googleapis.com') {
-      const body = await response.json().catch(() => null);
-      const code = body?.error?.errors?.[0]?.reason;
-      if (['quotaExceeded', 'dailyLimitExceeded', 'dailyLimitExceededUnreg', 'rateLimitExceeded', 'userRateLimitExceeded'].includes(code) || response.status === 429) {
-        error.sourceReason = 'youtube-quota';
-      } else if (['keyInvalid', 'accessNotConfigured', 'ipRefererBlocked'].includes(code) || [401, 403].includes(response.status)) {
-        error.sourceReason = 'youtube-configuration';
-      } else {
-        error.sourceReason = 'youtube-upstream';
-      }
+  const attempts = isYouTube(url) ? 3 : 1;
+  for (let attempt=0; attempt<attempts; attempt++) {
+    let response;
+    try {
+      response = await fetch(url,{signal:AbortSignal.timeout(5000),redirect:'error'});
+    } catch (error) {
+      if (attempt+1===attempts) throw error;
     }
-    throw error;
+    if (response?.ok) return response.json();
+    if (response && (!retryableStatus.has(response.status)||attempt+1===attempts)) {
+      const error=Error('source-unavailable');
+      if (isYouTube(url)) {
+        const body=await response.json().catch(()=>null);
+        const code=body?.error?.errors?.[0]?.reason;
+        if (['quotaExceeded','dailyLimitExceeded','dailyLimitExceededUnreg','rateLimitExceeded','userRateLimitExceeded'].includes(code)||response.status===429) {
+          error.sourceReason='youtube-quota';
+          const delay=Number(response.headers.get('retry-after'));
+          error.retryMs=(delay>0?Math.min(3600,delay):120)*1000;
+        } else if (['keyInvalid','accessNotConfigured','ipRefererBlocked'].includes(code)||[401,403].includes(response.status)) {
+          error.sourceReason='youtube-configuration';
+        } else error.sourceReason='youtube-upstream';
+      }
+      throw error;
+    }
+    const requested=Number(response?.headers.get('retry-after'));
+    if (requested>2) {
+      const error=Error('source-backoff');
+      error.sourceReason='youtube-upstream';
+      error.retryMs=Math.min(requested,3600)*1000;
+      throw error;
+    }
+    await pause(Math.max(Math.min((requested||0)*1000,2000),250*2**attempt+Math.random()*100));
   }
-  return response.json();
 }
 
-function youtube(resource, params) {
-  const url = new URL('https://www.googleapis.com/youtube/v3/' + resource);
-  url.search = new URLSearchParams({ ...params, key: process.env.SB_YOUTUBE_API_KEY });
-  return json(url);
+let youtubeBackoff;
+let nextSearch=0;
+async function youtube(resource, params) {
+  if (youtubeBackoff?.until>Date.now()) throw youtubeBackoff.error;
+  const url=new URL('https://www.googleapis.com/youtube/v3/'+resource);
+  url.search=new URLSearchParams({...params,key:process.env.SB_YOUTUBE_API_KEY});
+  try{return await json(url)}catch(error){
+    if (error.retryMs||error.sourceReason==='youtube-configuration') youtubeBackoff={error,until:Date.now()+(error.retryMs||300000)};
+    throw error;
+  }
+}
+
+function searchVideos(params) {
+  const wait=Math.max(0,nextSearch-Date.now());
+  nextSearch=Date.now()+wait+250;
+  return pause(wait).then(()=>youtube('search',params));
 }
 
 function durationSeconds(value) {
@@ -172,7 +204,7 @@ async function sourcePage(work, channel, cursor) {
   const params = { part: 'snippet', maxResults: '50', ...(cursor ? { pageToken: cursor } : {}) };
   const response = work.playlist
     ? await youtube('playlistItems', { ...params, part: 'contentDetails', playlistId: work.playlist })
-    : await youtube('search', { ...params, q: work.query || work.title, channelId: channel, type: 'video', videoEmbeddable: 'true', order: 'date' });
+    : await searchVideos({ ...params, q: work.query || work.title, channelId: channel, type: 'video', videoEmbeddable: 'true', order: 'date' });
   const ids = (response.items || []).map(item => item.contentDetails?.videoId || item.id?.videoId).filter(videoId);
   const rows = (await details(ids)).map(video => episode(work, video, channel)).filter(Boolean);
   return { rows, next: cursorId(response.nextPageToken) ? response.nextPageToken : '' };
@@ -244,7 +276,7 @@ module.exports = async function screenings(req, res) {
         return programmeEpisodes(work, confirmedAnchor, cursor);
       })
       : await cached('catalogue', catalogue);
-    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=300');
+    res.setHeader('Cache-Control',result.partial?'public, s-maxage=45':'public, s-maxage=300, stale-while-revalidate=300');
     return res.status(200).json({ status: 'connected', ...result });
   } catch (error) {
     const reason = error?.sourceReason || (error?.name === 'TimeoutError' ? 'youtube-timeout' : 'youtube-unavailable');
@@ -253,6 +285,7 @@ module.exports = async function screenings(req, res) {
       const sample = anchor && episode(work, anchor, work.channel || anchor.snippet?.channelId);
       if (sample) return res.status(200).json({ status: 'connected', episodes: [sample], next: '', partial: true, reason });
     }
+    if(error?.retryMs)res.setHeader('Retry-After',String(Math.ceil(error.retryMs/1000)));
     return res.status(503).json({ status: 'unavailable', reason });
   }
 };
