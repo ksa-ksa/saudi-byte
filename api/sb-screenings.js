@@ -94,7 +94,7 @@ function isPublicEmbed(video) {
     (!detail.regionRestriction?.allowed || detail.regionRestriction.allowed.includes('SA')) &&
     !detail.regionRestriction?.blocked?.includes('SA') &&
     !['upcoming', 'live'].includes(video.snippet?.liveBroadcastContent) &&
-    !/members?[- ]only|membership exclusive|VIP\s*(?:only|exclusive)|会员|メンバー限定|للأعضاء فقط|للمشتركين فقط/iu.test(title) &&
+    !/members?[- ]only|members get to see first|membership exclusive|VIP\s*(?:only|exclusive)|会员|メンバー限定|للأعضاء فقط|للمشتركين فقط/iu.test(title) &&
     !rejected.test(title);
 }
 
@@ -123,8 +123,9 @@ function episode(work, video, channel) {
   const number = work.film ? 0 : numbered(title);
   if (!work.film && !number) return null;
   const arabic = work.arabic || /(?:مدبلج|مترجم)\s*(?:إلى )?العربية|arabic sub|arabic dub/iu.test(title);
+  const season=work.seasonBoundary?(number>work.seasonBoundary?2:1):seasonNumber(title);
   return {
-    id: video.id, title: work.film ? work.title : title, number, season: seasonNumber(title),
+    id: video.id, title: work.film ? work.title : title, number, season,
     duration: seconds, part: Number(split?.[1]) || null, partCount: Number(split?.[2]) || null,
     arabic, captions: video.contentDetails?.caption === 'true',
     thumbnail: video.snippet.thumbnails?.high?.url || 'https://i.ytimg.com/vi/' + video.id + '/hqdefault.jpg',
@@ -200,14 +201,25 @@ async function tmdb(work) {
   };
 }
 
+function playlistPage(work,cursor) {
+  if(!work.playlists)return {playlist:work.playlist,token:cursor,index:0};
+  const parsed=/^lp([0-9]+)_([A-Za-z0-9_=-]*)$/.exec(cursor);
+  const index=Number(parsed?.[1]||0);
+  if(index>=work.playlists.length)throw Error('playlist cursor');
+  return {playlist:work.playlists[index],token:parsed?.[2]||'',index};
+}
+
 async function sourcePage(work, channel, cursor) {
-  const params = { part: 'snippet', maxResults: '50', ...(cursor ? { pageToken: cursor } : {}) };
-  const response = work.playlist
-    ? await youtube('playlistItems', { ...params, part: 'contentDetails', playlistId: work.playlist })
+  const {playlist,token,index}=playlistPage(work,cursor);
+  const params = { part: 'snippet', maxResults: '50', ...(token ? { pageToken: token } : {}) };
+  const response = playlist
+    ? await youtube('playlistItems', { ...params, part: 'contentDetails', playlistId: playlist })
     : await searchVideos({ ...params, q: work.query || work.title, channelId: channel, type: 'video', videoEmbeddable: 'true', order: 'date' });
   const ids = (response.items || []).map(item => item.contentDetails?.videoId || item.id?.videoId).filter(videoId);
   const rows = (await details(ids)).map(video => episode(work, video, channel)).filter(Boolean);
-  return { rows, next: cursorId(response.nextPageToken) ? response.nextPageToken : '' };
+  let next=cursorId(response.nextPageToken)?response.nextPageToken:'';
+  if(work.playlists)next=next?'lp'+index+'_'+next:index+1<work.playlists.length?'lp'+(index+1)+'_':'';
+  return {rows,next:cursorId(next)?next:''};
 }
 
 async function programmeEpisodes(work, anchor, cursor) {
