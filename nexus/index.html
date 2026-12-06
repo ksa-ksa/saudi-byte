@@ -18,10 +18,11 @@
  <link rel="stylesheet" href="/nexus/nexus.css?v=cinematic-02">
  <link rel="stylesheet" href="/nexus/reference-layout.css?v=reference-compact-01">
  <link rel="stylesheet" href="/nexus/omni.css?v=sports-02">
- <link rel="stylesheet" href="/nexus/lina-orb.css?v=pure-02">
+ <link rel="stylesheet" href="/nexus/lina-orb.css?v=lina-composer-01">
  <link rel="stylesheet" href="/nexus/sports-visual.css?v=1">
  <script src="/nexus/nexus.js?v=entertainment-01" defer></script>
  <script type="module" src="/nexus/lina-orb.js?v=entertainment-01"></script>
+ <script type="module" src="/nexus/lina-composer.js?v=01"></script>
 </head>
 <body>
  <header class="top">
@@ -187,7 +188,7 @@
  </dialog>
  <article id="workspace-print" hidden><h1>مساحة عمل سعودي بايت</h1><pre dir="auto"></pre></article>
  <dialog id="workbench" aria-labelledby="code-name"><header><h2 id="code-name">محرر الأكواد والملفات</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>اكتب JSON أو الصق نصًا برمجيًا. تعرض الأداة فحص البنية لـ JSON وإحصاءات النص، دون تشغيل الكود.</p><form id="code-form"><label>النوع<select id="code-type"><option value="json">JSON</option><option value="text">نص أو كود</option></select></label><label>المحتوى<textarea id="code-input" rows="8" maxlength="100000" required spellcheck="false" dir="ltr"></textarea></label><button class="red">افحص المحتوى</button></form><pre id="code-result" aria-live="polite"></pre><button type="button" id="export-code" hidden>نزّل الناتج</button></dialog>
- <dialog id="lina" aria-labelledby="lina-name"><header><h2 id="lina-name" lang="en">LINA <em>OMNI</em></h2>
+ <dialog id="lina" aria-labelledby="lina-name"><header><div class="lina-identity"><button type="button" class="live-orb" id="lina-orb-options" aria-label="خيارات لينا" aria-controls="lina-preferences"><svg aria-hidden="true" viewBox="0 0 184 65"><path d="M0 32H184"/></svg></button><div><h2 id="lina-name" lang="en">LINA <em>OMNI</em></h2><small data-copy-en="Saudi Byte assistant">مساعد سعودي بايت</small></div></div>
   <div class="lina-window-tools">
    <button type="button" id="lina-voice-language" aria-label="لغة الصوت" title="لغة الصوت"><span id="lina-voice-current" dir="auto">العربية</span><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
    <button type="button" id="lina-float" title="تصغير" aria-pressed="false"><svg aria-hidden="true"><use href="#i-minus"/></svg><span class="visually-hidden">تصغير</span></button>
@@ -195,20 +196,22 @@
    <button type="button" data-close aria-label="إغلاق">×</button>
   </div></header>
   <section class="lina-stage" aria-label="جلسة لينا الصوتية">
-    <button type="button" class="live-orb" id="lina-orb-options" aria-label="خيارات لينا" aria-controls="lina-preferences"><svg aria-hidden="true" viewBox="0 0 184 65"><path d="M0 32H184"/></svg></button>
-    <p id="lina-welcome" hidden></p><p id="lina-language-status" role="status" aria-live="polite" hidden></p>
-    <p id="lina-state" role="status">جاهزة للكتابة. الميكروفون مغلق.</p>
-    <div class="lina-controls">
-      <button type="button" id="lina-mic" title="تشغيل الميكروفون" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mic"/></svg><span class="visually-hidden">تشغيل الميكروفون</span></button>
-      <button type="button" id="lina-settings" title="المزيد من خيارات لينا" aria-pressed="false" aria-controls="lina-preferences"><svg aria-hidden="true"><use href="#i-cut"/></svg><span class="visually-hidden">المزيد من خيارات لينا</span></button>
-      <button type="button" id="lina-write" title="عرض المحادثة" aria-pressed="false" aria-controls="chat chat-form"><svg aria-hidden="true"><use href="#i-message"/></svg><span class="visually-hidden">عرض المحادثة</span></button>
-      <button type="button" id="lina-end" title="إنهاء الصوت"><svg aria-hidden="true"><use href="#i-end"/></svg><span class="visually-hidden">إنهاء الصوت</span></button>
-    </div>
+    <p id="lina-welcome" class="visually-hidden" hidden></p><p id="lina-language-status" class="visually-hidden" role="status" hidden></p>
+    <p id="lina-state" role="status">جاهزة للكتابة.</p>
+    <button type="button" hidden id="lina-write" title="عرض المحادثة" aria-pressed="false" aria-controls="chat chat-form"><svg aria-hidden="true"><use href="#i-message"/></svg><span class="visually-hidden">عرض المحادثة</span></button>
   </section>
   <div class="actions lina-text-controls"><button type="button" id="voice-start"><svg><use href="#i-mic"/></svg>جلسة صوتية</button><button type="button" id="voice-stop" disabled>إيقاف الصوت</button></div>
   <div id="chat" role="log" aria-live="polite"></div>
-  <form id="chat-form"><label>رسالتك<input id="chat-input" dir="auto" required maxlength="1500" autocomplete="off" placeholder="مثال: افتحي فحص الجهاز ثم ابحثي بالويب عن Wi-Fi"></label><button class="red">أرسل</button></form>
-  <details class="lina-preferences" id="lina-preferences"><summary>الملفات والذاكرة وإعدادات لينا</summary><div class="actions"><button type="button" id="lina-live-file" data-copy-en="Attach an image or file">أرفق صورة أو ملفًا</button><button type="button" data-panel="omni-tools" data-copy-en="Advanced tools">الأدوات المتقدمة</button></div>
+  <div id="lina-composer-welcome" hidden><strong data-copy-en="How can I help you today?">كيف أقدر أساعدك اليوم؟</strong><small data-copy-en="Ask me anything">اسألني عن أي شيء</small></div>
+  <form id="chat-form">
+    <label class="visually-hidden" for="chat-input" data-copy-en="Your message">رسالتك</label>
+    <input id="chat-input" dir="auto" required maxlength="1500" autocomplete="off" placeholder="اكتب رسالتك هنا…">
+    <div class="lina-composer-actions">
+      <button type="button" id="lina-settings" title="المزيد من خيارات لينا" aria-pressed="false" aria-controls="lina-preferences"><b aria-hidden="true">+</b><span class="visually-hidden">المزيد من خيارات لينا</span></button>
+      <div><button type="button" id="lina-end" title="إنهاء الصوت"><svg aria-hidden="true"><use href="#i-end"/></svg><span class="visually-hidden">إنهاء الصوت</span></button><button type="button" id="lina-mic" title="تشغيل الميكروفون" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mic"/></svg><span class="visually-hidden">تشغيل الميكروفون</span></button><button id="lina-send" type="submit"><b aria-hidden="true">↑</b><span class="visually-hidden" data-copy-en="Send">أرسل</span></button></div>
+    </div>
+  </form>
+  <details class="lina-preferences" id="lina-preferences"><summary data-copy-en="Files, memory and settings">الملفات والذاكرة والإعدادات</summary><div class="actions"><button type="button" data-panel="search" data-copy-en="Web search">بحث الويب</button><button type="button" id="lina-live-file" data-copy-en="Attach an image or file">أرفق صورة أو ملفًا</button><button type="button" data-panel="omni-tools" data-copy-en="Advanced tools">الأدوات المتقدمة</button></div>
     <div class="lina-display-tools">
       <label><span data-copy-en="Appearance">المظهر</span> <select id="lina-display-theme"><option value="dark" data-copy-en="Dark">داكن</option><option value="light" data-copy-en="Light">فاتح</option><option value="contrast" data-copy-en="High contrast">تباين عالٍ</option></select></label>
       <label><span data-copy-en="Text size">حجم الخط</span> <select id="lina-display-font"><option value="18">18</option><option value="20">20</option><option value="22">22</option><option value="26">26</option></select></label>
@@ -219,7 +222,7 @@
     <label>الأسلوب <select id="lina-tone"><option value="friendly">ودّي</option><option value="concise">مختصر</option><option value="detailed">مفصّل</option></select></label>
     <label>الميكروفون <select id="lina-device"><option value="">افتراضي</option></select></label>
     <label>سرعة الصوت <select id="lina-rate"><option value="0.85">هادئة</option><option value="1" selected>عادية</option><option value="1.15">سريعة</option></select></label>
-    <label>لغة الصوت <select id="voice-language"><option value="ar-SA">العربية</option><option value="en-US">English</option></select></label>
+    <label><span data-copy-en="Lina language">لغة لينا</span> <select id="voice-language"><option value="ar-SA">العربية</option><option value="en-US">English</option></select></label>
     <label>صوت لينا المحلي <select id="lina-output"><option value="">تلقائي</option></select></label>
     <label>الصوت السعودي <select id="lina-saudi-voice"><option value="aisha">عائشة</option><option value="lulwa">لولوة</option><option value="noura">نورة</option></select></label>
     <label class="toggle"><input type="checkbox" id="lina-barge"> المقاطعة الصوتية مع سماعات الرأس (عند توفر تفريغ الصوت)</label>

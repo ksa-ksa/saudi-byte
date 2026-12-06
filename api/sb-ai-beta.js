@@ -43,7 +43,7 @@ module.exports=async function(req,res){
  if(!probe&&!target&&expression){const a=Number(expression[1]),d=Number(expression[3]),op=expression[2],n=op==='+'?a+d:op==='-'||op==='−'?a-d:op==='*'||op==='×'?a*d:d===0?NaN:a/d;return res.status(200).json({answer:Number.isFinite(n)?String(Number(n.toPrecision(15))):(b.lang==='ar'?'العملية غير معرّفة أو خارج النطاق.':'The calculation is undefined or outside the supported range.'),sources:[],media:[]});}
  if(!probe&&!target&&!b.attachment){const intent=contextWeather(simple,past);if(intent){const weather=await independentWeather(intent,b.lang).catch(()=>({answer:b.lang==='ar'?'تعذر جلب الطقس المباشر الآن. حاول مرة أخرى بعد قليل.':'The live weather service is temporarily unavailable. Please try again shortly.',sources:[],media:[],provider:'weather_unavailable'}));return res.status(200).json(weather);}}
  const newsTopic=!probe&&!target&&!b.attachment?newsBriefTopic(routing.query):null;
- const arabicNews=b.englishOnly!==true&&(b.lang==='ar'||/\p{Script=Arabic}/u.test(b.question));
+ const arabicNews=b.englishOnly!==true&&(omni?b.lang==='ar':b.lang==='ar'||/\p{Script=Arabic}/u.test(b.question));
  const headlines=newsTopic?await fetchNewsBrief(newsTopic,arabicNews).catch(()=>[]):[];
  if(headlines.length){
   const intro=arabicNews?(newsTopic.kind==='saudi'?'هذه أحدث العناوين المتاحة عن السعودية:':'هذه أحدث العناوين المتاحة:')
@@ -214,7 +214,7 @@ function normalizeRoute(q){
 }
 function routeKind(q){
  const t=normalizeRoute(q);
- if(/^(?:thanks|thank you|hi|hello|hey|ok|okay|cancel|stop|never mind|شكرا|هلا|مرحبا|خلاص|وقف)[.!؟?]*$/iu.test(t))return 'chat';
+ if(/^(?:thanks|thank you|hi|hello|hey|ok|okay|cancel|stop|never mind|how are you(?: doing)?|how(?:'s| is) it going|شكرا|هلا|مرحبا|خلاص|وقف|كيف حال(?:ك|كِ)|كيفك|شلونك|(?:وش|ايش) اخبارك|اخبارك)[.!؟?]*$/iu.test(t))return 'chat';
  if(weatherIntent(t))return 'weather';
  if(/(?:\b(?:steam|ستيم)\b|ستيم)/iu.test(t)&&/(?:deal|discount|sale|offers?|عرض|عروض|خصم|تخفيض)/iu.test(t))return 'deals';
  if(newsBriefTopic(t))return 'search';
@@ -305,8 +305,9 @@ function newsBriefTopic(q){
  if(/^(?:(?:(?:today'?s|latest|recent|current|breaking)\s+)*(?:(?:world|global|international)\s+)?(?:news|headlines)(?:\s+(?:today|now|(?:around|in|from) the world))?|(?:what(?:'s| is) )?happening (?:around|in) the world(?: today)?)$/iu.test(prompt)
     ||/^(?:آخر |اخر |احدث )?(?:اخبار العالم|الاخبار العالمية)(?: اليوم)?$/iu.test(prompt))return {kind:'world',query:'world news'};
  const match=prompt.match(/^(?:an?\s+)?(?:(?:latest|recent|current|today'?s)\s+)*(?:(?:news|headlines)(?:\s+(?:about|on|for|from|in))?|updates?\s+(?:about|on|for|from|in))\s+(.+)$/iu)
-  ||prompt.match(/^(?:(?:latest|recent|current|today'?s)\s+)?(.+?)\s+(?:news|headlines|updates?)(?:\s+today)?$/iu);
- const topic=match?.[1]?.replace(/\s+(?:today|now|please)$/iu,'').trim();
+  ||prompt.match(/^(?:(?:latest|recent|current|today'?s)\s+)?(.+?)\s+(?:news|headlines|updates?)(?:\s+today)?$/iu)
+  ||prompt.match(/^(?:(?:وش|ايش|عطني|اعطني|ابي|ابغى|ما هي|اعرض)\s+)?(?:(?:اخر|احدث|جديد)\s+)?(?:اخبار|عناوين)\s+(?:(?:عن|في)\s+)?(.+)$/u);
+ const topic=match?.[1]?.replace(/\s+(?:today|now|please|اليوم|الان)$/iu,'').trim();
  if(!topic||topic.length>100||topic.split(/\s+/).length>10||!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} &'’.:+-]*$/u.test(topic))return null;
  if(/^(?:anime|manga)(?: industry)?$/iu.test(topic))return {kind:'anime',query:topic.toLowerCase().startsWith('manga')?'manga':'anime'};
  if(/^(?:saudi arabia|saudi|السعودية)$/iu.test(topic))return {kind:'saudi',query:'Saudi Arabia'};

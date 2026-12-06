@@ -4,7 +4,7 @@ import { watchCards } from './watch-series.mjs';
 // Shared official watch library: source metadata, paginated verification and session playback.
 export function mountTurkish(root,{n,t,button,picture,read,save}){
  const existingGroups=['turkish','western','korean','chinese','thai','movies','anime-movies','anime-series'];
- const regionLabels={all:['كل الأفلام والمسلسلات','All films and series'],turkish:['تركية','Turkish'],western:['أمريكية وبريطانية','US & UK'],american:['أمريكية','American'],british:['بريطانية','British'],arabic:['عربية وخليجية','Arabic & Gulf'],korean:['كورية','Korean'],chinese:['صينية','Chinese'],thai:['تايلاندية','Thai'],japanese:['يابانية','Japanese'],movies:['أفلام عالمية كاملة','Full international movies'],'anime-movies':['أفلام الأنمي الكاملة','Full anime movies'],'anime-series':['مسلسلات الأنمي','Anime series'],isekai:['إيسيكاي','Isekai'],donghua:['دونغهوا · أنمي صيني','Donghua · Chinese animation'],shorts:['أفلام قصيرة','Short films']};
+ const regionLabels={all:['كل الأفلام والمسلسلات','All films and series'],turkish:['تركية','Turkish'],american:['أمريكية','American'],british:['بريطانية','British'],arabic:['عربية وخليجية','Arabic & Gulf'],korean:['كورية','Korean'],chinese:['صينية','Chinese'],thai:['تايلاندية','Thai'],japanese:['يابانية','Japanese'],movies:['أفلام عالمية كاملة','Full international movies'],'anime-movies':['أفلام الأنمي الكاملة','Full anime movies'],'anime-series':['مسلسلات الأنمي','Anime series'],isekai:['إيسيكاي','Isekai'],donghua:['دونغهوا · أنمي صيني','Donghua · Chinese animation'],shorts:['أفلام قصيرة','Short films']};
  let group='all',selected=null,episode=null,collections=[],episodes=[],next='',loadedAt=0,request=0,episodeRequest=0,timer=null,probe=null,verified=false,loading=false,loadingEpisodes=false,partial=false,lastError='',visibleCount=36,lastAttempt=0;
  const rejected=new Set(),catalogues=new Map(),episodePages=new Map();let episodeUpdatedAt=0,episodeRefreshBusy=false;
  const header=n('div','inf-turkish-head'),title=n('h3'),search=n('input'),status=n('p','inf-status'),list=n('div','inf-grid'),playerBox=n('section','inf-detail'),episodeList=n('div','inf-episode-list'),collectionBox=n('div','inf-season-list'),video=n('iframe'),nativeVideo=n('video','inf-native-film'),label=n('h3'),playStatus=n('p','inf-status'),episodeStatus=n('p','inf-note'),more=button('',()=>{visibleCount+=36;render()}),moreEpisodes=button('',()=>loadEpisodes(false)),showAllEpisodes=button('',()=>loadAllEpisodes()),retryEpisodes=button('',()=>loadEpisodes(!next));retryEpisodes.hidden=true;
@@ -53,7 +53,8 @@ export function mountTurkish(root,{n,t,button,picture,read,save}){
  }
  function mergeExternal(rows,g){
   const shorts=x=>x.sampleEpisode?.short===true||!x.individual&&x.group==='movies'&&/^short films$/i.test(x.title);
-  const allowed=x=>g==='shorts'?shorts(x):!shorts(x)&&(g==='all'||(x.groups||[x.group]).includes(g));
+  const blocked=x=>[x.title,x.metadata?.title,...(Array.isArray(x.metadata?.genres)?x.metadata.genres:[])].some(value=>typeof value==='string'&&/\b(?:hentai|ecchi)\b|هنتاي|إيتشي|ايتشي/iu.test(value));
+  const allowed=x=>!blocked(x)&&(g==='shorts'?shorts(x):!shorts(x)&&(g==='all'||(x.groups||[x.group]).includes(g)));
   const official=[...new Map([...(screeningArchive?.collections||[]),...screenings].map(x=>[x.screening,x])).values()].filter(allowed);
   const canonical=x=>String(x.title||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
   const officialTitles=new Set(official.map(canonical));
