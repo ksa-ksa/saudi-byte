@@ -19,6 +19,7 @@ if (primary && lina) {
     ['التقاط صورة', 'Take a photo', () => { openChat(); byId('lina-camera')?.click(); }],
     ['الأفلام والمسلسلات', 'Films and series', () => go('#section=movies')],
     ['الأنمي', 'Anime', () => go('#section=anime')],
+    ['المكتبة الحالية', 'Current watch library', () => showLibrary()],
     ['مباريات اليوم', 'Today’s matches', () => location.assign('/nexus/sports.html')],
     ['الألعاب', 'Games', () => go('#section=games')],
     ['البرامج', 'Apps', () => go('#section=apps')],
@@ -33,10 +34,12 @@ if (primary && lina) {
   let timer;
   let gesture = false;
   let touchY = null;
+  let libraryRequest = null;
   document.body.append(launcher, panel);
   const controls = [primary, launcher];
 
   function setOpen(open, focus = false) {
+    if(!open){libraryRequest?.abort();libraryRequest=null;render();}
     panel.hidden = !open;
     for (const button of controls) button.setAttribute('aria-expanded', String(open && button === trigger));
     if (open && focus) panel.querySelector('button')?.focus();
@@ -55,6 +58,65 @@ if (primary && lina) {
       option.addEventListener('click', () => { setOpen(false); action(); });
       return option;
     }));
+  }
+
+  function openWatch(title) {
+    go('#section=movies');
+    const frame = byId('nexus-content');
+    if(!frame)return;
+    let attempts=0;
+    const select = () => {
+      attempts++;
+      const ready = frame.contentDocument?.documentElement.dataset.infinityReady==='1';
+      if(!ready){if(attempts<60)setTimeout(select,120);return;}
+      frame.contentWindow.dispatchEvent(new CustomEvent('sb-watch-open-title',{detail:{title}}));
+    };
+    setTimeout(select,100);
+  }
+
+  async function showLibrary() {
+    const controller = new AbortController();
+    libraryRequest = controller;
+    const status = document.createElement('p');
+    status.setAttribute('role','status');
+    status.textContent = label('جارٍ قراءة مكتبة المشاهدة من الموقع.','Reading the site watch library.');
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.textContent = label('العودة إلى خيارات لينا','Back to Lina actions');
+    back.onclick = () => {controller.abort();libraryRequest=null;render();panel.querySelector('button')?.focus();};
+    panel.replaceChildren(status,back);
+    setOpen(true);
+    back.focus();
+    const payloads = await Promise.allSettled(['/api/sb-watch-sources','/api/sb-screenings'].map(async path=>{
+      const response=await fetch(path,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(12000)])});
+      if(!response.ok)throw Error('catalogue');
+      const result=await response.json();
+      if(result.status!=='connected')throw Error('catalogue');
+      return result;
+    }));
+    if(controller.signal.aborted || libraryRequest!==controller)return;
+    libraryRequest=null;
+    const found = payloads.flatMap(result=>{
+      if(result.status!=='fulfilled')return [];
+      const data=result.value;
+      const vault=Date.parse(data.screeningVault?.validUntil)>Date.now()?data.screeningVault.collections:[];
+      return [...(Array.isArray(data.collections)?data.collections:[]),...(Array.isArray(vault)?vault:[])];
+    });
+    const unique=new Map();
+    for(const work of found){
+      const title=typeof work?.title==='string'?work.title.trim().slice(0,130):'';
+      if(!title || work.sampleEpisode?.short || work.sourceEligible!==true)continue;
+      if(!unique.has(title))unique.set(title,{title,year:Number(work.releaseYear)||0});
+    }
+    const rows=[...unique.values()].sort((a,b)=>b.year-a.year).slice(0,12);
+    status.textContent=rows.length?label('أعمال في مكتبة المشاهدة الحالية.','Works in the current watch library.'):label('تعذر العثور على أعمال من المصادر المتاحة حاليًا.','The available sources did not return any works.');
+    for(const row of rows){
+      const item=document.createElement('button');
+      item.type='button';
+      item.textContent=row.title+(row.year?' · '+row.year:'');
+      item.onclick=()=>{setOpen(false);openWatch(row.title);};
+      panel.append(item);
+    }
   }
 
   for (const button of controls) {
