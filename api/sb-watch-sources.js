@@ -46,7 +46,7 @@ async function vimeo(){
  return {rows:[...out.values()],needsConfig:!token,sourceStatus:diag.api==='connected'&&diag.search==='connected'?'connected':out.size||diag.api==='connected'||diag.searchSucceeded?'partial':!token?'configuration-required':'unavailable',diagnostics:diag};
 }
 async function dailymotion(){const player=process.env.SB_DAILYMOTION_PLAYER_ID;if(!/^[A-Za-z0-9]{2,30}$/.test(player||''))return {rows:[],needsConfig:true};const out=[];const accounts=['KanalD','kanaldarsiv'];for(const account of accounts){for(let page=1;page<=5;page++){const u=new URL('https://api.dailymotion.com/user/'+account+'/videos');u.searchParams.set('fields','id,title,duration,allow_embed,private,published,geoblocking,thumbnail_url,owner.screenname');u.searchParams.set('limit','100');u.searchParams.set('page',String(page));const r=await json(u);for(const x of r.list||[]){if(!safeId(x.id)||!/^x[a-z0-9]+$/i.test(x.id)||x.allow_embed!==true||x.private!==false||x.published!==true||x.duration<1200||!valid(x)||!episode.test(x.title)||!Array.isArray(x.geoblocking)||x.geoblocking.length||String(x['owner.screenname']||'').toLowerCase()!==account.toLowerCase())continue;out.push(item('dailymotion',x.id,x.title,'Kanal D','turkish','https://geo.dailymotion.com/player/'+player+'.html?video='+x.id,x.thumbnail_url,'Official publisher',{isEpisode:true}));}if(!r.has_more)break}}const groups=new Map();for(const e of out){const title=e.title.replace(/\s*[-:|]?\s*(?:\d+\s*\.?\s*bölüm|bölüm\s*\d+|episode\s*\d+).*$/i,'').trim()||e.title;const k=title.toLowerCase();if(!groups.has(k))groups.set(k,{id:'dailymotion:series:'+title,provider:'dailymotion',title,publisher:'Kanal D',group:'turkish',image:e.thumbnail,embeddedEpisodes:[]});groups.get(k).embeddedEpisodes.push(e)}return {rows:[...groups.values()].map(x=>({...x,count:x.embeddedEpisodes.length})),needsConfig:false}}
-async function direct(){const candidates=await cached('peertube',peertube);const rows=await Promise.allSettled(candidates.slice(0,20).map(async c=>{const id=c.id.slice('peertube:'.length);if(!uuid(id))return null;const detail=await json('https://video.blender.org/api/v1/videos/'+id);const files=[...(detail.files||[]),...(detail.streamingPlaylists||[]).flatMap(x=>x.files||[])];const file=files.find(x=>x.resolution?.id===720&&typeof x.fileUrl==='string')||files.find(x=>typeof x.fileUrl==='string');if(!file)return null;const url=new URL(file.fileUrl);if(url.origin!=='https://video.blender.org'||!/^\/(?:static\/webseed|static\/streaming-playlists\/hls|download\/videos)\/[A-Za-z0-9_./-]+\.mp4$/.test(url.pathname)||url.search||url.hash)return null;const r=await fetch(url,{method:'HEAD',signal:AbortSignal.timeout(6500),redirect:'error'});if(!r.ok||!String(r.headers.get('content-type')).startsWith('video/'))return null;return card(item('videojs',id,c.title,c.publisher,'movies','/nexus/open-film-player.html?file='+encodeURIComponent(url.href),c.image,c.sampleEpisode.license,{short:true,releaseYear:c.releaseYear||studioYear(c.title),sourceUrl:c.sampleEpisode.sourceUrl}))}));return rows.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)}
+async function direct(peerTubeResult){const candidates=await peerTubeResult;const rows=await Promise.allSettled(candidates.slice(0,20).map(async c=>{const id=c.id.slice('peertube:'.length);if(!uuid(id))return null;const detail=await json('https://video.blender.org/api/v1/videos/'+id);const files=[...(detail.files||[]),...(detail.streamingPlaylists||[]).flatMap(x=>x.files||[])];const file=files.find(x=>x.resolution?.id===720&&typeof x.fileUrl==='string')||files.find(x=>typeof x.fileUrl==='string');if(!file)return null;const url=new URL(file.fileUrl);if(url.origin!=='https://video.blender.org'||!/^\/(?:static\/webseed|static\/streaming-playlists\/hls|download\/videos)\/[A-Za-z0-9_./-]+\.mp4$/.test(url.pathname)||url.search||url.hash)return null;const r=await fetch(url,{method:'HEAD',signal:AbortSignal.timeout(6500),redirect:'error'});if(!r.ok||!String(r.headers.get('content-type')).startsWith('video/'))return null;return card(item('videojs',id,c.title,c.publisher,'movies','/nexus/open-film-player.html?file='+encodeURIComponent(url.href),c.image,c.sampleEpisode.license,{short:true,releaseYear:c.releaseYear||studioYear(c.title),sourceUrl:c.sampleEpisode.sourceUrl}))}));return rows.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)}
 async function cached(key,fn){const old=cache.get(key);if(old&&Date.now()-old.at<SIX)return old.value;try{const value=await fn();cache.set(key,{at:Date.now(),value});return value}catch(e){if(old)return old.value;throw e}}
 function dedupeModern(rows){
  const priority={wikimedia:40,peertube:30,videojs:20,vimeo:10};
@@ -60,6 +60,49 @@ function dedupeModern(rows){
  }
  return {collections:[...works.values()].sort((a,b)=>(b.releaseYear||b.sampleEpisode?.releaseYear||studioYear(b.title))-(a.releaseYear||a.sampleEpisode?.releaseYear||studioYear(a.title))),duplicates};
 }
-async function readSnapshot(){try{const r=await json('https://fsctbkyzgckbuxejiaxe.supabase.co/rest/v1/sb99_preview_watch_snapshot?id=eq.additional&select=payload,refreshed_at',{apikey:"sb_publishable_XpTnggE5lZfaG334Il-eIg_utGn32dI"});const row=r[0];if(!row||Date.now()-Date.parse(row.refreshed_at)>86400000||row.payload?.version!==2)return null;return row.payload}catch{return null}}
-module.exports=async(req,res)=>{if(req.method!=='GET'){res.statusCode=405;return res.end()}const refresh=String(req.query?.refresh||'')==='1';if(!refresh){const stored=await readSnapshot();if(stored&&stored.policy==='modern-2020'&&Date.now()-Date.parse(stored.updatedAt)<SIX){res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','public, s-maxage=300');return res.end(JSON.stringify({...stored,storage:'supabase'}))}}const jobs={peertube,vimeo,dailymotion,videojs:direct,wikimedia:expanded.commons};const keys=Object.keys(jobs),results=await Promise.allSettled(keys.map(k=>cached(k,jobs[k])));const status={archive:'paused-classics'},rows=[],diagnostics={};for(let i=0;i<keys.length;i++){const r=results[i],k=keys[i];if(r.status==='rejected'){status[k]='unavailable';continue}const data=Array.isArray(r.value)?r.value:r.value.rows;status[k]=r.value.sourceStatus||(r.value.needsConfig?'configuration-required':'connected');if(r.value.diagnostics)diagnostics[k]=r.value.diagnostics;rows.push(...data)}const {collections:unique,duplicates}=dedupeModern(rows);res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','public, s-maxage=300, stale-while-revalidate=600');res.end(JSON.stringify({version:2,policy:'modern-2020',status:'connected',collections:unique,duplicatesExcluded:duplicates,providers:status,diagnostics,discoverySources:expanded.registry,partial:Object.values(status).some(v=>v!=='connected'),updatedAt:new Date().toISOString()}))};
+async function readSnapshot(){try{const r=await json('https://fsctbkyzgckbuxejiaxe.supabase.co/rest/v1/sb99_preview_watch_snapshot?id=eq.additional&select=payload,refreshed_at',{apikey:"sb_publishable_XpTnggE5lZfaG334Il-eIg_utGn32dI"});const row=r[0];if(row?.payload?.version!==2||row.payload.policy!=='modern-2020'||!Array.isArray(row.payload.collections))return null;return row}catch{return null}}
+module.exports=async (req,res)=>{
+ if(req.method!=='GET'){res.statusCode=405;return res.end()}
+ const refresh=String(req.query?.refresh||'')==='1';
+ res.setHeader('Content-Type','application/json; charset=utf-8');
+ if(!refresh){
+  const stored=await readSnapshot();
+  if(stored){
+   const stale=!(Date.now()-Date.parse(stored.refreshed_at)<SIX);
+   res.setHeader('Cache-Control','public, s-maxage=300');
+   return res.end(JSON.stringify({...stored.payload,storage:'supabase',
+    lastSuccessfulRefreshAt:stored.refreshed_at,stale,partial:stale||stored.payload.partial}));
+  }
+ }
+ const fetchSource=(key,fn)=>refresh?fn():cached(key,fn);
+ const peerTubeResult=fetchSource('peertube',peertube);
+ const jobs={
+  peertube:peerTubeResult,
+  vimeo:fetchSource('vimeo',vimeo),
+  dailymotion:fetchSource('dailymotion',dailymotion),
+  videojs:fetchSource('videojs',()=>direct(peerTubeResult)),
+  wikimedia:fetchSource('wikimedia',expanded.commons)
+ };
+ const keys=Object.keys(jobs);
+ const results=await Promise.allSettled(Object.values(jobs));
+ const status={archive:'paused-classics'},rows=[],diagnostics={};
+ for(let i=0;i<keys.length;i++){
+  const result=results[i],key=keys[i];
+  if(result.status==='rejected'){
+   status[key]='unavailable';
+   const message=String(result.reason?.message||'');
+   diagnostics[key]={error:/^HTTP \d{3}$/.test(message)?message:'source-request-failed'};
+   continue;
+  }
+  const value=result.value;
+  status[key]=value.sourceStatus||(value.needsConfig?'configuration-required':'connected');
+  if(value.diagnostics)diagnostics[key]=value.diagnostics;
+  rows.push(...(Array.isArray(value)?value:value.rows));
+ }
+ const {collections,duplicates}=dedupeModern(rows);
+ res.setHeader('Cache-Control',refresh?'no-store':'public, s-maxage=300, stale-while-revalidate=600');
+ return res.end(JSON.stringify({version:2,policy:'modern-2020',status:'connected',collections,
+  duplicatesExcluded:duplicates,providers:status,diagnostics,discoverySources:expanded.registry,
+  partial:Object.values(status).some(value=>value!=='connected'),updatedAt:new Date().toISOString()}));
+};
 module.exports.openLicense=openLicense;module.exports.clips=clips;module.exports.dedupeModern=dedupeModern;
