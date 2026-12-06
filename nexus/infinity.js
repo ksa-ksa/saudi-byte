@@ -36,7 +36,28 @@ if(!movieRoot||!animeRoot||!tvRoot)throw Error('Infinity requires canonical sect
 movieRoot.append(hub);
 const stopTrailer=()=>{const frame=details.querySelector('iframe');if(frame){frame.src='about:blank';frame.remove()}};
 function closeDetails(){detailSeq++;stopTrailer();selected=null;detailData=null;details.hidden=true;details.replaceChildren()}
-function navTo(v){document.dispatchEvent(new Event('sb-infinity-watch-stop'));if(v==='tv'){closeDetails();$('tabs')?.querySelector('button[data-p="tv"]')?.click();return}if(v==='anime'){if(active!=='anime')$('tabs')?.querySelector('button[data-p="anime"]')?.click();$('sb-aw-tab-news')?.click()}else if(active!=='movies')$('tabs')?.querySelector('button[data-p="movies"]')?.click();mode=v;config.genre='';config.country='';browse='trending';visibleCount=24;closeDetails();paint();load()}
+function navTo(v){
+ document.dispatchEvent(new Event('sb-infinity-watch-stop'));
+ const section=['tv','anime'].includes(v)?v:'movies';
+ if(active!==section&&window.parent!==window&&window.parent.location.origin===location.origin){
+  closeDetails();
+  const hash=new URLSearchParams({section});
+  if(section==='movies')hash.set('view',v);
+  window.parent.location.hash=hash.toString();
+  return;
+ }
+ if(v==='tv'){
+  closeDetails();
+  $('tabs')?.querySelector('button[data-p="tv"]')?.click();
+  return;
+ }
+ if(v==='anime'){
+  if(active!=='anime')$('tabs')?.querySelector('button[data-p="anime"]')?.click();
+  $('sb-aw-tab-news')?.click();
+ }else if(active!=='movies')$('tabs')?.querySelector('button[data-p="movies"]')?.click();
+ mode=v;config.genre='';config.country='';browse='trending';visibleCount=24;
+ closeDetails();paint();load();
+}
 function makeNav(root,which){root.replaceChildren();for(const [k] of entertainmentTabs){const b=button(t(...titles[k]),()=>navTo(k),k===which?'current':'');b.setAttribute('aria-pressed',String(k===which));root.append(b)}}
 function select(label,values,value,change){const wrap=n('label','inf-field'),s=n('select');wrap.append(n('span','',label));for(const [v,a,b] of values){const o=n('option','',t(a,b));o.value=v;s.append(o)}s.value=String(value);s.onchange=()=>change(s.value);wrap.append(s);return wrap}
 function buttonBar(){const bar=n('div','inf-pills');for(const [v,a,b] of [['trending','الرائج','Trending'],['new','الأحدث','Latest'],['rating','الأعلى تقييمًا','Top rated'],['popular','الأشهر','Popular'],['upcoming','قريبًا','Upcoming']]){const btt=button(t(a,b),()=>{browse=v;config.order=v==='rating'?'rating':v==='new'?'new':v==='upcoming'?'soon':'match';visibleCount=24;closeDetails();paint();load()},browse===v?'selected':'');btt.setAttribute('aria-pressed',String(browse===v));bar.append(btt)}return bar}
@@ -159,7 +180,7 @@ tvRoot.addEventListener('sb-tv-unavailable',event=>{if(event.detail?.id)failedId
 
 setupTV();window.addEventListener('sb-entertainment-view',event=>{
  const view=event.detail?.view;
- if(['turkish','movie','series'].includes(view)&&view!==mode)navTo(view);
+ if(['turkish','movie','series','saved','calendar'].includes(view)&&view!==mode)navTo(view);
 });window.addEventListener('sb-watch-open-title',event=>{
  const title=event.detail?.title;
  if(typeof title!=='string'||title.length>130||!title.trim())return;
