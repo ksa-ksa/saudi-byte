@@ -123,14 +123,14 @@ async function tmdb(work) {
   const key = process.env.SB_TMDB_API_KEY;
   if (!key) return null;
   const type = work.film ? 'movie' : 'tv';
-  const url = new URL('https://api.themoviedb.org/3/search/' + type);
-  url.search = new URLSearchParams({
+  const url = new URL('https://api.themoviedb.org/3/' + (work.imdb ? 'find/' + work.imdb : 'search/' + type));
+  url.search = new URLSearchParams(work.imdb ? { api_key: key, language: 'ar-SA', external_source: 'imdb_id' } : {
     api_key: key, query: work.query || work.title, language: 'ar-SA', include_adult: 'false',
     [work.film ? 'year' : 'first_air_date_year']: work.year
   });
   const data = await json(url);
-  const names = [work.title, work.query].filter(Boolean).map(normalized);
-  const candidates = (data.results || []).filter(row => !row.adult &&
+  const names = [work.title, work.query, ...(work.metadataAliases || [])].filter(Boolean).map(normalized);
+  const candidates = (work.imdb ? data[type + '_results'] || [] : data.results || []).filter(row => !row.adult &&
     Number(String(row.release_date || row.first_air_date || '').slice(0, 4)) === work.year &&
     [row.title, row.name, row.original_title, row.original_name].some(name => names.includes(normalized(name))));
   if (candidates.length !== 1) return null;
@@ -174,6 +174,7 @@ async function programmeEpisodes(work, anchor, cursor) {
 
 async function catalogue() {
   const index = await anchors();
+  const pendingMetadata = tmdb({ title: 'Pendatang', imdb: 'tt22479650', film: true, year: 2023 }).catch(() => null);
   const results = await Promise.allSettled(programme.map(async work => {
     const anchor = index.get(work.anchor);
     if (!anchor) return null;
@@ -184,15 +185,19 @@ async function catalogue() {
     const first = work.multipart ? page?.episodes[0] : sample || page?.episodes[0];
     if (!first) return null;
     const meta = await tmdb(work).catch(() => null);
+    const sampleEpisodes = work.multipart ? page.episodes.filter(item => item.season === first.season && item.number === first.number) : [first];
+    const eligibleCount = work.multipart ? new Set(page.episodes.map(item => (item.season || 0) + ':' + item.number)).size : 1;
     return {
       id: work.film ? first.id : 'screening:' + work.key, screening: work.key, title: work.title,
       group: work.groups[0], groups: work.groups, publisher: work.publisher,
       releaseYear: work.year, image: meta?.image || first.thumbnail, metadata: meta, individual: !!work.film,
-      sampleEpisode: work.film ? first : undefined, sampleEpisodes: work.film ? undefined : [first],
-      eligibleSampleCount: work.film ? undefined : 1, sourceEligible: true, arabic: work.arabic || first.arabic
+      sampleEpisode: work.film ? first : undefined, sampleEpisodes: work.film ? undefined : sampleEpisodes,
+      eligibleSampleCount: work.film ? undefined : eligibleCount, sourceEligible: true, arabic: work.arabic || first.arabic
     };
   }));
-  return { collections: results.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []),
+  const pendatang = await pendingMetadata;
+  return { mediaMetadata: pendatang ? { 'Pendatang|2023': pendatang } : {},
+    collections: results.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []),
     partial: results.some(result => result.status === 'rejected'), updatedAt: new Date().toISOString() };
 }
 
