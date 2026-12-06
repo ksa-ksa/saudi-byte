@@ -158,7 +158,8 @@ if (primary && lina) {
     if (event.key === 'Escape' && !panel.hidden) { setOpen(false); trigger.focus(); }
   });
   document.addEventListener('click', event => {
-    if (!panel.hidden && !panel.contains(event.target) && !controls.some(button => button.contains(event.target))) setOpen(false);
+    const path = event.composedPath();
+    if (!panel.hidden && !path.includes(panel) && !controls.some(button => path.includes(button))) setOpen(false);
   });
   window.addEventListener('hashchange', () => setOpen(false));
   const activeOrb = lina.querySelector('.live-orb');
