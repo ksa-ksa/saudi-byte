@@ -75,7 +75,7 @@ function numbered(title) {
 }
 
 function seasonNumber(title) {
-  return Number(title.match(/(?:\bseason|\bsezon|الموسم)\s*(\d{1,3})|\bS(\d{1,3})\s*E/iu)?.slice(1).find(Boolean)) || null;
+  return Number(title.match(/(?:\bseason|\bsezon|الموسم)\s*(\d{1,3})|\bS(\d{1,3})(?=[\s\]】]*E)/iu)?.slice(1).find(Boolean)) || null;
 }
 
 function episode(work, video, channel) {
@@ -101,7 +101,7 @@ function episode(work, video, channel) {
 }
 
 function completeEpisodes(rows, work) {
-  const complete = rows.filter(row => !row.part);
+  const complete = uniqueEpisodes(rows.filter(row => !row.part), work);
   if (!work.multipart) return complete;
   const split = new Map();
   for (const row of rows.filter(row => row.part && row.partCount >= 2 && row.partCount <= 8 && row.part <= row.partCount)) {
@@ -118,6 +118,17 @@ function completeEpisodes(rows, work) {
     }
   }
   return complete;
+}
+
+function uniqueEpisodes(rows, work) {
+  if (!work.preferUnique) return rows;
+  const episodes = new Map();
+  for (const row of rows) {
+    const key = (row.season || 1) + ':' + row.number;
+    const prior = episodes.get(key);
+    if (!prior || (row.id === work.anchor || (prior.id !== work.anchor && row.id < prior.id))) episodes.set(key, row);
+  }
+  return [...episodes.values()].sort((a,b) => (a.season || 1) - (b.season || 1) || a.number - b.number);
 }
 
 async function details(ids) {
@@ -173,7 +184,8 @@ async function programmeEpisodes(work, anchor, cursor) {
   if (!work.multipart) {
     const page = await sourcePage(work, channel, cursor);
     const sample = !cursor && episode(work, anchor, channel);
-    return { episodes: [...new Map([...(sample ? [sample] : []), ...page.rows].map(row => [row.id, row])).values()], next: page.next };
+    const videos = [...new Map([...(sample ? [sample] : []), ...page.rows].map(row => [row.id, row])).values()];
+    return { episodes: uniqueEpisodes(videos,work), next: page.next };
   }
   const rows = new Map();
   const seen = new Set();

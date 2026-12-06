@@ -58,7 +58,19 @@ function navTo(v){
  mode=v;config.genre='';config.country='';browse='trending';visibleCount=24;
  closeDetails();paint();load();
 }
-function makeNav(root,which){root.replaceChildren();for(const [k] of entertainmentTabs){const b=button(t(...titles[k]),()=>navTo(k),k===which?'current':'');b.setAttribute('aria-pressed',String(k===which));root.append(b)}}
+function makeNav(root,which){
+ if(!root.childElementCount)for(const [key] of entertainmentTabs){
+  const control=button('',()=>navTo(key));
+  control.dataset.infView=key;
+  root.append(control);
+ }
+ for(const control of root.children){
+  const key=control.dataset.infView;
+  control.textContent=t(...titles[key]);
+  control.classList.toggle('current',key===which);
+  control.setAttribute('aria-pressed',String(key===which));
+ }
+}
 function select(label,values,value,change){const wrap=n('label','inf-field'),s=n('select');wrap.append(n('span','',label));for(const [v,a,b] of values){const o=n('option','',t(a,b));o.value=v;s.append(o)}s.value=String(value);s.onchange=()=>change(s.value);wrap.append(s);return wrap}
 function buttonBar(){const bar=n('div','inf-pills');for(const [v,a,b] of [['trending','الرائج','Trending'],['new','الأحدث','Latest'],['rating','الأعلى تقييمًا','Top rated'],['popular','الأشهر','Popular'],['upcoming','قريبًا','Upcoming']]){const btt=button(t(a,b),()=>{browse=v;config.order=v==='rating'?'rating':v==='new'?'new':v==='upcoming'?'soon':'match';visibleCount=24;closeDetails();paint();load()},browse===v?'selected':'');btt.setAttribute('aria-pressed',String(browse===v));bar.append(btt)}return bar}
 function localItem(x){const record=savedItems.find(s=>s.item.id===x.id);return record||null}

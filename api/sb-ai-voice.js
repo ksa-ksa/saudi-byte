@@ -46,7 +46,9 @@ module.exports=async(req,res)=>{
    res.setHeader('X-SB-Voice-Provider','kokoro');
    meter.emit(res,'kokoro');
    res.setHeader('Content-Type','audio/wav');
-   return res.status(200).send(audio);
+   res.setHeader('Content-Length',String(audio.length));
+   res.statusCode=200;
+   return res.end(audio);
   }catch(error){
    if(error.code==='kokoro_busy')return quota(res,'voice_limit',5);
    console.warn('SB_TTS Kokoro unavailable',error.code||error.name,String(error.cause?.message||error.message).slice(0,200));

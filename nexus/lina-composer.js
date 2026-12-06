@@ -36,3 +36,29 @@ new MutationObserver(showComposer).observe(chat, { childList: true });
 new MutationObserver(syncWithSite).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 selector.addEventListener('change', syncWithVoice);
 syncWithSite();
+
+const sectionCommands = new Map([
+  ['official watch', '#section=movies'],
+  ['watch library', '#section=movies'],
+  ['movie information', '#section=movies&view=movie'],
+  ['series information', '#section=movies&view=series'],
+  ['anime information', '#section=anime'],
+  ['live tv', '#section=tv'],
+  ['my library', '#section=movies&view=saved'],
+  ['release radar', '#section=movies&view=calendar'],
+  ['football fixtures', '/nexus/sports.html'],
+]);
+
+document.getElementById('chat-form').addEventListener('submit', event => {
+  if (document.getElementById('lina-mode').value === 'translate') return;
+  const value = input.value.trim().toLowerCase();
+  const command = /^(?:please )?(?:open|show me|go to|take me to) (?:the )?(.+?)(?: section)?[.!?]*$/.exec(value);
+  const destination = command && sectionCommands.get(command[1]);
+  if (!destination) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  input.value = '';
+  dialog.close();
+  if (destination.startsWith('#')) location.hash = destination;
+  else location.assign(destination);
+}, true);

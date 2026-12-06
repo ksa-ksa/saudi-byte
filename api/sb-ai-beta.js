@@ -42,6 +42,8 @@ module.exports=async function(req,res){
  const expression=simple.match(/^(?:(?:calculate|احسب|كم يساوي)\s+)?(-?\d+(?:\.\d+)?)\s*([+*/×÷−-])\s*(-?\d+(?:\.\d+)?)$/iu);
  if(!probe&&!target&&expression){const a=Number(expression[1]),d=Number(expression[3]),op=expression[2],n=op==='+'?a+d:op==='-'||op==='−'?a-d:op==='*'||op==='×'?a*d:d===0?NaN:a/d;return res.status(200).json({answer:Number.isFinite(n)?String(Number(n.toPrecision(15))):(b.lang==='ar'?'العملية غير معرّفة أو خارج النطاق.':'The calculation is undefined or outside the supported range.'),sources:[],media:[]});}
  if(!probe&&!target&&!b.attachment){const intent=contextWeather(simple,past);if(intent){const weather=await independentWeather(intent,b.lang).catch(()=>({answer:b.lang==='ar'?'تعذر جلب الطقس المباشر الآن. حاول مرة أخرى بعد قليل.':'The live weather service is temporarily unavailable. Please try again shortly.',sources:[],media:[],provider:'weather_unavailable'}));return res.status(200).json(weather);}}
+ const club=!probe&&!target&&!b.attachment?requestedFootballClub(simple):'';
+ if(club)return res.status(200).json(await nextFootballFixture(club,b.lang));
  const newsTopic=!probe&&!target&&!b.attachment?newsBriefTopic(routing.query):null;
  const arabicNews=b.englishOnly!==true&&(omni?b.lang==='ar':b.lang==='ar'||/\p{Script=Arabic}/u.test(b.question));
  const headlines=newsTopic?await fetchNewsBrief(newsTopic,arabicNews).catch(()=>[]):[];
@@ -291,6 +293,52 @@ async function independentWeather(intent,lang){
  if(intent.forecast){const i=intent.tomorrow?1:0,t=data.daily;if(t&&Number.isFinite(t.temperature_2m_max?.[i]))answer=ar?'توقعات '+loc.name+' ليوم '+t.time[i]+': العظمى '+t.temperature_2m_max[i]+' والصغرى '+t.temperature_2m_min[i]+' درجة مئوية، واحتمال الهطول '+t.precipitation_probability_max[i]+'%.':'Forecast for '+loc.name+' on '+t.time[i]+': high '+t.temperature_2m_max[i]+'°C, low '+t.temperature_2m_min[i]+'°C, precipitation probability '+t.precipitation_probability_max[i]+'%.';}
  return {answer,sources:[{title:'Open-Meteo',url:'https://open-meteo.com/'}],media:[],provider:'weather'};
 }
+const footballCache=new Map();
+const footballPending=new Map();
+function requestedFootballClub(query){
+ if(!/(?:موعد|متى|القادم[ة]?|when|next|upcoming|kickoff)/iu.test(query)||!/(?:مبارا[ةت]|يلعب|match|game|play|fixture)/iu.test(query))return '';
+ const clubs=[['Al Nassr',/(?:النصر|\bal[ -]?nassr\b)/iu],['Al Hilal',/(?:الهلال|\bal[ -]?hilal\b)/iu],['Al Ittihad',/(?:الاتحاد|\bal[ -]?ittihad\b)/iu],['Al-Ahli Jeddah',/(?:الاهلي|\bal[ -]?ahli\b)/iu]];
+ const found=clubs.filter(([,match])=>match.test(query));
+ return found.length===1?found[0][0]:'';
+}
+async function footballRequest(path,params,key){
+ const url=new URL(path,'https://v3.football.api-sports.io');
+ url.search=new URLSearchParams(params);
+ const response=await fetch(url,{headers:{'x-apisports-key':key},redirect:'error',signal:AbortSignal.timeout(6000)});
+ if(!response.ok)throw Error('fixture-upstream');
+ const data=await response.json();
+ if(Object.keys(data.errors||{}).length||!Array.isArray(data.response))throw Error('fixture-upstream');
+ return data.response;
+}
+function getFootballFixture(club,key){
+ const current=footballCache.get(club),now=Date.now();
+ if(current&&current.until>now)return Promise.resolve(current.value);
+ if(footballPending.has(club))return footballPending.get(club);
+ const task=(async()=>{
+  const teams=await footballRequest('/teams',{search:club},key);
+  const candidates=teams.filter(({team})=>team?.country==='Saudi-Arabia'&&!team.national&&team.name.toLowerCase()===club.toLowerCase());
+  if(candidates.length!==1||!Number.isSafeInteger(candidates[0].team.id))return null;
+  const id=candidates[0].team.id;
+  const rows=await footballRequest('/fixtures',{team:String(id),next:'1',timezone:'Asia/Riyadh'},key);
+  return rows.find(row=>['NS','TBD'].includes(row.fixture?.status?.short)&&Date.parse(row.fixture.date)>now&&row.teams?.home?.name&&row.teams?.away?.name&&[row.teams.home.id,row.teams.away.id].includes(id))||null;
+ })().then(value=>{
+  footballCache.set(club,{value,until:now+30*60000});
+  return value;
+ }).catch(()=>{
+  footballCache.set(club,{value:null,until:now+5*60000});
+  return null;
+ }).finally(()=>footballPending.delete(club));
+ footballPending.set(club,task);
+ return task;
+}
+async function nextFootballFixture(club,language){
+ const ar=language==='ar';
+ const key=process.env.SB_FOOTBALL_API_KEY?.trim();
+ const match=key&&process.env.SB_FOOTBALL_ENABLED?.trim()==='1'?await getFootballFixture(club,key):null;
+ if(!match)return {answer:ar?'تعذّر تأكيد موعد المباراة المقبلة من مزوّد النتائج.':'The football data provider did not confirm a next fixture.',sources:[],media:[],provider:'football_unavailable'};
+ const when=match.fixture.status.short==='TBD'?(ar?'موعد البداية غير مؤكد':'Kickoff is to be confirmed'):new Intl.DateTimeFormat(ar?'ar-SA-u-ca-gregory':'en-GB',{dateStyle:'full',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(match.fixture.date))+(ar?' بتوقيت السعودية':' Saudi time');
+ return {answer:[match.teams.home.name+' – '+match.teams.away.name,match.league?.name,when,ar?'المصدر API-Football.':'Source API-Football.'].filter(Boolean).join('\n'),sources:[],media:[],provider:'api_football'};
+}
 function isSaudiNewsBrief(q){
  const t=normalizeRoute(q).replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
  if(!/(?:\b(?:news|headlines)\b|اخبار)/iu.test(t)||!/(?:\bsaudi(?: arabia)?\b|السعودية|المملكة)/iu.test(t))return false;
@@ -318,7 +366,17 @@ const fetchSearchSource=async url=>{
  if(!response.ok)throw Error('search');
  return response;
 };
+async function directGamingNews(topic){
+ if(!/^(?:video games?|gaming|games?|الالعاب|العاب الفيديو|الالعاب الالكترونية)$/iu.test(normalizeRoute(topic.query)))return [];
+ const feeds=[
+  ['https://www.pcgamer.com/rss/',['www.pcgamer.com','pcgamer.com']],
+  ['https://www.eurogamer.net/feed',['www.eurogamer.net','eurogamer.net']]
+ ];
+ const entries=await Promise.all(feeds.map(([feed,hosts])=>fetchSearchSource(feed).then(result=>result.text()).then(xml=>readNewsFeed(xml,hosts)).catch(()=>[])));
+ return [...new Map(entries.flat().map(row=>[row.url,row])).values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+}
 async function fetchNewsBrief(topic,ar){
+ if(!ar){const direct=await directGamingNews(topic);if(direct.length)return direct;}
  const u=new URL('https://news.google.com/rss/search');
  const country=topic.kind==='saudi'||ar?'SA':'US';
  const query=ar&&topic.kind==='saudi'?'السعودية':ar&&topic.kind==='world'?'اخبار العالم':topic.query;
