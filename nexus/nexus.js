@@ -1545,7 +1545,6 @@ import {mountHomeSports} from './home-sports.js';
       line+='L'+x.toFixed(1)+' '+y.toFixed(1);
     }
     waveform.setAttribute('d',line+'L184 32');
-    liveOrb.setAttribute('aria-hidden','true');
   }
   async function voiceTranscribe(file,signal){
     if(!get('cloud').checked)throw Error('cloud_consent_revoked');
@@ -1598,6 +1597,7 @@ import {mountHomeSports} from './home-sports.js';
     manualSpeech.textContent=say('استمع','Listen');
     manualSpeech.setAttribute('aria-pressed','false');
     manualSpeech=undefined;
+    if(!voiceOn)setVoiceState('idle');
   }
   function spokenText(text){
     return text.replace(/```[\s\S]*?```/g,' ')

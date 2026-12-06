@@ -4,6 +4,7 @@ export function watchCards(rows) {
  const bySeries = new Map();
  for (const row of rows) {
   const title = String(row.title || '');
+  if (!row.individual && /\bfirst\s+\d+\s+minutes?\b|\b(?:trailers?|teasers?)\s*(?:collection|playlist)$/iu.test(title)) continue;
   const isKara = row.group === 'turkish' && /\bkara sevda\b/i.test(title);
   const ertugrul = row.group === 'turkish' && title.match(/^Resurrection Ertugrul Season ([1-5])$/i);
   if (isKara && /özet|kısa\s+versiyon/iu.test(title)) continue;

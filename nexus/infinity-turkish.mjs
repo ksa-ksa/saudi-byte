@@ -49,7 +49,7 @@ export function mountTurkish(root,{n,t,button,picture,read,save}){
   return externalLoading;
  }
  function mergeExternal(rows,g){
-  const shorts=x=>x.individual&&x.sampleEpisode?.short===true;
+  const shorts=x=>x.sampleEpisode?.short===true||!x.individual&&x.group==='movies'&&/^short films$/i.test(x.title);
   const allowed=x=>g==='shorts'?shorts(x):!shorts(x)&&(g==='all'||(x.groups||[x.group]).includes(g));
   const official=[...new Map([...(screeningArchive?.collections||[]),...screenings].map(x=>[x.screening,x])).values()].filter(allowed);
   const canonical=x=>String(x.title||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');

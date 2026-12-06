@@ -75,12 +75,13 @@
 #lina.lina-live.lina-writing:not(.lina-mini) #chat {flex:1;min-height:0;max-height:none;align-content:start;gap:12px;padding-block:12px}
 #lina.lina-live #chat p {background:var(--lina-surface);color:var(--lina-fg);font-size:var(--lina-font);line-height:1.62}
 #lina.lina-live #chat p.user {background:var(--lina-user)}
-#lina.lina-live #chat-form {display:flex;align-items:end;gap:9px;flex:none;padding-block:8px 0;border-top:1px solid var(--lina-border)}
-#lina.lina-live #chat-form label {flex:1;min-width:0;margin:0}
+#lina.lina-live #chat-form {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px;flex:none;padding-block:8px 0;border-top:1px solid var(--lina-border)}
+#lina.lina-live #chat-form label {grid-column:1;min-width:0;margin:0}
 #lina.lina-live :is(#chat-input,select,textarea,button:not(.live-orb)) {background:var(--lina-surface);color:var(--lina-fg);border-color:var(--lina-border)}
 #lina.lina-live #chat-input {width:100%;font:inherit;font-size:var(--lina-font)}
 #lina.lina-live #chat-input::placeholder {color:var(--lina-muted);opacity:1}
 #lina.lina-live #chat-form button,.lina-message-actions button {min-height:44px}
+#lina.lina-live #chat-form button {grid-column:2;inline-size:auto;min-inline-size:74px}
 #lina.lina-live #lina-voice-language[data-voice-language]{background:var(--lina-surface);color:var(--lina-fg);border-color:var(--lina-border)}
 #lina.lina-live.lina-settings-open .lina-preferences {max-height:35dvh;overflow:auto;flex:none}
 .lina-display-tools,.lina-message-actions {display:flex;gap:8px;flex-wrap:wrap}
