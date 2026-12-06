@@ -26,27 +26,27 @@ const sportLive=new Set(['LIVE','1H','2H','HT','ET','BT','P']);
 const sportDone=new Set(['FT','AET','PENS','PEN','AWD','WO']);
 function sportLogo(v){const m=/^espn-([1-9][0-9]{0,8})\.png$/i.exec(String(v||''));return m?'https://a.espncdn.com/i/teamlogos/soccer/500/'+m[1]+'.png':'';}
 function normalizeSport(row){
- const id=num(row?.id), d=Date.parse(row?.kickoff_utc), home=txt(row?.home_team), away=txt(row?.away_team);
+ const id=num(row?.id), d=Date.parse(row?.kickoff_utc||row?.date), home=txt(row?.home_team), away=txt(row?.away_team);
  if(!id||!Number.isFinite(d)||!home||!away)return null;
  const raw=String(row.status||'').toUpperCase();
  const status=raw==='SCHEDULED'?'NS':raw==='PENS'?'PEN':raw==='POSTPONED'?'PST':raw==='CANCELLED'?'CANC':raw==='SUSPENDED'?'SUSP':raw;
  const geo=String(row.league_geo||'').toUpperCase();
  const code=geo.startsWith('GB-')?geo.toLowerCase():/^[A-Z]{2}$/.test(geo)?geo.toLowerCase():'';
- let country=txt(row.league_zone);if(!country&&/^[a-z]{2}$/.test(code)){try{country=sportCountry.of(code.toUpperCase())||''}catch{}}
+ let country=txt(row.league_zone);if(/^[a-z]{2}$/.test(code)){try{country=sportCountry.of(code.toUpperCase())||country}catch{}}
  const flag=code?'https://media.api-sports.io/flags/'+code+'.svg':'';
  const minute=typeof row.minute==='string'&&/^\d{1,3}/.test(row.minute)?Number.parseInt(row.minute,10):num(row.minute);
  return {id,date:new Date(d).toISOString(),league:txt(row.league_name),leagueId:num(row.league_id),leagueLogo:'',country,countryFlag:flag,homeLogo:sportLogo(row.home_logo),awayLogo:sportLogo(row.away_logo),home,away,homeId:num(row.home_id),awayId:num(row.away_id),homeGoals:num(row.home_score),awayGoals:num(row.away_score),status:txt(raw==='LIVE'&&row.minute==='HT'?'HT':status),minute,state:sportLive.has(status)?'live':sportDone.has(status)?'finished':status==='NS'?'scheduled':'other',detail:null};
 }
 let sportCache=null,sportPending=null,sportLast=0,sportError='temporarily-unavailable';
 const sportDay=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
-async function sportRequest(date,key){
- const r=await fetch(sportEndpoint+date,{headers:{'X-Api-Key':key,'Accept':'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
+async function sportJSON(path,key){
+ const r=await fetch('https://sportapi.ai/api/'+path,{headers:{'X-Api-Key':key,'Accept':'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
  if(r.status===429)throw Error('rate-limited');
  if(r.status===401||r.status===403)throw Error('invalid-key');
  if(!r.ok)throw Error('upstream-response');
- const j=await r.json();if(j.success!==true||!Array.isArray(j.data??j.fixtures))throw Error('upstream-response');
- return j.data??j.fixtures;
+ const j=await r.json();if(j.success!==true)throw Error('upstream-response');return j;
 }
+async function sportRequest(date,key){const j=await sportJSON('fixtures/date/'+date,key);if(!Array.isArray(j.data??j.fixtures))throw Error('upstream-response');return j.data??j.fixtures;}
 async function getSportToday(key){
  const date=day(), now=Date.now();
  if(sportCache?.date===date&&now-Date.parse(sportCache.fetchedAt)<30*60000)return sportCache;
@@ -66,4 +66,38 @@ async function getSportToday(key){
 }
 
 async function getToday(){const sportKey=String(process.env.SPORTAPI_KEY||'').trim();if(sportKey)return getSportToday(sportKey);const date=day(),key=String(process.env.SB_FOOTBALL_API_KEY||'').trim();if(!key||String(process.env.SB_FOOTBALL_ENABLED||'').trim()!=='1')return {available:false,reason:'not-configured',date,items:[]};if(cache?.date===date&&Date.now()-Date.parse(cache.fetchedAt)<30*60000)return cache;if(pending)return pending;if(Date.now()-lastAttempt<30*60000)return cache?.date===date?{...cache,stale:true}:{available:false,reason:failureReason,date,items:[]};lastAttempt=Date.now();pending=(async()=>{try{const rows=await request({date,timezone:'Asia/Riyadh'},key);const items=rows.map(normalize).filter(Boolean).slice(0,1000);if(detailDate!==date){detailCache.clear();detailAt=0;detailDate=date;}if(Date.now()-detailAt>=60*60000&&(quotaRemaining===null||quotaRemaining>10)){const chosen=items.filter(x=>priority(x)>=30).sort((a,b)=>priority(b)-priority(a)||Date.parse(a.date)-Date.parse(b.date)).slice(0,20);if(chosen.length){detailAt=Date.now();try{for(const row of await request({ids:chosen.map(x=>x.id).join('-'),timezone:'Asia/Riyadh'},key)){if(chosen.some(x=>x.id===row.fixture?.id))detailCache.set(row.fixture.id,{...details(row),fetchedAt:new Date().toISOString()});}}catch{}}}cache={available:true,date,fetchedAt:new Date().toISOString(),items:items.map(x=>({...x,detail:detailCache.get(x.id)||null})),source:'API-Football'};return cache;}catch(e){failureReason=['plan-restriction','provider-access-blocked','invalid-key','rate-limited','upstream-response','dns-unavailable','provider-timeout','network-unavailable'].includes(e.message)?e.message:'network-unavailable';console.warn('sports fetch failed',failureReason);return cache?.date===date?{...cache,stale:true}:{available:false,reason:failureReason,date,items:[]};}finally{pending=null;}})();return pending;}
-module.exports=async(req,res)=>{if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed'});}if(Object.keys(req.query||{}).length)return res.status(400).json({error:'No query parameters supported'});const result=await getToday();res.setHeader('Cache-Control',result.available?'public, s-maxage=1800, stale-while-revalidate=60':'public, s-maxage=300');return res.status(200).json(result);};module.exports.normalize=normalize;module.exports.details=details;module.exports.normalizeSport=normalizeSport;
+
+const historyCache=new Map(),historyPending=new Map();
+let saudiLeagueId=null,saudiLeagueAt=0;
+const previousDay=(date,n=1)=>new Date(Date.parse(date+'T00:00:00Z')-n*86400000).toISOString().slice(0,10);
+async function sportHistory(region,requestedDate){
+ const today=day(),date=region==='saudi'?today:requestedDate||previousDay(today);
+ const key=String(process.env.SPORTAPI_KEY||'').trim();
+ if(!key)return {available:false,reason:'not-configured',date,items:[],source:'SportAPI'};
+ const cacheKey=region+':'+date,now=Date.now(),old=historyCache.get(cacheKey);
+ if(old&&now-old.at<(old.value.available?21600000:1800000))return old.value;
+ if(historyPending.has(cacheKey))return historyPending.get(cacheKey);
+ const task=(async()=>{let value;try{
+  let rows;
+  if(region==='saudi'){
+   if(!saudiLeagueId||now-saudiLeagueAt>86400000){
+    const j=await sportJSON('leagues',key);
+    const groups=Array.isArray(j.data)?j.data:[];
+    const group=groups.find(g=>String(g.geo).toUpperCase()==='SA'||/^(saudi arabia|saudi-arabia)$/i.test(String(g.country)));
+    const l=group?.leagues?.find(l=>/saudi pro league|roshn|saudi professional league/i.test(String(l.name)));
+    if(!Number.isInteger(l?.id)||l.id<1)throw Error('league-unavailable');
+    saudiLeagueId=l.id;saudiLeagueAt=now;
+   }
+   const j=await sportJSON('leagues/'+saudiLeagueId,key);
+   if(!Array.isArray(j.recent_results))throw Error('upstream-response');
+   const logos=new Map((Array.isArray(j.teams)?j.teams:[]).map(t=>[t.id,t.logo_file]));
+   rows=j.recent_results.map(r=>({...r,league_id:saudiLeagueId,league_name:r.league_name||j.name||j.league?.name||'Saudi Pro League',league_geo:'SA',league_zone:'Saudi Arabia',home_logo:r.home_logo||logos.get(r.home_id),away_logo:r.away_logo||logos.get(r.away_id)}));
+  }else rows=await sportRequest(date,key);
+  const items=[...new Map(rows.map(normalizeSport).filter(x=>x&&x.state==='finished'&&Number.isInteger(x.homeGoals)&&Number.isInteger(x.awayGoals)&&(region==='saudi'||sportDay(new Date(x.date))===date)).map(x=>[x.id,x])).values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,1000);
+  value={available:true,date,fetchedAt:new Date().toISOString(),items,source:'SportAPI',history:region};
+ }catch(e){const reason=['rate-limited','invalid-key','upstream-response','league-unavailable'].includes(e.message)?e.message:'network-unavailable';console.warn('sportapi history failed',reason);value=old?.value?.available?{...old.value,stale:true}:{available:false,date,reason,items:[],source:'SportAPI',history:region};}
+ historyCache.set(cacheKey,{at:Date.now(),value});while(historyCache.size>40)historyCache.delete(historyCache.keys().next().value);return value;
+ })().finally(()=>historyPending.delete(cacheKey));historyPending.set(cacheKey,task);return task;
+}
+
+module.exports=async(req,res)=>{if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed'});}const q=req.query||{},region=q.history,date=q.date;if(Object.keys(q).some(k=>!['history','date'].includes(k))||region!==undefined&&!['saudi','world'].includes(region)||date!==undefined&&(region!=='world'||typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<previousDay(day(),30)||date>=day()||!Number.isFinite(Date.parse(date))||new Date(Date.parse(date)).toISOString().slice(0,10)!==date))return res.status(400).json({error:'Invalid query'});const result=region?await sportHistory(region,date):await getToday();res.setHeader('Cache-Control',result.available?(region?'public, s-maxage=21600, stale-while-revalidate=600':'public, s-maxage=1800, stale-while-revalidate=60'):'public, s-maxage=300');return res.status(200).json(result);};module.exports.normalize=normalize;module.exports.details=details;module.exports.normalizeSport=normalizeSport;
