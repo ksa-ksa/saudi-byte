@@ -356,6 +356,9 @@
       "includeFiles": "{public/assets/kokoro-v1/{model.onnx,vocab.json,af_heart.bin},node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm,node_modules/onnxruntime-node/bin/napi-v6/linux/**}",
       "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**",
       "maxDuration": 60
+    },
+    "api/sb-infinity-watch.js": {
+      "maxDuration": 60
     }
   },
   "buildCommand": "node scripts/build-release.cjs",
