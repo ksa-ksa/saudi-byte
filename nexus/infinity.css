@@ -20,9 +20,10 @@ html[data-infinity-ready="1"] #anime>.sa-anime-hero{display:none!important}
 .page.inf-mini-ancestor:not(.show),.inf-mini-ancestor[hidden]{display:contents!important}
 .page.inf-mini-ancestor:not(.show)>:not(.inf-mini-ancestor),.inf-mini-ancestor[hidden]>:not(.inf-mini-ancestor):not(.inf-watch-mini){display:none!important}
 .page.inf-mini-ancestor:not(.show) .inf-mini-ancestor>:not(.inf-mini-ancestor):not(.inf-watch-mini){display:none!important}
-.inf-vault-recent{margin-block:14px}
-.inf-vault-rail{display:flex;gap:10px;overflow:auto;overscroll-behavior-inline:contain;padding:8px 2px}
-.inf-vault-card{flex:0 0 min(220px,75%);white-space:normal;text-align:start}
+.inf-turkish{min-inline-size:0;grid-template-columns:minmax(0,1fr)}
+.inf-vault-recent{min-inline-size:0;margin-block:14px}
+.inf-vault-rail{display:flex;gap:10px;max-inline-size:100%;overflow:auto;overscroll-behavior-inline:contain;padding:8px 2px}
+.inf-vault-rail .inf-vault-card{display:grid;align-content:start;align-items:start;gap:6px;flex:0 0 min(220px,75%);min-inline-size:0;white-space:normal;text-align:start}
 .inf-turkish-poster{display:grid;place-items:center;aspect-ratio:3/2;background:#131318}
 .inf-turkish-poster img{object-fit:contain}
 .inf-vault-card .inf-turkish-poster{margin-block-end:8px}
@@ -34,3 +35,10 @@ html[data-infinity-ready="1"] #anime>.sa-anime-hero{display:none!important}
 html.inf-watch-mini-home,html.inf-watch-mini-home body{background:transparent!important}
 html.inf-watch-mini-home body> :not(:has(.inf-watch-mini)){visibility:hidden}
 html.inf-watch-mini-home .inf-watch-mini{visibility:visible}
+
+/* Keep the navigation order tied to document direction at every width. */
+.inf-nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.inf-nav button{min-height:44px;min-inline-size:0;white-space:normal;line-height:1.35}
+.inf-watch-availability{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 8px}
+@media(max-width:960px){.inf-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.inf-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}

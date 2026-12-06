@@ -1,6 +1,8 @@
 // Reviewed against the exact source image. New imagery requires a review before display.
 export const defaultPosterReview = {
   "approved": {
+    "wikimedia:170417474": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Sol_Levante_paint_cut_043.png/330px-Sol_Levante_paint_cut_043.png",
+    "screening:apotheosis": "https://i.ytimg.com/vi/Rec_iuK9T3s/hqdefault.jpg",
     "screening:al-dam-al-wahid": "https://i.ytimg.com/vi/FogOhNV60PY/hqdefault.jpg",
     "screening:broken-buckets": "https://i.ytimg.com/vi/-CLoreO-S7M/hqdefault.jpg",
     "screening:pluto": "https://i.ytimg.com/vi/cwaLsG_ngyU/hqdefault.jpg",
@@ -64,6 +66,7 @@ export const defaultPosterReview = {
     "screening:monsters-of-man": "https://i.ytimg.com/vi/VZQmj6bH5cY/hqdefault.jpg"
   },
   "blocked": [
+    "https://i.ytimg.com/vi/zg9_4sqvEpI/hqdefault.jpg",
     "https://image.tmdb.org/t/p/w342/apDkL8pCpNw5U7EziC0fJeSZVpH.jpg",
     "https://i.ytimg.com/vi/dObc3WRi6TU/hqdefault.jpg",
     "https://i.ytimg.com/vi/LyjElHtHdpA/hqdefault.jpg",

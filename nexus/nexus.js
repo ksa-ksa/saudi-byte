@@ -1,5 +1,6 @@
 'use strict';
 
+import {entertainmentTabs} from './entertainment-navigation.mjs';
 import {createVoiceTransport,paintWavPlayback} from './omni-voice.js';
 import {attachOmniTools} from './omni-tools.js';
 import {cleanTurns,conversationArchive,taskHistory} from './omni-history.js';
@@ -22,7 +23,7 @@ import {mountHomeSports} from './home-sports.js';
   const sections = [
     ['games','الألعاب','Games'],['mods','المودات','Mods'],['apps','البرامج والتنزيلات','Software and downloads'],['lab','تجميعات الكمبيوتر','PC builds'],
     ['deals','العروض','Deals'],['free','المجانيات','Free games'],['upcoming','الألعاب القادمة','Upcoming games'],['guides','الشروحات والأخبار','Guides and news'],
-    ['health','صحة الجهاز','Device health'],['movies','الأفلام والمسلسلات','Film and TV'],['anime','الأنمي','Anime'],['tv','التلفزيون','Television'],
+    ['health','صحة الجهاز','Device health'],['movies','المشاهدة والترفيه','Watch & Entertainment'],['anime','معلومات الأنمي','Anime Information'],['tv','التلفزيون المباشر','Live TV'],
     ['themes','الثيمات','Themes'],['trending','الرائج','Trending']
   ];
   const contents=new Map([...sections,['home','خدمات سعودي بايت','Saudi Byte services']].map(([id,ar,en])=>[id,{ar,en}]));
@@ -251,6 +252,10 @@ import {mountHomeSports} from './home-sports.js';
     if(child?.querySelector('.page.show')?.id===activeSection)frame.contentWindow?.dispatchEvent(new CustomEvent('sb-infinity-enter',{detail:{id:activeSection}}));
     if(child?.querySelector('.page.show')?.id!==activeSection)child?.querySelector('#tabs button[data-p="'+activeSection+'"]:not([data-sb-lab-shortcut])')?.click();
     applySectionTool(child);
+    const entertainmentView=new URLSearchParams(location.hash.slice(1)).get('view');
+    if(activeSection==='movies'&&entertainmentTabs.some(([id])=>id===entertainmentView)){
+      frame.contentWindow?.dispatchEvent(new CustomEvent('sb-entertainment-view',{detail:{view:entertainmentView}}));
+    }
     get('menu').close();
     document.querySelectorAll('dialog[open]:not(#lina)').forEach(dialog=>dialog.close());
     const program=new URLSearchParams(location.hash.slice(1)).get('program');
@@ -1316,6 +1321,28 @@ import {mountHomeSports} from './home-sports.js';
     chat.append(button);
   }
 
+  function entertainmentHelp(question){
+    if(!/(?:المشاهدة الرسمية|معلومات الأفلام|معلومات المسلسلات|معلومات الأنمي|أقسام الترفيه|اقسام الترفيه|official watch|movie information|series information|anime information|entertainment sections)/iu.test(question))return false;
+    const query=question.replace(/^(?:افتحي?\s+|open\s+)/iu,'').replace(/[.!؟?]$/u,'').trim().toLowerCase();
+    const exact=entertainmentTabs.find(([,ar,en])=>query===ar||query===en.toLowerCase());
+    const respond=(ar,en)=>/\p{Script=Arabic}/u.test(question)?ar:en;
+    const url=key=>{
+      if(key==='anime'||key==='tv')return sectionURL(key);
+      return sectionURL('movies')+(['movie','series','turkish'].includes(key)?'&view='+key:'');
+    };
+    if(exact&&['turkish','movie','series','anime','tv'].includes(exact[0])){
+      const name=respond(exact[1],exact[2]);
+      reply(respond('هذا رابط '+name+'.','Here is the link to '+name+'.'));
+      const target=link(name,url(exact[0]));
+      target.onclick=()=>get('lina').querySelector('[data-close]')?.click();
+      chat.append(target);
+      return true;
+    }
+    if(!/(?:أقسام الترفيه|اقسام الترفيه|الفرق|ترتيب|entertainment sections|difference|order|navigation)/iu.test(question))return false;
+    const labels=entertainmentTabs.map(([,ar,en])=>respond(ar,en));
+    reply(respond('ترتيب أقسام الترفيه هو: ','The entertainment sections are ordered as follows: ')+labels.join(respond('، ', ', '))+respond('. المشاهدة الرسمية تبدأ أولًا وتعرض مصادر التشغيل. أقسام المعلومات تعرض التفاصيل والتقييمات ومواعيد الإصدار.','. Official Watch opens first and lists playback sources. The information sections show details, ratings, and release dates.'));
+    return true;
+  }
   function watchIntent(question){
     if(/(?:أضيف مؤخر|آخر الإضافات|أحدث الحلقات|اخر الاضافات|احدث الحلقات|\brecently added\b|\blatest episodes\b)/iu.test(question))return 'recent';
     if(/(?:وش|ايش|إيش|ما هي|اعرض|أعرض|ابي|أبي|أبغى|ابغى|what|show|list).*(?:أفلام|افلام|مسلسلات|أنمي|انمي|anime|movies|series).*(?:متاح|موجود|المكتبة|الموقع|available|library)/iu.test(question))return 'catalogue';
@@ -1370,6 +1397,7 @@ import {mountHomeSports} from './home-sports.js';
     addTurn('user',question);
     const library=mode!=='translate'&&watchIntent(question);
     if(library){await answerFromWatch(library);return;}
+    if(mode!=='translate'&&entertainmentHelp(question))return;
     const normalized=question.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
     const calculation=normalized.match(/^(?:احسب\s+)?(-?\d+(?:\.\d+)?)\s*([+×*÷/-])\s*(-?\d+(?:\.\d+)?)$/);
     if(calculation&&mode!=='translate') {
