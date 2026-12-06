@@ -35,9 +35,9 @@ function normalizeSport(row){
  let country=txt(row.league_zone);if(!country&&/^[a-z]{2}$/.test(code)){try{country=sportCountry.of(code.toUpperCase())||''}catch{}}
  const flag=code?'https://media.api-sports.io/flags/'+code+'.svg':'';
  const minute=typeof row.minute==='string'&&/^\d{1,3}/.test(row.minute)?Number.parseInt(row.minute,10):num(row.minute);
- return {id,date:new Date(d).toISOString(),league:txt(row.league_name),leagueId:num(row.league_id),leagueLogo:'',country,countryFlag:flag,homeLogo:sportLogo(row.home_logo),awayLogo:sportLogo(row.away_logo),home,away,homeId:num(row.home_id),awayId:num(row.away_id),homeGoals:num(row.home_score),awayGoals:num(row.away_score),status:txt(status),minute,state:sportLive.has(status)?'live':sportDone.has(status)?'finished':status==='NS'?'scheduled':'other',detail:null};
+ return {id,date:new Date(d).toISOString(),league:txt(row.league_name),leagueId:num(row.league_id),leagueLogo:'',country,countryFlag:flag,homeLogo:sportLogo(row.home_logo),awayLogo:sportLogo(row.away_logo),home,away,homeId:num(row.home_id),awayId:num(row.away_id),homeGoals:num(row.home_score),awayGoals:num(row.away_score),status:txt(raw==='LIVE'&&row.minute==='HT'?'HT':status),minute,state:sportLive.has(status)?'live':sportDone.has(status)?'finished':status==='NS'?'scheduled':'other',detail:null};
 }
-let sportCache=null,sportPending=null,sportLast=0,sportPrevious=null,sportError='temporarily-unavailable';
+let sportCache=null,sportPending=null,sportLast=0,sportError='temporarily-unavailable';
 const sportDay=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 async function sportRequest(date,key){
  const r=await fetch(sportEndpoint+date,{headers:{'X-Api-Key':key,'Accept':'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
@@ -52,14 +52,12 @@ async function getSportToday(key){
  if(sportCache?.date===date&&now-Date.parse(sportCache.fetchedAt)<30*60000)return sportCache;
  if(sportPending)return sportPending;
  if(sportLast&&now-sportLast<30*60000&&sportCache?.date===date)return {...sportCache,stale:true};
- if(sportLast&&now-sportLast<5*60000&&!sportCache)return {available:false,reason:sportError,date,items:[],source:'SportAPI'};
+ if(sportLast&&now-sportLast<30*60000&&!sportCache)return {available:false,reason:sportError,date,items:[],source:'SportAPI'};
  sportLast=now;
  sportPending=(async()=>{try{
-  const previous=new Date(Date.parse(date+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+  // One upstream request only; the source calendar is Central European.
   const todayRows=await sportRequest(date,key);
-  // Central European calendar overlaps the preceding date in Riyadh; cache that completed date.
-  if(sportPrevious?.date!==previous)sportPrevious={date:previous,rows:await sportRequest(previous,key)};
-  const all=[...sportPrevious.rows,...todayRows].map(normalizeSport).filter(x=>x&&sportDay(new Date(x.date))===date);
+  const all=todayRows.map(normalizeSport).filter(x=>x&&sportDay(new Date(x.date))===date);
   const items=[...new Map(all.map(x=>[x.id,x])).values()].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)).slice(0,1000);
   sportCache={available:true,date,fetchedAt:new Date().toISOString(),items,source:'SportAPI'};
   return sportCache;
