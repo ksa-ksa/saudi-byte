@@ -878,6 +878,24 @@ import {mountHomeSports} from './home-sports.js';
     const turn=node('p',text,role);
     turn.dir='auto';
     chat.append(turn);
+    if(role==='assistant'){
+      const controls=node('div','','lina-message-actions');
+      const copy=node('button',say('نسخ','Copy'));
+      const listenButton=node('button',say('استمع','Listen'));
+      copy.type=listenButton.type='button';
+      copy.onclick=async()=>{
+        try{
+          await navigator.clipboard.writeText(text);
+          copy.textContent=say('تم النسخ','Copied');
+        }catch{copy.textContent=say('تعذّر النسخ','Could not copy');}
+      };
+      listenButton.onclick=()=>{
+        if(manualSpeech===listenButton){cancelPlayback();voiceWaiting=false;queueListening();return;}
+        reply(text,false,listenButton);
+      };
+      controls.append(copy,listenButton);
+      chat.append(controls);
+    }
     chat.scrollTop=chat.scrollHeight;
   }
   for (const turn of turns) renderTurn(turn.role,turn.text);
@@ -1298,6 +1316,41 @@ import {mountHomeSports} from './home-sports.js';
     chat.append(button);
   }
 
+  function watchIntent(question){
+    if(/(?:أضيف مؤخر|آخر الإضافات|أحدث الحلقات|اخر الاضافات|احدث الحلقات|\brecently added\b|\blatest episodes\b)/iu.test(question))return 'recent';
+    if(/(?:وش|ايش|إيش|ما هي|اعرض|أعرض|ابي|أبي|أبغى|ابغى|what|show|list).*(?:أفلام|افلام|مسلسلات|أنمي|انمي|anime|movies|series).*(?:متاح|موجود|المكتبة|الموقع|available|library)/iu.test(question))return 'catalogue';
+    return '';
+  }
+  async function answerFromWatch(intent) {
+    try{
+      const response=await fetch('/api/sb-watch-sources',{signal:AbortSignal.timeout(8500)});
+      if(!response.ok)throw Error('watch_unavailable');
+      const snapshot=await response.json();
+      if(snapshot.storage!=='supabase')throw Error('watch_unavailable');
+      const vault=Date.parse(snapshot.screeningVault?.validUntil)>Date.now()?snapshot.screeningVault:null;
+      const stored=vault?.collections||[];
+      let lines;
+      if(intent==='recent'){
+        lines=(vault?.recent||[]).slice(0,8).map(entry=>{
+          const work=stored.find(item=>item.screening===entry.work_key);
+          if(!work)return '';
+          const episode=entry.video_id&&vault.episodes?.[entry.work_key]?.find(item=>item.id===entry.video_id);
+          return work.title+(episode?.number?' · '+say('الحلقة ','Episode ')+episode.number:'');
+        }).filter(Boolean);
+        reply(lines.length?say('أحدث الإضافات المحفوظة:\n','Latest saved additions:\n')+lines.join('\n'):say('ما فيه إضافات جديدة مسجّلة من آخر مزامنة متاحة.','No new additions are recorded in the latest available sync.'));
+      }else{
+        const rows=[...stored,...(snapshot.collections||[]).filter(item=>!item.sampleEpisode?.short)];
+        lines=[...new Set(rows.filter(item=>item.sourceEligible===true).map(item=>item.title))].slice(0,10);
+        reply(lines.length?say('هذه عناوين في مكتبة الموقع اجتازت فحص المصدر:\n','These titles in the site library passed source screening:\n')+lines.join('\n'):say('ما ظهرت لي عناوين مؤكدة من المكتبة الآن.','No confirmed library titles are showing right now.'));
+      }
+      const link=node('a',say('افتح مكتبة المشاهدة','Open the watch library'),'lina-action');
+      link.href='/#section=movies';
+      link.onclick=()=>get('lina').querySelector('[data-close]')?.click();
+      chat.append(link);
+    }catch{
+      reply(say('تعذرت قراءة المكتبة المحفوظة الآن.','The saved library is unavailable right now.'));
+    }
+  }
   async function send(raw,spoken=false) {
     const question=raw.trim().slice(0,1500);
     if (!question || omniTask?.state==='running') return;
@@ -1315,6 +1368,8 @@ import {mountHomeSports} from './home-sports.js';
     const mode=get('lina-mode').value;
     const past=turns.slice(-8);
     addTurn('user',question);
+    const library=mode!=='translate'&&watchIntent(question);
+    if(library){await answerFromWatch(library);return;}
     const normalized=question.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
     const calculation=normalized.match(/^(?:احسب\s+)?(-?\d+(?:\.\d+)?)\s*([+×*÷/-])\s*(-?\d+(?:\.\d+)?)$/);
     if(calculation&&mode!=='translate') {
@@ -1537,9 +1592,23 @@ import {mountHomeSports} from './home-sports.js';
   }
   window.speechSynthesis?.addEventListener('voiceschanged',listVoices);
   listVoices();
-  let playback=0, playbackWatchdog=0, speechRequest;
+  let playback=0, playbackWatchdog=0, speechRequest, manualSpeech;
+  function finishManualSpeech(){
+    if(!manualSpeech)return;
+    manualSpeech.textContent=say('استمع','Listen');
+    manualSpeech.setAttribute('aria-pressed','false');
+    manualSpeech=undefined;
+  }
+  function spokenText(text){
+    return text.replace(/```[\s\S]*?```/g,' ')
+      .replace(/!?\[([^\]\n]+)\]\([^\n)]*\)/g,'$1')
+      .replace(/(?:https?:\/\/|www\.)\S+|\/#section=\S+/gi,' ')
+      .replace(/^\s{0,3}(?:#{1,6}|>|[-+*])\s+/gm,'')
+      .replace(/[`*_~]/g,'').replace(/\s+/g,' ').trim();
+  }
   function cancelPlayback() {
     playback++;
+    finishManualSpeech();
     speaking=false;
     clearTimeout(playbackWatchdog);
     speechRequest?.abort();
@@ -1552,7 +1621,7 @@ import {mountHomeSports} from './home-sports.js';
     speechRequest=controller;
     voiceWaiting=true;
     setVoiceState('thinking');
-    const chunks=text.replace(/```[\s\S]*?```/g,'').match(/.{1,175}(?:\s|$)|.{1,175}/gs)||[];
+    const chunks=language==='ar'?(text.match(/.{1,175}(?:\s|$)|.{1,175}/gs)||[]):(text.match(/.{1,500}(?:\s|$)|.{1,500}/gs)||[]);
     let reason='';
     try{
       for(const chunk of chunks){
@@ -1572,7 +1641,10 @@ import {mountHomeSports} from './home-sports.js';
         const stopPaint=paintWavPlayback(blob,audio,paintVoice);
         try{
           await new Promise((resolve,reject)=>{
+            let complete=false;
             const done=error=>{
+              if(complete)return;
+              complete=true;
               clearTimeout(timer);
               signal.removeEventListener('abort',stop);
               audio.onended=audio.onerror=audio.onplaying=null;
@@ -1598,19 +1670,28 @@ import {mountHomeSports} from './home-sports.js';
       if(speechRequest===controller){
         speechRequest=undefined;
         speaking=voiceWaiting=false;
+        finishManualSpeech();
         queueListening(300);
         if(reason)get('lina-state').textContent=reason;
       }
     }
   }
-  function reply(text,save=true) {
+  function reply(text,save=true,manualButton) {
     if(save)addTurn('assistant',text);
     voiceWaiting=false;
-    if(!voiceOn || !get('lina').open)return;
+    if((!voiceOn&&!manualButton)||!get('lina').open)return;
     cancelPlayback();
+    text=spokenText(text);
+    if(!text){queueListening();return;}
+    if(manualButton){
+      manualSpeech=manualButton;
+      manualButton.setAttribute('aria-pressed','true');
+      manualButton.textContent=say('أوقف الاستماع','Stop listening');
+    }
+    const useCloud=(cloudVoice||Boolean(manualButton&&cloudReady))&&get('cloud').checked;
     const voices=window.speechSynthesis?.getVoices().filter(item=>item.localService)||[];
     const language=/\p{Script=Arabic}/u.test(text)?'ar':'en';
-    if(language==='ar'&&cloudVoice&&get('cloud').checked&&!get('lina-output').value){
+    if(language==='ar'&&useCloud&&!get('lina-output').value){
       void speakCloud(text,language);
       return;
     }
@@ -1618,8 +1699,9 @@ import {mountHomeSports} from './home-sports.js';
       voices.find(item=>item.lang.toLowerCase().startsWith(language)&&/female|zira|samantha|layla|salma|hala/i.test(item.name))||
       voices.find(item=>item.lang.toLowerCase().startsWith(language));
     if(!voice) {
-      if(cloudVoice&&get('cloud').checked){void speakCloud(text,language);return;}
-      get('lina-state').textContent='الرد نصي. لا يتوفر صوت محلي لهذه اللغة.';
+      if(useCloud){void speakCloud(text,language);return;}
+      finishManualSpeech();
+      get('lina-state').textContent=say('الرد نصي. لا يتوفر صوت محلي لهذه اللغة.','The reply is shown as text. No local voice is available for this language.');
       queueListening(670);
       return;
     }
@@ -1627,9 +1709,9 @@ import {mountHomeSports} from './home-sports.js';
     const sequence=playback;
     const chunks=text.match(/.{1,150}(?:\s|$)|.{1,150}/gs)||[];
     function next() {
-      if(!voiceOn||sequence!==playback)return;
+      if((!voiceOn&&!manualSpeech)||sequence!==playback)return;
       const chunk=chunks.shift();
-      if(!chunk){speaking=false;voiceWaiting=false;queueListening(260);return;}
+      if(!chunk){speaking=false;voiceWaiting=false;finishManualSpeech();queueListening(260);return;}
       const utterance=new SpeechSynthesisUtterance(chunk.trim());
       utterance.voice=voice;
       utterance.lang=voice.lang;

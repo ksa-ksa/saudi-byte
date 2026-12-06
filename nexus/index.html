@@ -18,10 +18,10 @@
  <link rel="stylesheet" href="/nexus/nexus.css?v=cinematic-02">
  <link rel="stylesheet" href="/nexus/reference-layout.css?v=reference-compact-01">
  <link rel="stylesheet" href="/nexus/omni.css?v=sports-02">
- <link rel="stylesheet" href="/nexus/lina-orb.css?v=ultimate-01">
+ <link rel="stylesheet" href="/nexus/lina-orb.css?v=pure-01">
  <link rel="stylesheet" href="/nexus/sports-visual.css?v=1">
- <script src="/nexus/nexus.js" defer></script>
- <script type="module" src="/nexus/lina-orb.js?v=ultimate-03"></script>
+ <script src="/nexus/nexus.js?v=pure-01" defer></script>
+ <script type="module" src="/nexus/lina-orb.js?v=pure-01"></script>
 </head>
 <body>
  <header class="top">
@@ -195,7 +195,7 @@
    <button type="button" data-close aria-label="إغلاق">×</button>
   </div></header>
   <section class="lina-stage" aria-label="جلسة لينا الصوتية">
-    <div class="live-orb" aria-hidden="true"><svg viewBox="0 0 184 65"><path d="M0 32H184"/></svg></div>
+    <button type="button" class="live-orb" id="lina-orb-options" aria-label="خيارات لينا" aria-controls="lina-preferences"><svg aria-hidden="true" viewBox="0 0 184 65"><path d="M0 32H184"/></svg></button>
     <p id="lina-welcome" hidden></p><p id="lina-language-status" role="status" aria-live="polite" hidden></p>
     <p id="lina-state" role="status">جاهزة للكتابة. الميكروفون مغلق.</p>
     <div class="lina-controls">
@@ -209,6 +209,10 @@
   <div id="chat" role="log" aria-live="polite"></div>
   <form id="chat-form"><label>رسالتك<input id="chat-input" dir="auto" required maxlength="1500" autocomplete="off" placeholder="مثال: افتحي فحص الجهاز ثم ابحثي بالويب عن Wi-Fi"></label><button class="red">أرسل</button></form>
   <details class="lina-preferences" id="lina-preferences"><summary>الملفات والذاكرة وإعدادات لينا</summary><div class="actions"><button type="button" id="lina-live-file" data-copy-en="Attach an image or file">أرفق صورة أو ملفًا</button><button type="button" data-panel="omni-tools" data-copy-en="Advanced tools">الأدوات المتقدمة</button></div>
+    <div class="lina-display-tools">
+      <label><span data-copy-en="Appearance">المظهر</span> <select id="lina-display-theme"><option value="dark" data-copy-en="Dark">داكن</option><option value="light" data-copy-en="Light">فاتح</option><option value="contrast" data-copy-en="High contrast">تباين عالٍ</option></select></label>
+      <label><span data-copy-en="Text size">حجم الخط</span> <select id="lina-display-font"><option value="18">18</option><option value="20">20</option><option value="22">22</option><option value="26">26</option></select></label>
+    </div>
     <label>الوضع <select id="lina-mode"><option value="fast">FAST</option><option value="deep">DEEP</option><option value="live">LIVE</option><option value="vision">VISION</option><option value="search">SEARCH</option><option value="creative">CREATIVE</option><option value="code">CODE</option><option value="agent">AGENT</option><option value="memory">MEMORY</option><option value="research">RESEARCH</option><option value="translate">الترجمة إلى اللغة المختارة</option></select></label>
     <label>لغة الترجمة <select id="lina-translate"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option></select></label>
     <label class="toggle"><input type="checkbox" id="lina-translate-auto"> ترجمة الصوت بالتناوب بين العربية والإنجليزية في وضع الترجمة السحابي</label>

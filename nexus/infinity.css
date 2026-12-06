@@ -23,6 +23,12 @@ html[data-infinity-ready="1"] #anime>.sa-anime-hero{display:none!important}
 .inf-vault-recent{margin-block:14px}
 .inf-vault-rail{display:flex;gap:10px;overflow:auto;overscroll-behavior-inline:contain;padding:8px 2px}
 .inf-vault-card{flex:0 0 min(220px,75%);white-space:normal;text-align:start}
+.inf-turkish-poster{display:grid;place-items:center;aspect-ratio:3/2;background:#131318}
+.inf-turkish-poster img{object-fit:contain}
+.inf-vault-card .inf-turkish-poster{margin-block-end:8px}
+.inf-editions{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+.inf-editions p{margin:0;flex-basis:100%}
+.inf-editions [aria-pressed="true"]{outline:2px solid #ffc0d0}
 .inf-autoplay{display:inline-flex;align-items:center;gap:5px}
 .inf-autoplay[hidden],.inf-mini-bar[hidden]{display:none}
 html.inf-watch-mini-home,html.inf-watch-mini-home body{background:transparent!important}

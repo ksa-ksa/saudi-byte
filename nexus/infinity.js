@@ -1,5 +1,6 @@
 import {normalize,rank,similar,calendar,familyEligible,url,clean} from './infinity-model.mjs';
 import {mountTurkish} from './infinity-turkish.mjs';
+import {blockedWatchImage} from './watch-poster-review.mjs';
 const $=id=>document.getElementById(id), en=()=>document.documentElement.lang==='en', t=(ar,eng)=>en()?eng:ar;
 const n=(tag,cls='',text='')=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==null&&text!=='')e.textContent=text;return e};
 const button=(text,fn,cls='')=>{const b=n('button',cls,text);b.type='button';b.onclick=fn;return b};
@@ -8,7 +9,7 @@ const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('sb-infinity-'+k))
 const save=(k,v)=>{try{localStorage.setItem('sb-infinity-'+k,JSON.stringify(v))}catch{}};
 const dates=(v)=>{if(!v)return '—';try{return /^\d{4}-\d{2}-\d{2}$/.test(v)?new Intl.DateTimeFormat(en()?'en-GB':'ar-SA-u-ca-gregory',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(v)):new Intl.DateTimeFormat(en()?'en-GB':'ar-SA-u-ca-gregory',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(v))}catch{return '—'}};
 const imageHosts=['image.tmdb.org','mzstatic.com','tvmaze.com','anilist.co','anilistcdn.com'];
-function picture(src,alt,cls=''){const wrap=n('span','inf-picture '+cls),fallback=n('span','inf-placeholder',alt||'SB');wrap.append(fallback);const u=url(src,imageHosts);if(u){const im=n('img');im.alt='';im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';im.onload=()=>wrap.classList.add('ready');im.onerror=()=>{im.remove();wrap.classList.remove('ready')};im.src=u;wrap.append(im)}return wrap}
+function picture(src,alt,cls=''){const wrap=n('span','inf-picture '+cls),fallback=n('span','inf-placeholder',alt||'SB');wrap.append(fallback);const u=url(src,imageHosts);if(u&&!blockedWatchImage(u)){const im=n('img');im.alt='';im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';im.onload=()=>wrap.classList.add('ready');im.onerror=()=>{im.remove();wrap.classList.remove('ready')};im.src=u;wrap.append(im)}return wrap}
 const knownTypes=['movie','series','anime'];
 const reminderKey='release-reminders';let reminderShown=new Set();
 const titles={turkish:['المشاهدة الرسمية · مسلسلات وأفلام','Official watch · Series & films'],movie:['الأفلام','Movies'],series:['المسلسلات','Series'],anime:['الأنمي','Anime'],tv:['التلفزيون المباشر','Live TV'],saved:['مكتبتي','My library'],calendar:['رادار الإصدارات','Premiere radar'],search:['نتائج البحث الموحد','Unified search results']};

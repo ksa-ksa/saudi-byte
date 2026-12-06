@@ -1,39 +1,99 @@
+/* Lina's palette is scoped to the assistant and its launcher. */
 .stage .omni .orb.lina-orb-launcher,
-#lina .lina-stage .live-orb,
-.orb.lina-floating-orb {
+.orb.lina-floating-orb,
+#lina.lina-live .lina-stage .live-orb {
   position:relative;
-  isolation:isolate;
   display:grid;
   place-items:center;
-  border:1px solid #d1f2ff;
+  border:0;
   border-radius:50%;
   aspect-ratio:1;
-  background:radial-gradient(circle at 32% 22%,#fff 0 4%,#d6f5ff 10%,#78d7ff 25%,#766cda 50%,#363b80 70%,#121633 87%);
-  box-shadow:inset 0 1px 7px #fff, inset -8px -12px 20px #080d3b99,0 0 20px #8bcaff75;
+  background:linear-gradient(47deg,#aec4ff 12%,#becfff 45%,#edf3ff 60%,#3372ef 71%,#174ed0 100%);
+  box-shadow:inset 0 1px 3px #ffffff55;
   overflow:hidden;
 }
 .stage .omni .orb.lina-orb-launcher svg,#lina .lina-stage .live-orb svg {visibility:hidden}
-.stage .omni .orb.lina-orb-launcher::after,#lina .lina-stage .live-orb::after,.lina-floating-orb::after {
-  content:"";
-  inset:-14%;
-  position:absolute;
-  border:0;
-  border-radius:45%;
-  pointer-events:none;
-  background:radial-gradient(ellipse at 70% 74%,#d3f2ffb0 4%,transparent 32%), conic-gradient(from 30deg,transparent,#88f8ff66,transparent 40%,#cbabff77,transparent);
-  animation:lina-orb-drift 9s linear infinite;
-}
-@keyframes lina-orb-drift {to{transform:rotate(360deg)}}
 .orb.lina-floating-orb {position:fixed;inset:auto 16px 62px auto;width:48px;height:48px;padding:0;z-index:20;touch-action:none;cursor:pointer}
 .orb.lina-floating-orb[hidden],.lina-orb-actions[hidden] {display:none}
-.lina-orb-actions {position:fixed;inset:auto 16px 118px auto;z-index:21;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(320px,calc(100% - 32px));max-height:65dvh;overflow:auto;padding:10px;border:1px solid #8cb7eb80;border-radius:20px;background:#121526f5;box-shadow:0 8px 30px #0008}
-.lina-orb-actions button {min-height:42px;padding:6px;border:1px solid #54709b;border-radius:8px;background:#1f2d47;color:#f0f8ff;font:inherit}
-.lina-orb-launcher:focus-visible,.lina-orb-actions button:focus-visible {outline:2px solid #e2f3ff;outline-offset:3px}
-:is(.live-orb,.lina-floating-orb)[data-voice="listening"] {outline:3px solid #63d5ff}
-:is(.live-orb,.lina-floating-orb):is([data-voice="thinking"],[data-voice="transcribing"]) {outline:3px solid #b59bff}
-:is(.live-orb,.lina-floating-orb)[data-voice="error"] {outline:3px solid #ffc083}
-#lina .lina-stage .live-orb[data-voice="speaking"] {box-shadow:0 0 calc(12px + 28px * var(--lina-loudness,0)) #a2dcffd0}
-@media(prefers-reduced-motion:reduce) { .lina-orb-launcher::after,#lina .lina-stage .live-orb::after {animation:none} }
+.lina-orb-actions {position:fixed;inset:auto 16px 118px auto;z-index:21;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(320px,calc(100% - 32px));max-height:65dvh;overflow:auto;padding:10px;border:1px solid #737373;border-radius:16px;background:#121212;color:#f5f5f5}
+.lina-orb-actions button {min-height:44px;padding:6px;border:1px solid #737373;border-radius:8px;background:#242424;color:#f5f5f5;font:inherit}
+.lina-orb-launcher:focus-visible,.lina-orb-actions button:focus-visible,#lina :focus-visible {outline:2px solid var(--lina-focus,#a8c7ff);outline-offset:3px}
+
+#lina.lina-live[open] {
+  --lina-bg:#121212;
+  --lina-surface:#242424;
+  --lina-user:#282d36;
+  --lina-fg:#f5f5f5;
+  --lina-muted:#d0d0d0;
+  --lina-border:#818181;
+  --lina-focus:#a8c7ff;
+  --lina-font:18px;
+  background:var(--lina-bg);
+  color:var(--lina-fg);
+  border-color:var(--lina-border);
+  font-family:"Tajawal","IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  font-size:var(--lina-font);
+  line-height:1.55;
+  color-scheme:dark;
+}
+#lina.lina-live[data-lina-theme="light"] {
+  --lina-bg:#fff;--lina-surface:#f1f3f6;--lina-user:#e8edf5;--lina-fg:#161616;--lina-muted:#333;
+  --lina-border:#565656;--lina-focus:#164487;color-scheme:light;
+}
+#lina.lina-live[data-lina-theme="contrast"] {
+  --lina-bg:#000;--lina-surface:#121212;--lina-user:#171717;--lina-fg:#fff;--lina-muted:#fff;
+  --lina-border:#fff;--lina-focus:#ffe900;
+}
+#lina.lina-live[data-lina-font="20"] {--lina-font:20px}
+#lina.lina-live[data-lina-font="22"] {--lina-font:22px}
+#lina.lina-live[data-lina-font="26"] {--lina-font:26px}
+#lina.lina-live[open]:not(.lina-mini):not(.lina-full) {width:min(calc(100% - 24px),560px)}
+#lina.lina-live.lina-writing[open]:not(.lina-mini):not(.lina-full) {
+  width:min(calc(100% - 24px),850px);
+  height:min(calc(100dvh - 24px),770px);
+}
+#lina.lina-live.lina-writing[open]:not(.lina-mini) {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  overflow:hidden;
+  padding:clamp(10px,2vw,21px);
+}
+#lina.lina-live.lina-writing .lina-stage {
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  justify-items:start;
+  text-align:start;
+  border-bottom:1px solid var(--lina-border);
+  padding-block:8px;
+}
+#lina.lina-live.lina-writing .lina-stage .live-orb {width:38px}
+#lina.lina-live.lina-writing #lina-welcome {display:none}
+#lina.lina-live #lina-name,#lina.lina-live #lina-name em {color:var(--lina-fg)}
+#lina.lina-live :is(#lina-state,#lina-language-status,#lina-welcome){color:var(--lina-muted)}
+#lina.lina-live :is(#chat,#chat-form,.lina-preferences) {width:100%;max-width:100%}
+#lina.lina-live.lina-writing:not(.lina-mini) #chat {flex:1;min-height:0;max-height:none;align-content:start;gap:12px;padding-block:12px}
+#lina.lina-live #chat p {background:var(--lina-surface);color:var(--lina-fg);font-size:var(--lina-font);line-height:1.62}
+#lina.lina-live #chat p.user {background:var(--lina-user)}
+#lina.lina-live #chat-form {display:flex;align-items:end;gap:9px;flex:none;padding-block:8px 0;border-top:1px solid var(--lina-border)}
+#lina.lina-live #chat-form label {flex:1;min-width:0;margin:0}
+#lina.lina-live :is(#chat-input,select,textarea,button:not(.live-orb)) {background:var(--lina-surface);color:var(--lina-fg);border-color:var(--lina-border)}
+#lina.lina-live #chat-input {width:100%;font:inherit;font-size:var(--lina-font)}
+#lina.lina-live #chat-input::placeholder {color:var(--lina-muted);opacity:1}
+#lina.lina-live #chat-form button,.lina-message-actions button {min-height:44px}
+#lina.lina-live #lina-voice-language[data-voice-language]{background:var(--lina-surface);color:var(--lina-fg);border-color:var(--lina-border)}
+#lina.lina-live.lina-settings-open .lina-preferences {max-height:35dvh;overflow:auto;flex:none}
+.lina-display-tools,.lina-message-actions {display:flex;gap:8px;flex-wrap:wrap}
+.lina-message-actions {margin-block:3px 0}
+#lina.lina-live.lina-mini .lina-stage .live-orb {width:52px}
+@media (max-width:560px) {
+  #lina.lina-live.lina-writing[open]:not(.lina-mini) {inset:6px;max-height:none;width:auto;height:auto}
+  #lina.lina-live.lina-writing .lina-stage {grid-template-columns:auto 1fr}
+  #lina.lina-live.lina-writing .lina-controls {grid-column:1/-1;justify-self:center}
+}
+@media (max-width:370px) {
+  #lina.lina-live .lina-window-tools button:not(#lina-voice-language) {min-width:36px}
+}
 
 /* Preserve the section iframe while its watch player times out on Home. */
 .inf-watch-mini-shell #nexus-section[hidden] {

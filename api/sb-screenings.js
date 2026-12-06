@@ -223,14 +223,23 @@ module.exports = async function screenings(req, res) {
   const work = id && programme.find(item => item.key === id && !item.film);
   if (id && !work) return res.status(404).json({ error: 'work' });
   if (!process.env.SB_YOUTUBE_API_KEY) return res.status(503).json({ status: 'unavailable', reason: 'youtube-configuration' });
+  let confirmedAnchor;
   try {
     const result = work
-      ? await cached('episodes:' + id + ':' + cursor, async () => programmeEpisodes(work, (await anchors()).get(work.anchor), cursor))
+      ? await cached('episodes:' + id + ':' + cursor, async () => {
+        confirmedAnchor = (await anchors()).get(work.anchor);
+        return programmeEpisodes(work, confirmedAnchor, cursor);
+      })
       : await cached('catalogue', catalogue);
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=300');
     return res.status(200).json({ status: 'connected', ...result });
   } catch (error) {
     const reason = error?.sourceReason || (error?.name === 'TimeoutError' ? 'youtube-timeout' : 'youtube-unavailable');
+    if (work && !cursor && req.query?.sample === '1') {
+      const anchor = confirmedAnchor || cache.get('anchors')?.value?.get(work.anchor);
+      const sample = anchor && episode(work, anchor, work.channel || anchor.snippet?.channelId);
+      if (sample) return res.status(200).json({ status: 'connected', episodes: [sample], next: '', partial: true, reason });
+    }
     return res.status(503).json({ status: 'unavailable', reason });
   }
 };
