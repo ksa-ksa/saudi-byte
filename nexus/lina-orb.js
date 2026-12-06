@@ -1,0 +1,132 @@
+const byId = id => document.getElementById(id);
+const english = () => document.documentElement.lang === 'en';
+const label = (ar, en) => english() ? en : ar;
+const lina = byId('lina');
+const primary = document.querySelector('.stage .omni .orb');
+if (primary && lina) {
+  const launcher = document.createElement('button');
+  launcher.type = 'button';
+  launcher.className = 'orb lina-floating-orb';
+  const panel = document.createElement('nav');
+  panel.id = 'lina-orb-actions';
+  panel.className = 'lina-orb-actions';
+  panel.hidden = true;
+  const actions = [
+    ['اسأل لينا', 'Ask Lina', () => byId('status-lina')?.click()],
+    ['المحادثة الصوتية', 'Voice chat', () => openVoice()],
+    ['البحث الذكي', 'Smart search', () => document.querySelector('[data-panel="search"]')?.click()],
+    ['أرفق صورة أو ملفًا', 'Attach image or file', () => { openChat(); byId('lina-live-file')?.click(); }],
+    ['التقاط صورة', 'Take a photo', () => { openChat(); byId('lina-camera')?.click(); }],
+    ['الأفلام والمسلسلات', 'Films and series', () => go('#section=movies')],
+    ['الأنمي', 'Anime', () => go('#section=anime')],
+    ['مباريات اليوم', 'Today’s matches', () => location.assign('/nexus/sports.html')],
+    ['الألعاب', 'Games', () => go('#section=games')],
+    ['البرامج', 'Apps', () => go('#section=apps')],
+    ['أدوات الموقع', 'Tools', () => go('#tools')],
+    ['المساعدة التقنية', 'Technical support', () => go('#blackbox')],
+    ['إعدادات لينا', 'Lina settings', () => { openChat(); byId('lina-settings')?.click(); }]
+  ];
+  const openChat = () => document.querySelector('[data-live-entry]:not(.orb)')?.click();
+  const openVoice = () => { openChat(); byId('lina-mic')?.click(); };
+  const go = hash => { location.hash = hash; };
+  let trigger = launcher;
+  let timer;
+  let gesture = false;
+  let touchY = null;
+  document.body.append(launcher, panel);
+  const controls = [primary, launcher];
+
+  function setOpen(open, focus = false) {
+    panel.hidden = !open;
+    for (const button of controls) button.setAttribute('aria-expanded', String(open && button === trigger));
+    if (open && focus) panel.querySelector('button')?.focus();
+  }
+
+  function render() {
+    panel.setAttribute('aria-label', label('خيارات لينا', 'Lina actions'));
+    for (const button of controls) {
+      button.setAttribute('aria-controls', panel.id);
+      button.setAttribute('aria-label', label('خيارات لينا', 'Lina actions'));
+    }
+    panel.replaceChildren(...actions.map(([ar, en, action]) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.textContent = label(ar, en);
+      option.addEventListener('click', () => { setOpen(false); action(); });
+      return option;
+    }));
+  }
+
+  for (const button of controls) {
+    button.classList.add('lina-orb-launcher');
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (gesture) { gesture = false; return; }
+      const wasOpen = !panel.hidden && trigger === button;
+      trigger = button;
+      setOpen(!wasOpen, true);
+    }, true);
+    button.addEventListener('keydown', event => {
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        trigger = button;
+        setOpen(true, true);
+      }
+    });
+    button.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      gesture = false;
+      touchY = event.pointerType === 'touch' ? event.clientY : null;
+      timer = setTimeout(() => { gesture = true; setOpen(false); openVoice(); }, 650);
+    });
+    button.addEventListener('pointermove', event => {
+      if (touchY === null || touchY - event.clientY < 38 || gesture) return;
+      clearTimeout(timer);
+      gesture = true;
+      setOpen(false);
+      openChat();
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+      button.addEventListener(type, () => { clearTimeout(timer); touchY = null; });
+    }
+  }
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !panel.hidden) { setOpen(false); trigger.focus(); }
+  });
+  document.addEventListener('click', event => {
+    if (!panel.hidden && !panel.contains(event.target) && !controls.some(button => button.contains(event.target))) setOpen(false);
+  });
+  window.addEventListener('hashchange', () => setOpen(false));
+  const activeOrb = lina.querySelector('.live-orb');
+  function state() {
+    launcher.dataset.voice = activeOrb?.dataset.voice || 'idle';
+    launcher.hidden = lina.open && !lina.classList.contains('lina-mini');
+  }
+  new MutationObserver(state).observe(lina, { attributes: true, attributeFilter: ['open','class'] });
+  if (activeOrb) {
+    new MutationObserver(state).observe(activeOrb, { attributes: true, attributeFilter: ['data-voice','data-signal'] });
+    const waveform = activeOrb.querySelector('svg path');
+    if (waveform) {
+      let lastSample = 0;
+      new MutationObserver(() => {
+        if (activeOrb.dataset.voice !== 'speaking' || !activeOrb.hasAttribute('data-signal')) {
+          activeOrb.style.removeProperty('--lina-loudness');
+          return;
+        }
+        if (performance.now() - lastSample < 85) return;
+        lastSample = performance.now();
+        const levels = [...(waveform.getAttribute('d') || '').matchAll(/L[\d.]+ ([\d.]+)/g)];
+        if (levels.length) {
+          const mean = levels.reduce((sum, value) => sum + Math.abs(Number(value[1]) - 32), 0) / levels.length;
+          activeOrb.style.setProperty('--lina-loudness', String(Math.min(1, mean / 20)));
+        }
+      }).observe(waveform, { attributes: true, attributeFilter: ['d'] });
+    }
+  }
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  render();
+  setOpen(false);
+  state();
+}

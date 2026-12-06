@@ -1,0 +1,59 @@
+.stage .omni .orb.lina-orb-launcher,
+#lina .lina-stage .live-orb,
+.orb.lina-floating-orb {
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  place-items:center;
+  border:1px solid #d1f2ff;
+  border-radius:50%;
+  aspect-ratio:1;
+  background:radial-gradient(circle at 32% 22%,#fff 0 4%,#d6f5ff 10%,#78d7ff 25%,#766cda 50%,#363b80 70%,#121633 87%);
+  box-shadow:inset 0 1px 7px #fff, inset -8px -12px 20px #080d3b99,0 0 20px #8bcaff75;
+  overflow:hidden;
+}
+.stage .omni .orb.lina-orb-launcher svg,#lina .lina-stage .live-orb svg {visibility:hidden}
+.stage .omni .orb.lina-orb-launcher::after,#lina .lina-stage .live-orb::after,.lina-floating-orb::after {
+  content:"";
+  inset:-14%;
+  position:absolute;
+  border:0;
+  border-radius:45%;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 70% 74%,#d3f2ffb0 4%,transparent 32%), conic-gradient(from 30deg,transparent,#88f8ff66,transparent 40%,#cbabff77,transparent);
+  animation:lina-orb-drift 9s linear infinite;
+}
+@keyframes lina-orb-drift {to{transform:rotate(360deg)}}
+.orb.lina-floating-orb {position:fixed;inset:auto 16px 62px auto;width:48px;height:48px;padding:0;z-index:20;touch-action:none;cursor:pointer}
+.orb.lina-floating-orb[hidden],.lina-orb-actions[hidden] {display:none}
+.lina-orb-actions {position:fixed;inset:auto 16px 118px auto;z-index:21;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(320px,calc(100% - 32px));max-height:65dvh;overflow:auto;padding:10px;border:1px solid #8cb7eb80;border-radius:20px;background:#121526f5;box-shadow:0 8px 30px #0008}
+.lina-orb-actions button {min-height:42px;padding:6px;border:1px solid #54709b;border-radius:8px;background:#1f2d47;color:#f0f8ff;font:inherit}
+.lina-orb-launcher:focus-visible,.lina-orb-actions button:focus-visible {outline:2px solid #e2f3ff;outline-offset:3px}
+:is(.live-orb,.lina-floating-orb)[data-voice="listening"] {outline:3px solid #63d5ff}
+:is(.live-orb,.lina-floating-orb):is([data-voice="thinking"],[data-voice="transcribing"]) {outline:3px solid #b59bff}
+:is(.live-orb,.lina-floating-orb)[data-voice="error"] {outline:3px solid #ffc083}
+#lina .lina-stage .live-orb[data-voice="speaking"] {box-shadow:0 0 calc(12px + 28px * var(--lina-loudness,0)) #a2dcffd0}
+@media(prefers-reduced-motion:reduce) { .lina-orb-launcher::after,#lina .lina-stage .live-orb::after {animation:none} }
+
+/* Preserve the section iframe while its watch player times out on Home. */
+.inf-watch-mini-shell #nexus-section[hidden] {
+  display:block!important;
+  position:fixed!important;
+  inset:auto 12px 12px auto!important;
+  width:min(350px,calc(100vw - 24px))!important;
+  height:330px!important;
+  max-height:calc(100dvh - 24px)!important;
+  z-index:19;
+  pointer-events:none;
+}
+.inf-watch-mini-shell #nexus-section[hidden] > :not(#nexus-content) {display:none!important}
+.inf-watch-mini-shell #nexus-section[hidden] > #nexus-content {
+  display:block!important;
+  pointer-events:auto;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  margin:0!important;
+  border:0!important;
+  background:transparent!important;
+}
