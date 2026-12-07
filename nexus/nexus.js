@@ -1,3 +1,4 @@
+import {storeSpaceBlob} from './intelligence-space.mjs';
 'use strict';
 
 import {intelligenceRoutes,mountIntelligence} from './intelligence.js';
@@ -172,6 +173,11 @@ import {mountHomeSports} from './home-sports.js';
   function navigateStandalone(url){
     const page=standalonePages.get(url.pathname);
     const tool=page?.[0]==='toolbox'&&/^(?:#image|#pdf)$/.test(url.hash)?url.hash.slice(1):'';
+    if(heartPreview&&intelligence&&tool&&url.origin===location.origin&&!url.search){
+      navigateIntelligence('/ai/lina');
+      intelligence.openTool(tool==='pdf'?'pdf':'convert');
+      return true;
+    }
     if(!heartPreview||!page||url.origin!==location.origin||url.search||(url.hash&&!tool)||
       get('lina').dataset.realtimeSession!=='active')return false;
     navigateIntelligence('/#page='+page[0]+(tool?'&tool='+tool:''));
@@ -328,6 +334,13 @@ import {mountHomeSports} from './home-sports.js';
     if(standaloneFrame)standaloneFrame.hidden=!page;
     frame.hidden=Boolean(page);
     if(heartPreview&&get('lina').dataset.realtimeSession==='active'&&get('lina').open&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
+    if(page?.[1][0]==='toolbox'){
+      if(!intelligence)return;
+      replaceRoute('/ai/lina');
+      syncSection();
+      intelligence.openTool(params.get('tool')==='pdf'?'pdf':'convert');
+      return;
+    }
     if(page){
       if(previous)frame.contentWindow?.dispatchEvent(new Event('sb-infinity-leave'));
       activeSection='';
@@ -349,8 +362,7 @@ import {mountHomeSports} from './home-sports.js';
         shell.append(standaloneFrame);
       }
       standaloneFrame.title=heading.textContent;
-      const tool=params.get('tool');
-      const src=page[0]+(page[1][0]==='toolbox'&&['image','pdf'].includes(tool)?'#'+tool:'');
+      const src=page[0];
       if(standaloneFrame.getAttribute('src')!==src)standaloneFrame.src=src;
       get('menu').close();
       return;
@@ -1067,7 +1079,7 @@ import {mountHomeSports} from './home-sports.js';
     typedSiteRequest?.abort();typedSiteContext=undefined;
     turns=[];previousTurns=undefined;chat.replaceChildren();get('remember').checked=false;
     get('lina-clear-attachment').click();
-    releaseImages();archive.resetSelection();
+    releaseImages();intelligence?.resetLinaTools();archive.resetSelection();
     try{localStorage.removeItem(memoryKey);localStorage.removeItem(preferencesKey);}catch{}
   };
   const cloudStatus=fetch('/api/nexus?kind=capabilities',{signal:AbortSignal.timeout(5500)}).then(r=>r.ok?r.json():null).then(value=>{
@@ -1241,9 +1253,13 @@ import {mountHomeSports} from './home-sports.js';
     };
     chat.append(button);
   }
+  let freeImageCaps;
+  const imageAvailability=heartPreview?fetch('/api/nexus?kind=intelligence-capabilities',{signal:AbortSignal.timeout(5000)})
+    .then(r=>r.ok?r.json():null).then(value=>{freeImageCaps=value;}).catch(()=>{}):cloudStatus;
   const imageWorkflow=createImageWorkflow({
-    say,start,capabilities:()=>capabilities,waitForCapabilities:()=>cloudStatus,
-    observeProvider,base64,download,icon:messageIcon
+    say,start,capabilities:()=>heartPreview?freeImageCaps:capabilities,waitForCapabilities:()=>imageAvailability,
+    observeProvider,base64,download,icon:messageIcon,freeOnly:heartPreview,
+    saveToSpace:heartPreview?(blob,name,notice)=>storeSpaceBlob(blob,name,notice,say):undefined
   });
   const linaImageContext={
     chat,append:addTurn,attachment:()=>attachment.files[0],
@@ -1268,8 +1284,10 @@ import {mountHomeSports} from './home-sports.js';
     if(task)omniTask=task;
     return true;
   }
-  get('lina').addEventListener('sbi-image-request',event=>{
-    if(heartPreview&&get('lina-mode').value!=='translate'&&routeLinaImage(event.detail.question,{echo:true}))event.preventDefault();
+  get('lina').addEventListener('sbi-tool-request',event=>{
+    if(!heartPreview)return;
+    const question=event.detail.question;
+    if(intelligence?.routeLina(question,{echo:true})||routeLinaImage(question,{echo:true}))event.preventDefault();
   });
 
   async function runLocalModel(question, history) {
@@ -1502,6 +1520,7 @@ import {mountHomeSports} from './home-sports.js';
     const mode=get('lina-mode').value;
     const past=turns.slice(-8);
     addTurn('user',question);
+    if(heartPreview&&intelligence?.routeLina(question))return;
     if(mode!=='translate'&&(heartPreview||mode==='creative')&&routeLinaImage(question))return;
     if(heartPreview&&mode!=='translate'){
       typedSiteRequest?.abort();
@@ -2098,8 +2117,18 @@ import {mountHomeSports} from './home-sports.js';
   get('lina-write').onclick=()=>{
     if(toggleLivePanel('lina-write','lina-writing','عرض المحادثة','إخفاء المحادثة'))get('chat-input').focus();
   };
+  function openLinaSettings(){
+    const settings=get('sbi-lina-settings-panel'),prefs=get('lina-preferences');
+    if(!settings.open){
+      settings.append(prefs);
+      prefs.open=true;
+      settings.showModal();
+    }
+  }
+  get('sbi-lina-settings-panel').addEventListener('close',()=>{get('lina-preferences').open=false;});
   get('lina-settings').onclick=()=>{
-    get('lina').querySelector('.lina-preferences').open=toggleLivePanel('lina-settings','lina-settings-open','المزيد من خيارات لينا','إخفاء خيارات لينا');
+    if(heartPreview){openLinaSettings();return;}
+    get('lina-preferences').open=toggleLivePanel('lina-settings','lina-settings-open','المزيد من خيارات لينا','إخفاء خيارات لينا');
   };
   get('lina-live-file').onclick=()=>attachment.click();
   get('cloud').addEventListener('change',()=>{
@@ -2210,7 +2239,7 @@ import {mountHomeSports} from './home-sports.js';
     };
     intelligence=mountIntelligence({
       get,say,show,navigate:navigateIntelligence,openLina:openIntelligenceLina,
-      canChat:()=>Boolean(cloudReady),imageWorkflow,focusLinaImage:linaImageContext.focus,
+      canChat:()=>Boolean(cloudReady),imageWorkflow,linaImageContext,openLinaSettings,
       runHealth:async()=>{
         const task=scan(false);
         await task.settled;
@@ -2220,15 +2249,13 @@ import {mountHomeSports} from './home-sports.js';
         if(get('lina').dataset.realtimeSession==='active')get('lina-end').click();
         typedSiteRequest?.abort();typedSiteContext=undefined;
         releaseImages();
+        intelligence?.resetLinaTools();
         turns=messages.slice(-40);
         chat.replaceChildren();
         for(const turn of turns)renderTurn(turn.role,turn.text);
         remember();
       },
-      toolbox:tool=>{
-        const url=new URL('/nexus/toolbox.html#'+tool,location.origin);
-        if(!navigateStandalone(url))navigateIntelligence('/#page=toolbox&tool='+tool);
-      }
+
     });
     document.addEventListener('sbi-voice-level',event=>intelligence?.reportWave(event.detail));
     syncSection();

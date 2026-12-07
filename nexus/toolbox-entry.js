@@ -1,6 +1,6 @@
 import QRCode from 'qrcode-generator';
 import jsQR from 'jsqr';
-import {PDFDocument} from 'pdf-lib';
+import {convertImage,processPDF} from './intelligence-processing.mjs';
 const $=id=>document.getElementById(id), $$=q=>[...document.querySelectorAll(q)];
 let en=false;try{en=localStorage.getItem('directory_lang')==='en'}catch{}
 const t=(ar,eng)=>en?eng:ar, status=(id,ar,eng)=>$(id).textContent=t(ar,eng);
@@ -31,11 +31,29 @@ $('audio-left').onclick=()=>tone(-1);$('audio-right').onclick=()=>tone(1);$('aud
 $('mic-start').onclick=async()=>{stopMic();const epoch=micEpoch;$('mic-start').disabled=true;$('mic-stop').disabled=false;try{if(!AC||!navigator.mediaDevices?.getUserMedia)throw Error();const s=await navigator.mediaDevices.getUserMedia({audio:true});if(epoch!==micEpoch||active!=='audio'||document.hidden){s.getTracks().forEach(x=>x.stop());return}stream=s;const c=new AC();micContext=c;await c.resume();if(epoch!==micEpoch)return;const a=c.createAnalyser();a.fftSize=1024;c.createMediaStreamSource(s).connect(a);const data=new Float32Array(a.fftSize);const tick=()=>{if(epoch!==micEpoch)return;a.getFloatTimeDomainData(data);$('mic-meter').value=Math.min(1,Math.sqrt(data.reduce((z,x)=>z+x*x,0)/data.length)*3);frame=requestAnimationFrame(tick)};tick();status('audio-status','الميكروفون يعمل؛ المؤشر محلي.','Microphone active; local level only.')}catch{if(epoch===micEpoch){stopMic();status('audio-status','تعذر الوصول للميكروفون. راجع الإذن أو دعم المتصفح.','Microphone unavailable. Check permission and browser support.')}}};
 $('mic-stop').onclick=()=>{stopMic();status('audio-status','تم إيقاف الميكروفون.','Microphone stopped.')};
 function readPad(){if(active!=='gamepad'||document.hidden)return;let p;try{p=navigator.getGamepads?.()}catch{}const g=p&&[...p].find(Boolean);$('pad-status').textContent=g?g.id:t('بانتظار يد التحكم.','Waiting for controller.');const root=$('pad-values');if(g){const vals=[...g.buttons.map((b,i)=>['B'+i,b.value,b.pressed]),...g.axes.map((v,i)=>['Axis '+i,v,Math.abs(v)>0.15])];if(root.childElementCount!==vals.length)root.replaceChildren(...vals.map(()=>document.createElement('span')));vals.forEach(([label,v,pressed],i)=>{const n=root.children[i];n.textContent=label+': '+v.toFixed(3);n.classList.toggle('pressed',pressed)})}else root.replaceChildren();frame=requestAnimationFrame(readPad)}
-async function imageCanvas(file,max=6000){if(!file||file.size<1||file.size>20*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('file');let bitmap,url;try{if(window.createImageBitmap){try{bitmap=await createImageBitmap(file)}catch{}}if(!bitmap){url=URL.createObjectURL(file);bitmap=new Image();bitmap.src=url;await bitmap.decode()}const w=bitmap.width,h=bitmap.height;if(!w||!h||w*h>24000000)throw Error('dimensions');const scale=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));const ctx=c.getContext('2d');ctx.drawImage(bitmap,0,0,c.width,c.height);return c}finally{bitmap?.close?.();if(url)URL.revokeObjectURL(url)}}
 function working(id,fn){const b=$(id);b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await fn()}finally{b.disabled=false}}}
-working('image-run',async()=>{try{const max=Number($('image-width').value);if(!Number.isInteger(max)||max<1||max>6000)throw Error();const file=$('image-file').files[0],c=await imageCanvas(file,max),type=$('image-format').value;if(type==='image/jpeg'){const ctx=c.getContext('2d');ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height)}const blob=await canvasBlob(c,type,Number($('image-quality').value));if(blob.type!==type)throw Error('unsupported');if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(blob);$('image-preview').src=previewURL;$('image-preview').hidden=false;save(blob,'saudi-byte-image.'+({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[type]));$('image-status').textContent=c.width+' × '+c.height+' · '+(file.size/1024).toFixed(1)+' KB → '+(blob.size/1024).toFixed(1)+' KB'}catch{status('image-status','تعذر التحويل. راجع نوع الصورة وحجمها ودعم الصيغة.','Conversion failed. Check file limits and format support.')}});
-function pageIndices(value,total){const arr=[];if(!value.trim())throw Error('range');for(const x of value.trim().split(',')){const m=x.trim().match(/^(\d+)(?:-(\d+))?$/);if(!m)throw Error('range');const a=Number(m[1]),b=Number(m[2]||m[1]);if(a<1||b<a||b>total||arr.length+b-a+1>500)throw Error('range');for(let i=a;i<=b;i++)arr.push(i-1)}return [...new Set(arr)]}
-async function pdf(extract){const a=$('pdf-merge'),b=$('pdf-extract');a.disabled=b.disabled=true;try{const files=[...$('pdf-files').files];if(!files.length||files.length>10||extract&&files.length!==1||files.reduce((s,f)=>s+f.size,0)>40*1024*1024)throw Error('limits');status('pdf-status','جارٍ تجهيز الملف محليًا…','Processing locally…');const out=await PDFDocument.create();let count=0;for(const file of files){const doc=await PDFDocument.load(await file.arrayBuffer(),{updateMetadata:false});const n=doc.getPageCount();if(n>500)throw Error('pages');const idx=extract?pageIndices($('pdf-range').value,n):doc.getPageIndices();count+=idx.length;if(count>500)throw Error('pages');for(const p of await out.copyPages(doc,idx))out.addPage(p)}if(!count)throw Error('empty');save(new Blob([await out.save()],{type:'application/pdf'}),'saudi-byte-'+(extract?'pages':'merged')+'.pdf');$('pdf-status').textContent=t('تم تجهيز الصفحات: ','Pages prepared: ')+count}catch{status('pdf-status','تعذر تجهيز PDF؛ راجع حدود الحجم، التشفير ونطاق الصفحات.','PDF processing failed; check file limits, encryption and page range.')}finally{a.disabled=b.disabled=false}}
+working('image-run',async()=>{
+ try{
+  const file=$('image-file').files[0];
+  const {blob,name,width,height}=await convertImage(file,{type:$('image-format').value,quality:Number($('image-quality').value),max:Number($('image-width').value)});
+  if(previewURL)URL.revokeObjectURL(previewURL);
+  previewURL=URL.createObjectURL(blob);
+  $('image-preview').src=previewURL;$('image-preview').hidden=false;
+  save(blob,name);
+  $('image-status').textContent=width+' × '+height+' · '+(file.size/1024).toFixed(1)+' KB → '+(blob.size/1024).toFixed(1)+' KB';
+ }catch{status('image-status','تعذّر التحويل. راجع نوع الصورة وحجمها ودعم الصيغة.','Conversion failed. Check file limits and format support.');}
+});
+async function pdf(extract){
+ const a=$('pdf-merge'),b=$('pdf-extract');
+ a.disabled=b.disabled=true;
+ try{
+  status('pdf-status','جارٍ تجهيز الملف محليًا…','Processing locally…');
+  const {blob,name,count}=await processPDF([...$('pdf-files').files],extract?$('pdf-range').value:null);
+  save(blob,name);
+  $('pdf-status').textContent=t('تم تجهيز الصفحات: ','Pages prepared: ')+count;
+ }catch{status('pdf-status','تعذّر تجهيز PDF؛ راجع الحجم والتشفير والنطاق.','PDF processing failed; check size, encryption and page range.');}
+ finally{a.disabled=b.disabled=false;}
+}
 $('pdf-merge').onclick=()=>pdf(false);$('pdf-extract').onclick=()=>pdf(true);
 $('qr-create').onclick=()=>{const c=$('qr-canvas');c.hidden=true;$('qr-save').disabled=true;try{const value=$('qr-text').value;if(!value.trim())throw Error();QRCode.stringToBytes=s=>Array.from(new TextEncoder().encode(s));const q=QRCode(0,'M');q.addData(value,'Byte');q.make();const n=q.getModuleCount(),size=Math.max(4,Math.floor(600/(n+8)));c.width=c.height=(n+8)*size;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect((x+4)*size,(y+4)*size,size,size);c.hidden=false;$('qr-save').disabled=false;status('qr-status','تم إنشاء الرمز.','QR generated.')}catch{status('qr-status','تعذر إنشاء الرمز. جرّب نصًا أقصر.','QR generation failed. Try shorter text.')}};
 $('qr-text').oninput=()=>{$('qr-canvas').hidden=true;$('qr-save').disabled=true;$('qr-status').textContent=''};

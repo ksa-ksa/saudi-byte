@@ -9,7 +9,7 @@ if(lina){
   if (insideOrb && prefs) {
     const reflectSettings = () => {
       insideOrb.setAttribute('aria-label',label('خيارات لينا','Lina options'));
-      insideOrb.setAttribute('aria-expanded',String(prefs.open && lina.classList.contains('lina-settings-open')));
+      insideOrb.setAttribute('aria-expanded',String(prefs.open && (lina.classList.contains('lina-settings-open')||byId('sbi-lina-settings-panel')?.open)));
     };
     prefs.addEventListener('toggle',reflectSettings);
     new MutationObserver(reflectSettings).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});

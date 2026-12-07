@@ -98,8 +98,48 @@ async function research(query){
   return {sources:results.map(({name,ok})=>({name,ok})),items:[...unique.values()],checkedAt:new Date().toISOString()};
 }
 
+async function knowledgeSearch(query){
+  const lang=/\p{Script=Arabic}/u.test(query)?'ar':'en';
+  const base='https://'+lang+'.wikipedia.org';
+  const url=queryURL(base+'/w/api.php',{action:'query',list:'search',srsearch:query,srlimit:'5',srprop:'timestamp|snippet',format:'json'});
+  const data=await upstream(url,AbortSignal.timeout(6500));
+  if(!Array.isArray(data.query?.search))throw Error('format');
+  return data.query.search.slice(0,5).filter(row=>typeof row.title==='string').map(row=>({
+    title:row.title.slice(0,200),
+    url:base+'/wiki/'+encodeURIComponent(row.title.replaceAll(' ','_')),
+    excerpt:excerpt(row.snippet),
+    date:typeof row.timestamp==='string'?row.timestamp.slice(0,10):'',
+    source:'Wikipedia'
+  }));
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  if(req.method==='POST'&&req.query?.kind==='intelligence-tool'){
+    if(process.env.VERCEL_ENV!=='preview'||req.headers.host!=='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app')return res.status(404).json({error:'scope'});
+    if(req.headers.origin!=='https://'+req.headers.host||req.body?.consent!==true)return res.status(403).json({error:'consent'});
+    if(!allowResearch(req))return res.status(429).json({error:'rate_limit'});
+    const controller=new AbortController();
+    res.once?.('close',()=>{if(!res.writableEnded)controller.abort();});
+    const body=req.body;
+    const boundedQuery=typeof body.text==='string'&&body.text.trim()&&body.text.length<=120&&!/https?:|@|password|secret|api[_ -]?key|كلمة المرور/i.test(body.text);
+    if(body.op==='search'||body.op==='research'){
+      if(!boundedQuery)return res.status(400).json({error:'query'});
+      if(body.op==='research'){
+        const result=await research(body.text.trim());
+        return res.status(result.sources.some(source=>source.ok)?200:502).json(result);
+      }
+      const headlines=await require('./sb-ai-beta.js').independentSearch(body.text.trim(),body.lang==='ar'?'ar':'en').catch(()=>[]);
+      if(headlines.length)return res.json({items:headlines,resultType:'recent_news',checkedAt:new Date().toISOString()});
+      try{
+        const items=await knowledgeSearch(body.text.trim());
+        return res.json({items,resultType:'reference',checkedAt:new Date().toISOString()});
+      }catch{return res.status(502).json({error:'lookup_unavailable'});}
+    }
+    const {freeTool}=require('../lib/intelligence-free-tools.cjs');
+    const {status,...result}=await freeTool(body,process.env.SB_OPENROUTER_API_KEY?.trim(),controller.signal);
+    return res.status(status).json(result);
+  }
   if(req.method==='POST'&&req.query?.kind==='shop-compare'){
     if(req.headers.origin!=='https://'+req.headers.host)return res.status(403).json({error:'origin'});
     if(req.body?.consent!==true)return res.status(400).json({error:'consent'});
@@ -131,6 +171,10 @@ module.exports = async (req, res) => {
     catch{return res.status(502).json({error:'reputation_unavailable'});}
   }
   if (kind === 'ping') return res.json({ok: true});
+  if(kind==='intelligence-capabilities'){
+    const freeImages=process.env.VERCEL_ENV==='preview'&&process.env.SB_IMAGE_FREE_ONLY_VERIFIED==='true'&&imageSettings().available;
+    return res.json({image:freeImages,imageEdit:freeImages,freeAssistant:Boolean(process.env.SB_OPENROUTER_API_KEY?.trim())});
+  }
   if (kind === 'capabilities') {
     const image=imageSettings().available;
     const fallback=Boolean(process.env.SB_OPENROUTER_API_KEY?.trim());
@@ -157,17 +201,8 @@ module.exports = async (req, res) => {
   }
   if (kind === 'search') {
     if (typeof q !== 'string' || !q.trim() || q.length > 120) return res.status(400).json({error: 'query'});
-    const lang = /\p{Script=Arabic}/u.test(q) ? 'ar' : 'en';
-    const base = 'https://' + lang + '.wikipedia.org';
-    const url = new URL('/w/api.php', base);
-    url.search = new URLSearchParams({action: 'query', list: 'search', srsearch: q, srlimit: '5', format: 'json'});
-    try {
-      const data = await upstream(url, AbortSignal.timeout(6000));
-      if (!Array.isArray(data.query?.search)) throw Error('format');
-      return res.json({items: data.query.search.map(row => ({title: String(row.title).slice(0, 200), url: base + '/wiki/' + encodeURIComponent(row.title.replaceAll(' ', '_'))}))});
-    } catch {
-      return res.status(502).json({error: 'lookup_unavailable'});
-    }
+    try{return res.json({items:await knowledgeSearch(q.trim())});}
+    catch{return res.status(502).json({error:'lookup_unavailable'});}
   }
   return res.status(400).json({error: 'kind'});
 };

@@ -445,6 +445,8 @@ async function independentSearch(q,lang){
  return get(u).then(result=>result.text()).then(xml=>readNewsFeed(xml,['news.google.com'],title=>terms.some(term=>title.toLowerCase().includes(term)))).catch(()=>[]);
 }
 
+module.exports.independentSearch=independentSearch;
+
 // Called only by the existing voice endpoint after its preview and quota checks.
 module.exports.openVoiceModel=async ({question,history,verifiedSiteMode=false},signal)=>{
  const {groqDeltas}=require('../lib/lina-realtime.cjs');

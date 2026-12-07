@@ -33,7 +33,7 @@ export function imageIntent(question,{hasImage=false,explicit=false}={}){
   return explicit&&s.length>=3?'generate':null;
 }
 
-export function createImageWorkflow({say,start,capabilities,waitForCapabilities,observeProvider,base64,download,icon,request=fetch}){
+export function createImageWorkflow({say,start,capabilities,waitForCapabilities,observeProvider,base64,download,icon,request=fetch,freeOnly=false,saveToSpace}){
   const sessions=new Map();
   const msg=(ar,en)=>say(ar,en);
   function data(chat){
@@ -90,6 +90,7 @@ export function createImageWorkflow({say,start,capabilities,waitForCapabilities,
       button('retry',item.reference?'إعادة التعديل':'إعادة التوليد',item.reference?'Edit again':'Generate again',()=>{
         run(item.question,ctx,{intent:item.reference?'edit':'generate',reference:item.reference,echo:true});
       }),notice);
+    if(saveToSpace)actions.insertBefore(button('save','احفظ في SB SPACE','Save to SB SPACE',()=>saveToSpace(item.image,'saudi-byte-image.jpg',notice)),notice);
     frame.append(image,actions);
     body.querySelector('.sbi-bubble').append(frame);
     item.frame=frame;
@@ -191,7 +192,7 @@ export function createImageWorkflow({say,start,capabilities,waitForCapabilities,
       signal.throwIfAborted();
       if(!(edit?capabilities()?.imageEdit:capabilities()?.image))throw Error('image_disabled');
       if(!navigator.onLine)throw Error('offline');
-      const payload={prompt:question,lang:/\p{Script=Arabic}/u.test(question)?'ar':'en',imageMode:true,consent:true,operation:intent};
+      const payload={prompt:question,lang:/\p{Script=Arabic}/u.test(question)?'ar':'en',imageMode:true,consent:true,operation:intent,freeOnly};
       if(reference){
         payload.attachment=await referencePayload(reference);
         payload.attachmentConsent=true;

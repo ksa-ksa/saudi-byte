@@ -419,3 +419,31 @@ body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-send {
 .sbi-generated-image figcaption > span { font-size:.68em;color:#d1d5db }
 .sbi-image-expired { font-size:.7em;color:#d1d5db }
 @media(max-width:420px){.sbi-composer-tools { width:min(310px,100%) }}
+
+/* Inline tools and the local library use the existing black and red chat palette. */
+.sbi-chat-log .sbi-message-body:has(.sbi-inline-tool) { width:min(580px,78%) }
+.sbi-inline-tool { display:grid;width:100%;gap:8px;margin-top:6px;padding:10px;border:1px solid #643036;border-radius:12px;background:#151515;direction:inherit }
+.sbi-inline-tool form,.sbi-inline-tool label { display:grid;gap:6px }
+.sbi-inline-tool :is(input,select,textarea),.sbi-space-filters :is(input,select) {
+ max-width:100%;min-width:0;color:#fff;background:#191919;border:1px solid #734040;border-radius:8px;padding:7px;
+}
+.sbi-inline-tool textarea,.sbi-panel textarea { width:100%;min-height:84px }
+.sbi-inline-tool button,.sbi-space-items button { padding:5px 9px;border:1px solid #9d343c;border-radius:7px;background:#251717;color:#fff;white-space:normal;min-height:36px;margin:3px }
+.sbi-inline-tool pre,.sbi-space-preview pre { white-space:pre-wrap;overflow-wrap:anywhere }
+.sbi-inline-tool :is(p,h4),.sbi-space-items small { margin:.4rem 0;display:block }
+.sbi-inline-tool a { color:#ffc8c8 }
+.sbi-inline-tool canvas { max-width:100%;height:auto;touch-action:none }
+.sbi-space-filters,.sbi-space-items { display:grid;gap:8px }
+.sbi-space-filters { grid-template-columns:repeat(auto-fit,minmax(145px,1fr)) }
+.sbi-space-filters label { display:grid;gap:3px }
+.sbi-space-items article,.sbi-space-preview:not(:empty) { border:1px solid #623235;border-radius:10px;background:#151515;padding:9px }
+.sbi-space-preview img { display:block;max-width:100%;max-height:300px;object-fit:contain }
+#sbi-lina-settings-panel #lina-preferences { display:grid;gap:8px;width:100% }
+#sbi-lina-settings-panel #lina-preferences > :is(summary,.actions:first-of-type) { display:none }
+.sbi-emblem span { border-color:transparent;background:radial-gradient(ellipse,#370508 1%,transparent 68%);box-shadow:none }
+.sbi-emblem-wave { opacity:.79;mask-image:linear-gradient(90deg,transparent,#000 22% 88%,transparent) }
+.sbi-portrait-lina { mask-image:linear-gradient(#000 0 78%,transparent 100%),linear-gradient(to right,#000 0 80%,transparent);mask-composite:intersect }
+.sbi-portrait-majed { mask-image:linear-gradient(#000 0 78%,transparent 100%),linear-gradient(to left,#000 0 80%,transparent);mask-composite:intersect }
+@media(max-width:760px) {
+ .sbi-chat-log .sbi-message-body:has(.sbi-inline-tool) { width:100%;max-width:calc(100% - 42px) }
+}

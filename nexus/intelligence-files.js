@@ -93,11 +93,11 @@ async function libraryTransaction(mode,work){
   }finally{db.close();}
 }
 
-const acceptable=/\.(?:pdf|jpe?g|png|webp|txt|docx|xlsx|pptx)$/i;
+const acceptable=/\.(?:pdf|jpe?g|png|webp|txt|tsv|docx|xlsx|pptx)$/i;
 export const listLocalFiles=()=>libraryTransaction('readonly',store=>store.getAll());
 export const removeLocalFile=id=>libraryTransaction('readwrite',store=>store.delete(id));
 
-export async function storeLocalFile(file){
+export async function storeLocalFile(file,draft){
   if(!file||file.size<1||file.size>8*1024*1024||!acceptable.test(file.name))throw RangeError('file limits');
   const name=file.name.replace(/[\\/\u0000-\u001F]/g,'_').slice(0,120);
   const db=await openLibrary();
@@ -112,7 +112,7 @@ export async function storeLocalFile(file){
           transaction.abort();
           return;
         }
-        store.add({id:crypto.randomUUID(),name,created:Date.now(),blob:file.slice(0,file.size,'application/octet-stream')});
+        store.add({id:crypto.randomUUID(),name,created:Date.now(),blob:file.slice(0,file.size,'application/octet-stream'),...(draft&&typeof draft.text==='string'&&draft.text.length<=22000?{draft:{text:draft.text,format:draft.format}}:{})});
       };
       transaction.oncomplete=()=>resolve();
       transaction.onerror=()=>reject(transaction.error);
