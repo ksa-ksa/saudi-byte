@@ -216,6 +216,10 @@ body:has(#nexus-section:not([hidden])) > .top { position: sticky; top: 0; z-inde
 .nexus-section-bar {min-height:62px;margin-bottom:16px;padding:10px 16px;border:1px solid #69303a;border-radius:12px;background:linear-gradient(115deg,#210b12,#100a0e 55%,#120a0e);box-shadow:inset 3px 0 #b32a3d}
 #nexus-section-heading {font-size:clamp(18px,1.6vw,24px);font-weight:850}
 #nexus-section #nexus-content {display:block;width:100%;background:transparent;border:0;box-shadow:none}
+#nexus-section :is(#nexus-content,#nexus-standalone)[hidden] {display:none}
+#nexus-standalone {display:block;width:100%;height:calc(100dvh - 9rem);min-height:400px;border:0}
+#lina.lina-live[data-realtime-reply] .lina-text-controls:has(#voice-stop) {display:flex;justify-content:center}
+#lina.lina-live[data-realtime-reply] #voice-start {display:none}
 @media(max-width:760px){.nexus-section-bar{min-height:48px;padding:7px 12px;margin-bottom:10px}#nexus-section{padding-inline:12px}}
 
 /* NEXUS navigation — scoped to the menu and its launchers. */

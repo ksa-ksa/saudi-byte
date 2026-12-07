@@ -16,6 +16,27 @@ test('preview and consent are both required',()=>{
  assert.deepEqual(accepted,{question:'Hello.',history:[{role:'assistant',content:'Earlier answer'}]});
 });
 
+test('the isolated HEART route rejects provider overrides and non-preview requests',async()=>{
+ const handler=require('../api/sb-lina-heart.js');
+ const host='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
+ const original=process.env.VERCEL_ENV;
+ const body={operation:'playback',dialect:'en-US',consent:true,text:'Hello.'};
+ const response={setHeader(){},status(code){this.code=code;return this;},json(){}};
+ try{
+  process.env.VERCEL_ENV='production';
+  await handler({method:'POST',headers:{host,origin:'https://'+host},body},response);
+  assert.equal(response.code,404);
+  process.env.VERCEL_ENV='preview';
+  for(const field of ['provider','engine','voice']){
+   await handler({method:'POST',headers:{host,origin:'https://'+host},body:{...body,[field]:'alternate'}},response);
+   assert.equal(response.code,400);
+  }
+ }finally{
+  if(original===undefined)delete process.env.VERCEL_ENV;
+  else process.env.VERCEL_ENV=original;
+ }
+});
+
 test('segments across tokens and retains punctuation, abbreviations and an unfinished sentence',()=>{
  const pick=speechSegments();
  assert.deepEqual(pick('Dr. '),[]);
@@ -88,6 +109,20 @@ test('voice requests hand off only the unsynthesized sentences when their audio 
  assert.deepEqual(spoken,['First sentence.']);
  assert.equal(packets.at(-1).count,1);
  assert.equal(packets.at(-1).remaining,'Second sentence. Final words');
+});
+
+test('a sentence can deliver subclips before its synthesis completes',async()=>{
+ const events=[];
+ async function* model(){yield 'The first sentence.';}
+ await realtimeTurn({deltas:model(),signal:new AbortController().signal,
+  synthesize:async (_text,_signal,{onClip,shortFirst})=>{
+   assert.equal(shortFirst,true);
+   await onClip(Buffer.from('first'));
+   assert.equal(events.at(-1).index,0);
+   await onClip(Buffer.from('last'));
+  },emit:async packet=>events.push(packet)});
+ assert.deepEqual(events.filter(packet=>packet.type==='audio').map(packet=>packet.index),[0,1]);
+ assert.equal(events.at(-1).count,2);
 });
 
 test('stream errors are reported as incomplete and do not signal success',async()=>{

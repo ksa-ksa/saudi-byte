@@ -10,6 +10,9 @@ const artifacts = path.join(publicDir,'nexus');
 const classic = path.join(publicDir,'classic.html');
 const homepage = path.join(publicDir,'index.html');
 const isProduction = process.env.VERCEL_ENV === 'production';
+if(process.env.VERCEL_ENV==='preview')execFileSync(process.execPath,['scripts/build-lina-heart.mjs'],{
+  cwd:root,stdio:'inherit',timeout:45000
+});
 execFileSync(process.execPath,['--input-type=module','-e',`import assert from 'node:assert/strict';import {identify,diagnosis} from './nexus/blackbox-pro.mjs';assert.equal(identify('0x00000116')[0].id,'VIDEO_TDR_FAILURE');assert.equal(identify('0xC0000005')[0].id,'0xC0000005');assert(identify('DXGI_ERROR_DEVICE_HUNG').some(x=>x.id==='DXGI_ERROR_DEVICE_REMOVED'));assert(identify('GAME_FILES\\nNETWORK_TIMEOUT').length===2);assert.equal(identify('normal application startup').length,0);assert(diagnosis('unknown',true).includes('No known signature'));assert(diagnosis('0x80070005').includes('رفض الوصول'));console.log('BLACK BOX PRO rule tests passed');`],{cwd:root,stdio:'inherit'});
 
 

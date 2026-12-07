@@ -20,7 +20,11 @@ if (primary && lina) {
     ['المشاهدة الرسمية', 'Official Watch', () => go('#section=movies&view=turkish')],
     ['معلومات الأنمي', 'Anime Information', () => go('#section=anime')],
     ['المكتبة الحالية', 'Current watch library', () => showLibrary()],
-    ['مباريات اليوم', 'Today’s matches', () => location.assign('/nexus/sports.html')],
+    ['مباريات اليوم', 'Today’s matches', () => {
+      const detail={path:'/nexus/sports.html',handled:false};
+      document.dispatchEvent(new CustomEvent('lina-open-page',{detail}));
+      if(!detail.handled)location.assign(detail.path);
+    }],
     ['الألعاب', 'Games', () => go('#section=games')],
     ['البرامج', 'Apps', () => go('#section=apps')],
     ['أدوات الموقع', 'Tools', () => go('#tools')],

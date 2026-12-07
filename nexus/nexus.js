@@ -143,6 +143,48 @@ import {mountHomeSports} from './home-sports.js';
   }
   let language='ar', frameReady=false, activeSection='';
   const say=(ar,en)=>language==='en'?en:ar;
+  const standalonePages=new Map([
+    ['/nexus/sports.html',['sports','مباريات كرة القدم','Football matches']],
+    ['/nexus/speed-pro.html',['speed','سرعة الاتصال','Connection speed']],
+    ['/about.html',['about','عن سعودي بايت','About Saudi Byte']],
+    ['/privacy.html',['privacy','الخصوصية','Privacy']]
+  ]);
+  const heartPreview=location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
+  const testVoice=heartPreview&&new URLSearchParams(location.search).get('linaVoiceTest')==='1';
+  function replaceRoute(route){
+    const url=new URL(route,location.origin);
+    if(testVoice)url.searchParams.set('linaVoiceTest','1');
+    history.replaceState(null,'',url);
+  }
+  let standaloneFrame;
+  function navigateStandalone(url){
+    const page=standalonePages.get(url.pathname);
+    if(!heartPreview||!page||url.origin!==location.origin||url.search||url.hash||
+      get('lina').dataset.realtimeSession!=='active')return false;
+    location.hash='page='+page[0];
+    return true;
+  }
+  function preserveVoiceNavigation(event){
+    const link=event.target.closest('a[href]');
+    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||
+      !link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
+    const url=new URL(link.href,location.href);
+    if(navigateStandalone(url)){
+      event.preventDefault();
+      return;
+    }
+    const fromStandalone=standaloneFrame&&event.currentTarget===standaloneFrame.contentDocument;
+    const requested=url.searchParams.get('sb-section');
+    if(url.origin===location.origin&&url.pathname==='/'&&(fromStandalone||
+      (get('lina').dataset.realtimeSession==='active'&&contents.has(requested)))){
+      event.preventDefault();
+      location.hash=requested&&contents.has(requested)?sectionURL(requested).split('#')[1]:url.hash;
+    }
+  }
+  document.addEventListener('click',preserveVoiceNavigation);
+  document.addEventListener('lina-open-page',event=>{
+    event.detail.handled=navigateStandalone(new URL(event.detail.path,location.origin));
+  });
   const sectionsView=sectionView({frame,heading,filters:get('section-filters'),language:()=>language});
   try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
   const categoryGroups=[
@@ -232,10 +274,42 @@ import {mountHomeSports} from './home-sports.js';
   }
   function syncSection(){
     const previous=activeSection;
-    const slug=new URLSearchParams(location.hash.slice(1)).get('section');
+    const params=new URLSearchParams(location.hash.slice(1));
+    const slug=params.get('section');
+    const speed=slug==='health'&&params.get('tool')==='sb-speed';
+    if(speed&&navigateStandalone(new URL('/nexus/speed-pro.html',location.origin)))return;
+    const page=heartPreview&&[...standalonePages].find(([,entry])=>entry[0]===params.get('page'));
+    if(standaloneFrame)standaloneFrame.hidden=!page;
+    frame.hidden=Boolean(page);
+    if(heartPreview&&get('lina').dataset.realtimeSession==='active'&&get('lina').open&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
+    if(page){
+      if(previous)frame.contentWindow?.dispatchEvent(new Event('sb-infinity-leave'));
+      activeSection='';
+      shell.hidden=false;
+      get('nexus-home').hidden=true;
+      paintMenuCurrent('');
+      paintPrimaryNav();
+      renderSectionNav();
+      get('section-save').hidden=true;
+      get('section-filters').hidden=true;
+      heading.textContent=say(page[1][1],page[1][2]);
+      if(!standaloneFrame){
+        standaloneFrame=document.createElement('iframe');
+        standaloneFrame.id='nexus-standalone';
+        standaloneFrame.setAttribute('allow',"camera 'none'; microphone 'none'; display-capture 'none'; geolocation 'none'");
+        standaloneFrame.addEventListener('load',()=>{
+          standaloneFrame.contentDocument?.addEventListener('click',preserveVoiceNavigation);
+        });
+        shell.append(standaloneFrame);
+      }
+      standaloneFrame.title=heading.textContent;
+      if(standaloneFrame.getAttribute('src')!==page[0])standaloneFrame.src=page[0];
+      get('menu').close();
+      return;
+    }
     const oldTool=new URLSearchParams(location.hash.slice(1)).get('tool');
-    if(slug==='lab'&&oldTool==='sb-upgrade'){history.replaceState(null,'',toolURL('lab','sb-builder'));}
-    if(slug==='lab'&&oldTool==='sb-fix'){history.replaceState(null,'','/#blackbox');show('blackbox');return;}
+    if(slug==='lab'&&oldTool==='sb-upgrade')replaceRoute(toolURL('lab','sb-builder'));
+    if(slug==='lab'&&oldTool==='sb-fix'){replaceRoute('/#blackbox');show('blackbox');return;}
     if(slug==='health'&&new URLSearchParams(location.hash.slice(1)).get('tool')==='sb-speed'){location.replace('/nexus/speed-pro.html');return;}
     activeSection=contents.has(slug)?slug:'';
     paintMenuCurrent(activeSection);
@@ -281,7 +355,7 @@ import {mountHomeSports} from './home-sports.js';
       paintMenuCurrent(activeSection);
       paintPrimaryNav();
       heading.textContent=contents.get(slug)[language];
-      history.replaceState(null,'',sectionURL(slug));
+      replaceRoute(sectionURL(slug));
       myByte?.remember(heading.textContent,sectionURL(slug));myByte?.render();
       renderSectionNav();
       sectionsView.refresh({reset:true});
@@ -290,8 +364,11 @@ import {mountHomeSports} from './home-sports.js';
     child.addEventListener('change',event=>{
       const config=toolGroups[activeSection];
       if(!config||event.target.id!==config.select||!config.items.some(([id])=>id===event.target.value))return;
-      if(activeSection==='health'&&event.target.value==='sb-speed'){location.assign('/nexus/speed-pro.html');return;}
-      history.replaceState(null,'',toolURL(activeSection,event.target.value));
+      if(activeSection==='health'&&event.target.value==='sb-speed'){
+        if(!navigateStandalone(new URL('/nexus/speed-pro.html',location.origin)))location.assign('/nexus/speed-pro.html');
+        return;
+      }
+      replaceRoute(toolURL(activeSection,event.target.value));
       renderSectionNav();
       sectionsView.refresh();
     });
@@ -302,6 +379,7 @@ import {mountHomeSports} from './home-sports.js';
       }
     });
     child.addEventListener('click',event=>{
+      preserveVoiceNavigation(event);
       const anchor=event.target.closest('a[href]');
       if(!anchor||anchor.hasAttribute('download')||event.defaultPrevented)return;
       const url=new URL(anchor.href,location.origin);
@@ -344,7 +422,7 @@ import {mountHomeSports} from './home-sports.js';
   };
   setLanguage(language);
   const redirectedSection=new URL(location.href).searchParams.get('nexus-section');
-  if(!location.hash&&contents.has(redirectedSection))history.replaceState(null,'',sectionURL(redirectedSection));
+  if(!location.hash&&contents.has(redirectedSection))replaceRoute(sectionURL(redirectedSection));
   syncSection();
   function show(id) {
     if(id==='tools'||id==='menu'){const only=id==='tools';menuDialog.classList.toggle('tools-only',only);for(const group of menuDialog.querySelectorAll('[data-menu-group]'))group.hidden=only&&group.dataset.menuGroup!=='tools';const title=get('menu-name');title.dataset.copyAr=only?'مركز الأدوات':'أقسام سعودي بايت';title.dataset.copyEn=only?'Tools center':'Explore Saudi Byte';title.textContent=say(title.dataset.copyAr,title.dataset.copyEn);id='menu';}
@@ -1729,8 +1807,13 @@ import {mountHomeSports} from './home-sports.js';
     const useCloud=(cloudVoice||Boolean(manualButton&&cloudReady))&&get('cloud').checked;
     const voices=window.speechSynthesis?.getVoices().filter(item=>item.localService)||[];
     const language=/\p{Script=Arabic}/u.test(text)?'ar':'en';
-    if(language==='en'&&useCloud&&manualButton&&location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app'&&new URLSearchParams(location.search).get('linaVoiceTest')==='1'){
-      void speakCloud(text,language,true);
+    if(heartPreview){
+      if(language==='en'&&useCloud)void speakCloud(text,language,true);
+      else{
+        finishManualSpeech();
+        queueListening();
+        get('lina-state').textContent=say('صوت HEART متاح للردود الإنجليزية بعد الموافقة على خدمة الصوت.','HEART voice is available for English replies after consent.');
+      }
       return;
     }
     if(language==='ar'&&useCloud&&!get('lina-output').value){
@@ -1839,6 +1922,10 @@ import {mountHomeSports} from './home-sports.js';
     queueListening(100);
   }
   async function activateVoice(){
+    if(heartPreview){
+      get('lina-state').textContent=say('اختر الإنجليزية لتشغيل محادثة HEART.','Select English for the HEART voice session.');
+      return;
+    }
     if(voiceOn){interruptVoice();return;}
     const attempt=++voiceEpoch;
     get('lina-state').textContent=say('أتحقق من مسار الصوت…','Checking voice availability…');
@@ -2019,6 +2106,7 @@ import {mountHomeSports} from './home-sports.js';
   cleanUI=cleanTools({
     myByte,
     get,node,say,contents,searchItems:()=>[...localSearchItems.values()],
+    openPage:path=>{if(!navigateStandalone(new URL(path,location.origin)))location.assign(path);},
     taskCount:()=>tasks.filter(task=>task.state==='running').length,
     serviceState:()=>serviceSummary,
     cloudState:()=>({ready:cloudReady,error:providerError}),

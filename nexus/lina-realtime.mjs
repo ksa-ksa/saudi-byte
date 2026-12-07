@@ -1,6 +1,6 @@
 import {createVoiceTransport} from './omni-voice.js';
 
-const endpoint='/api/sb-ai-voice';
+const endpoint='/api/sb-lina-heart';
 const transcription='/api/sb-ai-transcribe';
 const byId=id=>document.getElementById(id);
 
@@ -74,7 +74,7 @@ export function audioBufferQueue(context,signal,{onStart,onGap,rate=1}={}){
   return {
     async push(wav) {
       signal.throwIfAborted();
-      const bytes=Uint8Array.from(atob(wav),letter=>letter.charCodeAt(0));
+      const bytes=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(wav):Uint8Array.from(atob(wav),letter=>letter.charCodeAt(0));
       const audio=await context.decodeAudioData(bytes.buffer);
       signal.throwIfAborted();
       if(context.state!=='running')throw Error('Audio output is suspended');
@@ -82,7 +82,7 @@ export function audioBufferQueue(context,signal,{onStart,onGap,rate=1}={}){
       source.buffer=audio;
       if(source.playbackRate)source.playbackRate.value=rate;
       source.connect(meter||context.destination);
-      const at=Math.max(context.currentTime+.025,nextAt);
+      const at=started?Math.max(context.currentTime,nextAt):context.currentTime+.025;
       if(started&&at-nextAt>.085)onGap?.(at-nextAt);
       if(!started){
         started=true;
@@ -115,7 +115,7 @@ async function jsonPost(path,body,signal){
   return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
 }
 
-async function streamAudio(response,signal,{audio,onText,onSegment}){
+async function streamAudio(response,signal,{audio,onText,onSegment,onAudio}){
   if(!response.ok)throw Error('Voice HTTP '+response.status);
   if(!response.body||!response.headers.get('Content-Type')?.startsWith('application/x-ndjson'))throw Error('Unexpected voice response format');
   let index=0,final;
@@ -123,6 +123,7 @@ async function streamAudio(response,signal,{audio,onText,onSegment}){
     if(final)throw Error('Unexpected packet after voice completion');
     if(packet.type==='text'&&typeof packet.text==='string')onText?.(packet.text);
     else if(packet.type==='audio'&&packet.index===index&&typeof packet.wav==='string'){
+      onAudio?.(packet.readyMs);
       await audio.push(packet.wav);
       onSegment?.(++index);
     }else if(packet.type==='end'&&index>0&&packet.count===index&&
@@ -159,28 +160,47 @@ async function playText(text,signal,audio,onSegment,onRequest){
   }
 }
 
-export function mountRealtimeVoice({dialog,chat,selector,input}){
+export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=true}){
+  if(dialog.dataset.realtimeMounted)return;
+  dialog.dataset.realtimeMounted='true';
   const mic=byId('lina-mic');
   const end=byId('lina-end');
+  const stopReply=byId('voice-stop');
   const state=byId('lina-state');
   const cloud=byId('cloud');
   const privateMode=byId('lina-private');
   const orb=dialog.querySelector('.live-orb');
   if(!mic||!end||!state||!cloud||!orb)return;
   let output,active=false,muted=false,turn,cooldown=0,session=0,captureMetrics,speechEnd;
-  let grantedForSession=false;
+  let grantedForSession=false,manualPlayback;
   const diagnostics=document.createElement('output');
   diagnostics.setAttribute('aria-label','Voice test diagnostics');
-  state.after(diagnostics);
-  let micState='off',stage='idle',segmentCount=0,latency=null,lastError='',gapCount=0;
+  if(showDiagnostics)state.after(diagnostics);
+  let micState='off',stage='idle',segmentCount=0,latency=null,lastError='',gapCount=0,gapSeconds=0;
+  let firstPacket, serverFirstPacket, trace, asrSeconds, endSeconds;
   const report=()=>{
     diagnostics.textContent=[`Mic: ${micState}`,stage,`First audio: ${latency===null?'—':latency.toFixed(2)+' s'}`,
-      `Segments: ${segmentCount}`,`Gaps: ${gapCount}`,lastError&&`Error: ${lastError}`].filter(Boolean).join(' · ');
+      `Segments: ${segmentCount}`,`Gaps: ${gapCount}${gapCount?' ('+gapSeconds.toFixed(2)+' s)':''}`,
+      asrSeconds!==undefined&&`ASR request: ${asrSeconds} s`,
+      endSeconds!==undefined&&`Speech end detection: ${endSeconds} s`,
+      firstPacket!==undefined&&`Voice request to first packet: ${firstPacket} s`,
+      serverFirstPacket!==undefined&&`Server first packet ready: ${serverFirstPacket} s`,
+      trace&&`Trace: ${trace}`,lastError&&`Error: ${lastError}`].filter(Boolean).join(' · ');
   };
   const reportError=error=>{lastError=error?.name==='Error'?error.message:error?.name||'Unknown error';report();};
-  const resetReport=()=>{segmentCount=gapCount=0;latency=null;lastError='';report();};
+  const showStopReply=value=>{
+    if(!stopReply)return;
+    stopReply.disabled=!value;
+    dialog.toggleAttribute('data-realtime-reply',value);
+  };
+  const resetReport=()=>{
+    segmentCount=gapCount=gapSeconds=0;latency=null;lastError='';
+    firstPacket=serverFirstPacket=trace=asrSeconds=endSeconds=undefined;
+    report();
+  };
   report();
   const listening=()=>navigator.onLine?'Listening…':'Offline. I’ll listen again when you reconnect.';
+  const rest=()=>muted?setStatus('muted','Microphone muted.'):setStatus('listening',listening());
 
   function setStatus(label,message){
     if(!active)return;
@@ -196,11 +216,13 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     turn=undefined;
     if(!prior.finished)prior.reply.dataset.interrupted='true';
     prior.abort.abort();
+    showStopReply(false);
   }
 
   function stop(message='Voice session ended.'){
     if(!active)return;
     active=false;
+    delete dialog.dataset.realtimeSession;
     session++;
     muted=false;
     captureMetrics=undefined;
@@ -214,6 +236,8 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     orb.dataset.voice='idle';
     state.textContent=message;
     mic.setAttribute('aria-pressed','false');
+    mic.title='Start voice session';
+    mic.setAttribute('aria-label',mic.title);
     micState='off';stage='idle';report();
   }
 
@@ -237,21 +261,31 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     const abort=new AbortController();
     const pending={abort,reply,finished:false};
     turn=pending;
+    showStopReply(true);
     const signal=abort.signal;
     const start=performance.now();
     let firstText,firstSpeech,requests=metrics?2:1;
     resetReport();
+    if(metrics){
+      asrSeconds=(metrics.transcriptionMs/1000).toFixed(2);
+      endSeconds=((metrics.started-metrics.speechEnd)/1000).toFixed(2);
+    }
     const audio=audioBufferQueue(output,signal,{onStart:()=>{
       firstSpeech=performance.now();
       latency=(firstSpeech-(metrics?.speechEnd??start))/1000;
       setStatus('speaking','Lina is speaking…');
-    },onGap:()=>{gapCount++;report();}});
+    },onGap:seconds=>{gapCount++;gapSeconds+=seconds;report();}});
     setStatus('thinking','Generating reply…');
     try{
       const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(57500)]);
       const response=await jsonPost(endpoint,{operation:'realtime',dialect:'en-US',question,history,consent:true},requestSignal);
+      trace=response.headers.get('X-SB-Voice-Trace')||undefined;
       if(response.status===429)cooldown=performance.now()+1000*Math.min(3600,Math.max(5,Number(response.headers.get('Retry-After'))||30));
-      const result=await streamAudio(response,requestSignal,{audio,onText:text=>{
+      const result=await streamAudio(response,requestSignal,{audio,onAudio:readyMs=>{
+        firstPacket??=((performance.now()-start)/1000).toFixed(2);
+        if(Number.isFinite(readyMs))serverFirstPacket??=(readyMs/1000).toFixed(2);
+        report();
+      },onText:text=>{
         firstText??=performance.now();
         reply.textContent+=text;
         chat.scrollTop=chat.scrollHeight;
@@ -269,7 +303,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
         gaps:gapCount,segments:segmentCount,requests
       }}));
       if(result.limited)setStatus('listening','Reply reached the voice length limit. Ask me to continue.');
-      else setStatus('listening',listening());
+      else rest();
     }catch(error){
       if(!signal.aborted){
         if(error.message==='provider_quota')cooldown=performance.now()+60000;
@@ -279,7 +313,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
         abort.abort();
         setStatus('listening',performance.now()<cooldown?'Voice is temporarily rate-limited.':'The voice reply stopped. You can speak again.');
       }
-    }finally{if(turn===pending)turn=undefined;}
+    }finally{if(turn===pending){turn=undefined;showStopReply(false);}}
   }
 
   const transport=createVoiceTransport({
@@ -317,12 +351,13 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     event.preventDefault();
     event.stopImmediatePropagation();
     if(active){
-      if(turn){cancelTurn();setStatus('listening',listening());return;}
       muted=!muted;
       transport.setMuted(muted);
       micState=muted?'muted':'on';
       mic.setAttribute('aria-pressed',String(muted));
-      setStatus(muted?'muted':'listening',muted?'Microphone muted.':listening());
+      mic.title=muted?'Unmute microphone':'Mute microphone';
+      mic.setAttribute('aria-label',mic.title);
+      if(turn)report();else rest();
       return;
     }
     if(privateMode?.checked){state.textContent='The voice experiment is unavailable in a private session.';return;}
@@ -332,6 +367,9 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     grantedForSession=!cloud.checked;
     cloud.checked=true;
     active=true;
+    dialog.dataset.realtimeSession='active';
+    mic.title='Mute microphone';
+    mic.setAttribute('aria-label',mic.title);
     const current=++session;
     resetReport();
     micState='opening';
@@ -354,6 +392,12 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     if(!active)return;
     event.stopImmediatePropagation();
     stop();
+  },true);
+  stopReply?.addEventListener('click',event=>{
+    if(!active)return;
+    event.stopImmediatePropagation();
+    cancelTurn();
+    rest();
   },true);
   byId('chat-form').addEventListener('submit',event=>{
     if(!active||output?.state!=='running'||!input.value.trim())return;
@@ -396,6 +440,8 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
       const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
       if(!Audio)throw Error('Web Audio unavailable');
       const context=new Audio();
+      manualPlayback=controller;
+      dialog.dataset.realtimeSession='active';
       const started=performance.now();
       resetReport();
       stage='thinking';report();
@@ -405,7 +451,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
         const audio=audioBufferQueue(context,activeSignal,{rate,onStart:()=>{
           latency=(performance.now()-started)/1000;
           stage='speaking';report();onStart();
-        },onGap:()=>{gapCount++;report();}});
+        },onGap:seconds=>{gapCount++;gapSeconds+=seconds;report();}});
         await playText(text,activeSignal,audio,()=>{segmentCount++;report();});
         await audio.drain();
         activeSignal.throwIfAborted();
@@ -416,7 +462,10 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
         window.removeEventListener('offline',cancel);
         controller.abort();
         await context.close().catch(()=>{});
-        stage='idle';report();
+        if(manualPlayback===controller){
+          manualPlayback=undefined;
+          if(!active){delete dialog.dataset.realtimeSession;stage='idle';report();}
+        }
       }
     })();
   });

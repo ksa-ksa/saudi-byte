@@ -59,15 +59,19 @@ document.getElementById('chat-form').addEventListener('submit', event => {
   event.preventDefault();
   event.stopImmediatePropagation();
   input.value = '';
-  dialog.close();
+  if (dialog.dataset.realtimeSession!=='active')dialog.close();
   if (destination.startsWith('#')) location.hash = destination;
-  else location.assign(destination);
+  else {
+    const detail={path:destination,handled:false};
+    document.dispatchEvent(new CustomEvent('lina-open-page',{detail}));
+    if(!detail.handled)location.assign(destination);
+  }
 }, true);
 
-if(location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app'&&
-   new URLSearchParams(location.search).get('linaVoiceTest')==='1'){
-  void import('./lina-realtime.mjs?v=2').then(({mountRealtimeVoice})=>
-    mountRealtimeVoice({dialog,chat,selector,input})).catch(()=>{
+if(location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app'){
+  const showDiagnostics=new URLSearchParams(location.search).get('linaVoiceTest')==='1';
+  void import('./lina-realtime.mjs?v=4').then(({mountRealtimeVoice})=>
+    mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics})).catch(()=>{
       document.getElementById('lina-state').textContent='Could not load the voice experiment.';
     });
 }
