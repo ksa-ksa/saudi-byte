@@ -36,6 +36,7 @@ new MutationObserver(showComposer).observe(chat, { childList: true });
 new MutationObserver(syncWithSite).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 selector.addEventListener('change', syncWithVoice);
 syncWithSite();
+showComposer();
 
 const sectionCommands = new Map([
   ['official watch', '#section=movies'],
@@ -62,3 +63,11 @@ document.getElementById('chat-form').addEventListener('submit', event => {
   if (destination.startsWith('#')) location.hash = destination;
   else location.assign(destination);
 }, true);
+
+if(location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app'&&
+   new URLSearchParams(location.search).get('linaVoiceTest')==='1'){
+  void import('./lina-realtime.mjs?v=1').then(({mountRealtimeVoice})=>
+    mountRealtimeVoice({dialog,chat,selector,input})).catch(()=>{
+      document.getElementById('lina-state').textContent='Could not load the voice experiment.';
+    });
+}

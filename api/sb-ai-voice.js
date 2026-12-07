@@ -1,5 +1,7 @@
 'use strict';
 const meter=require('../lib/nexus-provider-meter.cjs');
+const {permitsRealtime,voiceInput,serveRealtimeVoice}=require('../lib/lina-realtime.cjs');
+let realtimeTotal=0;
 const limits=new Map();let total=0,reset=0,probeAt=new Map(),quotaUntil=0;const independentCooldown=new Map();
 const model='gemini-3.8-flash-lite-tts';
 const allowed=new Set(['Kore','Aoede']);
@@ -22,18 +24,33 @@ module.exports=async(req,res)=>{
  const b=probe
   ? (probeArabic?{text:arabicSample,voice:probeVoice,dialect:'ar-SA',consent:true}:{text:'Hello, welcome to Saudi Byte.',voice:'Kore',dialect:'en-US',consent:true})
   : req.body;
+ const live=b?.operation==='realtime';
+ if(live&&!permitsRealtime(req,process.env.VERCEL_ENV))return fail(res,404,'unavailable');
+ const input=live?voiceInput(b):null;
+ if(live&&!input)return fail(res,400,'invalid_request');
  const isArabic=b?.dialect==='ar-SA';
- if(!b||b.consent!==true||typeof b.text!=='string'||!b.text.trim()||b.text.length>(isArabic?1800:1400))return fail(res,400,'invalid_request');
+ if(!live&&(!b||b.consent!==true||typeof b.text!=='string'||!b.text.trim()||b.text.length>(isArabic?1800:1400)))return fail(res,400,'invalid_request');
  if(isArabic){
   if(!Object.hasOwn(arabicVoices,b.voice))return fail(res,400,'invalid_request');
- }else if(!allowed.has(b.voice)||b.dialect!=='en-US'||/\p{Script=Arabic}/u.test(b.text))return fail(res,400,'invalid_request');
- const now=Date.now();if(now>reset){total=0;reset=now+3600000;}if(probe){
+ }else if(!live&&(!allowed.has(b.voice)||b.dialect!=='en-US'||/\p{Script=Arabic}/u.test(b.text)))return fail(res,400,'invalid_request');
+ const now=Date.now();if(now>reset){total=0;realtimeTotal=0;reset=now+3600000;}if(probe){
   const key=b.dialect+':'+b.voice;
   if(now-(probeAt.get(key)||0)<300000)return fail(res,429,'probe_limit');
   probeAt.set(key,now);
  }
  for(const [k,v] of limits)if(v.end<now)limits.delete(k);const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'unknown').split(',')[0];const v=limits.get(ip)||{n:0,end:now+60000};if(total>=60||limits.size>1000)return quota(res,'site_voice_limit',Math.max(1,Math.ceil((reset-now)/1000)));
- if(v.n>=8)return quota(res,'voice_limit',Math.max(1,Math.ceil((v.end-now)/1000)));v.n++;total++;limits.set(ip,v);
+ if(live&&realtimeTotal>=30)return quota(res,'site_voice_limit',Math.max(1,Math.ceil((reset-now)/1000)));
+ if(v.n>=(live?6:8))return quota(res,'voice_limit',Math.max(1,Math.ceil((v.end-now)/1000)));v.n++;total++;limits.set(ip,v);
+ if(live){
+  realtimeTotal++;
+  const {warmKokoro,synthesizeKokoro}=await import('../scripts/kokoro-server.mjs');
+  const {openVoiceModel}=require('./sb-ai-beta.js');
+  return serveRealtimeVoice(res,input,{
+   openModel:openVoiceModel,
+   warm:()=>warmKokoro('af_heart'),
+   synthesize:(text,signal)=>synthesizeKokoro(text,'af_heart',signal)
+  });
+ }
  if(b.engine==='omni-groq'){
   if(!isArabic)return fail(res,400,'invalid_request');
   return omniSaudiVoice(b,res);

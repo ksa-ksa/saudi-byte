@@ -440,3 +440,35 @@ async function independentSearch(q,lang){
  u.search=new URLSearchParams({q:topic+' when:7d',hl:ar?'ar':'en-US',gl:ar?'SA':'US',ceid:ar?'SA:ar':'US:en'});
  return get(u).then(result=>result.text()).then(xml=>readNewsFeed(xml,['news.google.com'],title=>terms.some(term=>title.toLowerCase().includes(term)))).catch(()=>[]);
 }
+
+// Called only by the existing voice endpoint after its preview and quota checks.
+module.exports.openVoiceModel=async ({question,history},signal)=>{
+ const {groqDeltas}=require('../lib/lina-realtime.cjs');
+ const fresh=routeKind(question);
+ if(['search','deals','weather'].includes(fresh)||requestedFootballClub(normalizeRoute(question))||mediaIntent(question)){
+  return (async function*(){yield 'I can help with that in text chat, where I can show the live source or link.';})();
+ }
+ const key=process.env.SB_GROQ_API_KEY?.trim();
+ if(!key)throw Object.assign(Error('voice model unavailable'),{code:'not_configured'});
+ const messages=[
+  {role:'system',content:'You are Lina (لينا), the feminine AI assistant of Saudi Byte. Be direct, warm and factual. Speak in natural American English. Start with a short, direct answer in a complete sentence. Skip filler and keep the following spoken sentences short. Use at most about 125 words unless the user requests more. Use recent dialogue for follow-up questions. Speak words, not markdown, and do not pretend to have fetched live information or operated a tool. Saudi Byte covers gaming, technology and PC building.'},
+  ...history,
+  {role:'user',content:question},
+ ];
+ const url='https://api.groq.com/openai/v1/chat/completions';
+ const ask= model=>fetch(url,{method:'POST',signal,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+  body:JSON.stringify({model,stream:true,messages,max_completion_tokens:850,temperature:.35,
+   ...(model===groqDefaultModel?{reasoning_effort:'low'}:{})})});
+ const model=Date.now()<groqDefaultUntil?groqDefaultModel:process.env.SB_GROQ_MODEL?.trim()||groqDefaultModel;
+ let response=await ask(model);
+ if(response.status===404&&model!==groqDefaultModel){
+  await response.body?.cancel();
+  response=await ask(groqDefaultModel);
+  if(response.ok)groqDefaultUntil=Date.now()+300000;
+ }
+ if(!response.ok||!response.body){
+  await response.body?.cancel();
+  throw providerError(response.status);
+ }
+ return groqDeltas(response);
+};

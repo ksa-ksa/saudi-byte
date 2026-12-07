@@ -1,0 +1,108 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {setTimeout:delay}=require('node:timers/promises');
+const {speechSegments,groqDeltas,realtimeTurn,permitsRealtime,voiceInput}=require('../lib/lina-realtime.cjs');
+
+test('preview and consent are both required',()=>{
+ const host='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
+ assert.equal(permitsRealtime({headers:{host}},'preview'),true);
+ assert.equal(permitsRealtime({headers:{host}},'production'),false);
+ assert.equal(permitsRealtime({headers:{host:'unrelated.example'}},'preview'),false);
+ assert.equal(voiceInput({operation:'realtime',dialect:'en-US',question:'Hello.'}),null);
+ const accepted=voiceInput({operation:'realtime',dialect:'en-US',consent:true,question:'  Hello. ',history:[
+  {role:'system',text:'ignored'},{role:'assistant',text:'Earlier answer'}
+ ]});
+ assert.deepEqual(accepted,{question:'Hello.',history:[{role:'assistant',content:'Earlier answer'}]});
+});
+
+test('segments across tokens and retains punctuation, abbreviations and an unfinished sentence',()=>{
+ const pick=speechSegments();
+ assert.deepEqual(pick('Dr. Smith works on Intel. '),[]);
+ assert.deepEqual(pick('AMD can compete. Here'),['Dr. Smith works on Intel.','AMD can compete.']);
+ assert.deepEqual(pick(' is why',true),['Here is why']);
+ const words='parallel '.repeat(70).trim();
+ const buckets=speechSegments()(words,true);
+ assert.equal(buckets.join(' '),words);
+ assert(buckets.every(s=>s.length<=185));
+});
+
+test('split SSE discards reasoning and requires [DONE]',async()=>{
+ const sse=['data: {"choices":[{"delta":{"reasoning":"not spoken"}}]}\r','\n\r\n','data: {"choices":[{"delta":{"content":"Hello."}}]}\n\ndata: [DONE]\n\n'];
+ const response=new Response(new ReadableStream({start(controller){
+  for(const value of sse)controller.enqueue(new TextEncoder().encode(value));
+  controller.close();
+ }}));
+ const deltas=[];
+ for await(const delta of groqDeltas(response))deltas.push(delta);
+ assert.deepEqual(deltas,['Hello.']);
+ await assert.rejects(async()=>{for await(const _ of groqDeltas(new Response('data: {}\n\n'))){}},/provider_incomplete/);
+});
+
+test('first audio reaches the transport before model completion; last fragment is read exactly once',async()=>{
+ const events=[];
+ async function* model(){yield 'Hello! This';await delay(65);events.push('model ended');yield ' is Lina. One final thought';}
+ await realtimeTurn({deltas:model(),signal:new AbortController().signal,
+  synthesize:async text=>{events.push(text);await delay(5);return Buffer.from('audio');},
+  emit:async packet=>events.push(packet.type==='audio'?'audio '+packet.index:packet.type)
+ });
+ assert(events.indexOf('audio 0')<events.indexOf('model ended'));
+ assert.deepEqual(events.filter(item=>item.startsWith('audio')),['audio 0','audio 1','audio 2']);
+ assert(events.includes('One final thought'));
+ assert.equal(events.at(-1),'end');
+});
+
+test('cancelled synthesis releases queued speech and emits no obsolete audio',async()=>{
+ const control=new AbortController(),events=[];
+ async function* model(){yield 'First. Second. Third.';await delay(15);control.abort();}
+ await assert.rejects(realtimeTurn({deltas:model(),signal:control.signal,
+  synthesize:async text=>{events.push(text);await delay(40);return Buffer.from('audio');},
+  emit:async packet=>events.push(packet.type)
+ }),{name:'AbortError'});
+ assert.deepEqual(events,['text','First.']);
+});
+
+test('stream errors are reported as incomplete and do not signal success',async()=>{
+ const events=[];
+ async function* model(){yield 'One sentence. Next';throw Error('disconnected');}
+ await assert.rejects(realtimeTurn({deltas:model(),signal:new AbortController().signal,
+  synthesize:async()=>Buffer.from('audio'),emit:async packet=>events.push(packet.type)
+ }),/realtime_turn_incomplete/);
+ assert(!events.includes('end'));
+});
+
+test('browser playback queues frames consecutively and cancellation stops every source',async()=>{
+ const {audioBufferQueue}=await import('../nexus/lina-realtime.mjs');
+ const active=new AbortController(),scheduled=[],stopped=[];
+ let counter=0;
+ const context={
+  state:'running', currentTime:1,destination:{},
+  decodeAudioData:async()=>({duration:.4}),
+  createBufferSource(){
+   const index=counter++;
+   return {connect(){},disconnect(){},start(time){scheduled.push(time);},stop(){stopped.push(index);}};
+  }
+ };
+ const queue=audioBufferQueue(context,active.signal);
+ await queue.push('YQ==');
+ await queue.push('YQ==');
+ assert.equal(scheduled[0],1.025);
+ assert(Math.abs(scheduled[1]-1.425)<0.00001);
+ active.abort();
+ await queue.drain();
+ assert.deepEqual(stopped,[0,1]);
+ await assert.rejects(queue.push('YQ=='),{name:'AbortError'});
+});
+
+test('browser NDJSON handles a split final frame and rejects an incomplete stream',async()=>{
+ const {readVoicePackets}=await import('../nexus/lina-realtime.mjs');
+ const chunks=['{"type":"text","t','ext":"Hi"}\n{"type":"end"','}\n'];
+ const stream=values=>new ReadableStream({start(controller){
+  for(const value of values)controller.enqueue(new TextEncoder().encode(value));
+  controller.close();
+ }});
+ const frames=[];
+ await readVoicePackets(stream(chunks),new AbortController().signal,async frame=>frames.push(frame.type));
+ assert.deepEqual(frames,['text','end']);
+ await assert.rejects(readVoicePackets(stream(['{"type":']),new AbortController().signal,()=>{}),/ended mid-packet/);
+});

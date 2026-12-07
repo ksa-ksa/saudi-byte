@@ -1,4 +1,4 @@
-export function createVoiceTransport({transcribe, onText, onLevel, onState, onError, canRecord, onInterrupt}) {
+export function createVoiceTransport({transcribe, onText, onLevel, onState, onError, canRecord, onInterrupt, onSpeechEnd}) {
   let stream, context, analyser, recorder, generation = 0, frame = 0, pending, muted = false;
   let onset = 0, lastSpeech = 0, began = 0, lastPaint = 0, ambient = .009;
   let pcmNode, pcmCapture, lookback=[];
@@ -88,6 +88,7 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
     if(current!==generation||muted||discard.has(active))return;
     if(data.size<256){onState('listening');return;}
     const controller=new AbortController();
+    onSpeechEnd?.(lastSpeech||performance.now());
     pending=controller;
     onState('transcribing');
     try {

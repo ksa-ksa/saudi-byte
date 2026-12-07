@@ -70,16 +70,23 @@ function getStyle(voice){
   return voiceStyles.get(voice);
 }
 
-export function synthesizeKokoro(text,voice){
+export async function warmKokoro(voice) {
+  if (!voices.has(voice)) throw Error('Unknown Kokoro voice');
+  await Promise.all([getEngine(),getStyle(voice)]);
+}
+
+export function synthesizeKokoro(text,voice,signal){
   if(!voices.has(voice))return Promise.reject(Error('Unknown Kokoro voice'));
   if(queued>=4)return Promise.reject(Object.assign(Error('Voice queue is full'),{code:'kokoro_busy'}));
   queued++;
   const run=tail.then(async()=>{
+    signal?.throwIfAborted();
     const [{ort,session,vocab},style,phones]=await Promise.all([getEngine(),getStyle(voice),phonemize(text,voice[0])]);
     const ids=Array.from(phones).filter(phone=>Number.isInteger(vocab[phone])).map(phone=>vocab[phone]);
     const clips=[];
     let length=0;
     for(let start=0;start<ids.length;){
+      signal?.throwIfAborted();
       let end=Math.min(start+100,ids.length);
       if(end<ids.length){
         for(let index=end-1;index>start+60;index--){
@@ -95,6 +102,7 @@ export function synthesizeKokoro(text,voice){
       let output;
       try{
         output=await session.run(inputs);
+        signal?.throwIfAborted();
         const pcm=(output.waveform||Object.values(output)[0]).data.slice();
         if(!pcm.length||!pcm.every(Number.isFinite))throw Error('Invalid Kokoro audio');
         length+=pcm.length;
