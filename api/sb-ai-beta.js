@@ -455,7 +455,7 @@ module.exports.openVoiceModel=async ({question,history,verifiedSiteMode=false},s
   ...history,
   {role:'user',content:question},
  ];
- if(verifiedSiteMode)messages[0].content+=' On Saudi Byte, Movies and Series are under Watch and Entertainment, Anime Information is separate, and PC builds is a real section. Family and Kids is not a separate section. Only the app can verify live catalogue or playback results and offer navigation. Do not invent listings, dates, availability, links, sections, or your model name. A catalogue listing alone never confirms playable video.';
+ if(verifiedSiteMode)messages[0].content+=' Prefer two short conversational sentences for a simple question. Give the detail requested when the user asks for an explanation, steps, or a longer answer. On Saudi Byte, Movies and Series are under Watch and Entertainment, Anime Information is separate, and PC builds is a real section. Family and Kids is not a separate section. Only the app can verify live catalogue or playback results and offer navigation. Do not invent listings, dates, availability, links, sections, or your model name. A catalogue listing alone never confirms playable video.';
  const url='https://api.groq.com/openai/v1/chat/completions';
  const ask= model=>fetch(url,{method:'POST',signal,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
   body:JSON.stringify({model,stream:true,messages,max_completion_tokens:850,temperature:.35,

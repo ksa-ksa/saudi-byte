@@ -104,7 +104,8 @@ export function synthesizeKokoro(text,voice,signal,{onClip,shortFirst=false,prof
     for(let start=0;start<ids.length;){
       signal?.throwIfAborted();
       const firstLimit=profile==='preview'&&shortFirst&&start===0&&ids.length>34;
-      const limit=profile==='preview'?(firstLimit?30:72):100;
+      // Bound the time to the next playable clip on the preview's CPU.
+      const limit=profile==='preview'?(firstLimit?30:46):100;
       let end=Math.min(start+limit,ids.length);
       if(end<ids.length){
         for(let index=end-1;index>start+Math.floor(limit*.56);index--){
