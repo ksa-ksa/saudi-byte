@@ -169,6 +169,12 @@ import {mountHomeSports} from './home-sports.js';
     if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||
       !link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
     const url=new URL(link.href,location.href);
+    if(heartPreview&&get('lina').dataset.realtimeSession==='active'&&
+      url.protocol==='https:'&&url.origin!==location.origin){
+      link.target='_blank';
+      link.relList.add('noopener','noreferrer');
+      return;
+    }
     if(navigateStandalone(url)){
       event.preventDefault();
       return;

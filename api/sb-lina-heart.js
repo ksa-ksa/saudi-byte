@@ -35,6 +35,7 @@ module.exports=async(req,res)=>{
   return serveRealtimeVoice(res,input,{
     openModel:openVoiceModel,
     preparedReplies:true,
+    audioWindowMs:36000,
     warm:()=>warmKokoro('af_heart','preview'),
     synthesize:(text,signal,options)=>synthesizeKokoro(text,'af_heart',signal,{...options,profile:'preview'})
   });

@@ -34,7 +34,26 @@ export async function readVoicePackets(stream,signal,onPacket){
   }
 }
 
-export function audioBufferQueue(context,signal,{onStart,onGap,rate=1}={}){
+function decodeHeartPcm(context,bytes){
+  // Kokoro produces fixed-header mono PCM16. Keep the native sample rate and
+  // let Web Audio resample at playback; the generic decoder remains available.
+  if(!context.createBuffer||bytes.length<46||(bytes.length-44)%2)return context.decodeAudioData(bytes.buffer);
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if(view.getUint32(0)!==0x52494646||view.getUint32(8)!==0x57415645||
+    view.getUint32(12)!==0x666d7420||view.getUint32(16,true)!==16||
+    view.getUint16(20,true)!==1||view.getUint16(22,true)!==1||
+    view.getUint32(24,true)!==24000||view.getUint16(34,true)!==16||
+    view.getUint32(36)!==0x64617461||view.getUint32(40,true)!==bytes.length-44){
+    return context.decodeAudioData(bytes.buffer);
+  }
+  const length=(bytes.length-44)/2;
+  const buffer=context.createBuffer(1,length,24000);
+  const data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++)data[i]=view.getInt16(44+i*2,true)/32768;
+  return buffer;
+}
+
+export function audioBufferQueue(context,signal,{onStart,onGap,rate=1,lead=.025}={}){
   const nodes=new Set();
   const meter=context.createAnalyser?.();
   if(meter){meter.fftSize=256;meter.connect(context.destination);}
@@ -75,14 +94,14 @@ export function audioBufferQueue(context,signal,{onStart,onGap,rate=1}={}){
     async push(wav) {
       signal.throwIfAborted();
       const bytes=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(wav):Uint8Array.from(atob(wav),letter=>letter.charCodeAt(0));
-      const audio=await context.decodeAudioData(bytes.buffer);
+      const audio=await decodeHeartPcm(context,bytes);
       signal.throwIfAborted();
-      if(context.state!=='running')throw Error('Audio output is suspended');
+      if(context.state==='closed')throw Error('Audio output is closed');
       const source=context.createBufferSource();
       source.buffer=audio;
       if(source.playbackRate)source.playbackRate.value=rate;
       source.connect(meter||context.destination);
-      const at=started?Math.max(context.currentTime,nextAt):context.currentTime+.025;
+      const at=started?Math.max(context.currentTime,nextAt):context.currentTime+lead;
       if(started&&at-nextAt>.085)onGap?.(at-nextAt);
       if(!started){
         started=true;
@@ -270,7 +289,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
       asrSeconds=(metrics.transcriptionMs/1000).toFixed(2);
       endSeconds=((metrics.started-metrics.speechEnd)/1000).toFixed(2);
     }
-    const audio=audioBufferQueue(output,signal,{onStart:()=>{
+    const audio=audioBufferQueue(output,signal,{lead:.10,onStart:()=>{
       firstSpeech=performance.now();
       latency=(firstSpeech-(metrics?.speechEnd??start))/1000;
       setStatus('speaking','Lina is speaking…');
@@ -300,7 +319,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
         firstTextMs:firstText===undefined?null:firstText-start,
         firstAudioMs:firstSpeech===undefined?null:firstSpeech-start,
         speechEndToAudioMs:firstSpeech===undefined||!metrics?null:firstSpeech-metrics.speechEnd,
-        gaps:gapCount,segments:segmentCount,requests
+        gaps:gapCount,gapMs:Math.round(gapSeconds*1000),segments:segmentCount,requests
       }}));
       if(result.limited)setStatus('listening','Reply reached the voice length limit. Ask me to continue.');
       else rest();
@@ -351,6 +370,10 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
     event.preventDefault();
     event.stopImmediatePropagation();
     if(active){
+      if(output?.state!=='running'){
+        void output?.resume().catch(reportError);
+        return;
+      }
       muted=!muted;
       transport.setMuted(muted);
       micState=muted?'muted':'on';
@@ -378,6 +401,13 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
       const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
       if(!Audio)throw Error('Web Audio unavailable');
       output=new Audio();
+      output.addEventListener('statechange',()=>{
+        if(!active||current!==session)return;
+        if(output.state==='closed')stop('The browser closed audio output.');
+        else if(output.state!=='running')setStatus('waiting','Audio is paused by the browser. Return to this tab to resume.');
+        else if(turn)setStatus(firstPacket?'speaking':'thinking',firstPacket?'Lina is speaking…':'Generating reply…');
+        else rest();
+      });
       const resumed=output.resume();
       await resumed;
       if(!active||current!==session)return;
@@ -421,7 +451,13 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
     void transport.start(event.target.value,output).catch(error=>{if(current===session){stop('The selected microphone could not start.');reportError(error);}});
   },true);
   dialog.addEventListener('close',()=>stop());
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+  function recoverOutput(){
+    if(active&&!document.hidden&&['interrupted','suspended'].includes(output?.state)){
+      void output.resume().catch(reportError);
+    }
+  }
+  document.addEventListener('visibilitychange',recoverOutput);
+  window.addEventListener('focus',recoverOutput);
   window.addEventListener('pagehide',()=>stop());
   window.addEventListener('offline',()=>{
     if(!active)return;

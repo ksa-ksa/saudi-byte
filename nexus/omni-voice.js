@@ -3,6 +3,7 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
   let source;
   let onset = 0, lastSpeech = 0, began = 0, lastPaint = 0, ambient = .009;
   let pcmNode, pcmCapture, lookback=[];
+  let backgroundTimer;
   const maxLength = 12000;
   const discard = new WeakSet();
   function discardRecording(){
@@ -15,6 +16,7 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
   function stop() {
     generation++;
     cancelAnimationFrame(frame);
+    clearInterval(backgroundTimer);
     pending?.abort();
     pending = undefined;
     if (recorder?.state === 'recording') recorder.stop();
@@ -41,11 +43,19 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
   function sample(now, current, samples) {
     if (current !== generation || !analyser) return;
     frame = requestAnimationFrame(time => sample(time,current,samples));
-    if (muted || pending) return;
+    if(sharedContext&&(pcmNode||document.hidden))return;
+    sampleAnalyser(now,current,samples);
+  }
+
+  function sampleAnalyser(now,current,samples){
     analyser.getByteTimeDomainData(samples);
     let total=0;
     for(const byte of samples) total+=((byte-128)/128)**2;
-    const rms=Math.sqrt(total/samples.length);
+    detect(now,current,Math.sqrt(total/samples.length),samples);
+  }
+
+  function detect(now,current,rms,samples){
+    if(current!==generation||muted||pending||!navigator.onLine)return;
     const eligibility=canRecord();
     if(!eligibility){onset=0;return;}
     if(now-lastPaint>45){
@@ -156,6 +166,11 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
         if(!canRecord()){lookback=[];return;}
         lookback.push(data);
         if(lookback.length>keep)lookback.shift();
+        if(sharedContext){
+          let total=0;
+          for(const value of data)total+=value*value;
+          detect(performance.now(),current,Math.sqrt(total/data.length),null);
+        }
       };
       source.connect(pcmNode).connect(ctx.destination);
     }).catch(()=>{});
@@ -186,6 +201,9 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
       ambient=.009;
       const samples=new Uint8Array(analyser.fftSize);
       frame=requestAnimationFrame(time=>sample(time,current,samples));
+      if(sharedContext)backgroundTimer=setInterval(()=>{
+        if(current===generation&&document.hidden&&!pcmNode&&context.state==='running')sampleAnalyser(performance.now(),current,samples);
+      },32);
       onState('listening');
       return true;
     }catch(error){if(current===generation)stop();throw error;}

@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {setTimeout:delay}=require('node:timers/promises');
-const {speechSegments,groqDeltas,realtimeTurn,permitsRealtime,voiceInput}=require('../lib/lina-realtime.cjs');
+const {speechMarkdown,speechSegments,groqDeltas,realtimeTurn,permitsRealtime,voiceInput}=require('../lib/lina-realtime.cjs');
 
 test('preview and consent are both required',()=>{
  const host='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
@@ -47,6 +47,13 @@ test('segments across tokens and retains punctuation, abbreviations and an unfin
  const buckets=speechSegments()(words,true);
  assert.equal(buckets.join(' '),words);
  assert(buckets.every(s=>s.length<=185));
+});
+
+test('spoken Markdown keeps prose but drops link URLs, fences and markup across chunks',()=>{
+ const clean=speechMarkdown();
+ const parts=['## **Hello**. [Read',' more](https://example.','com/a) and `plain',' words`. ``','`js\nlet x ','= 3;\n```\n- Next.'];
+ const voice=parts.map(s=>clean(s)).join('')+clean('',true);
+ assert.equal(voice.replace(/\s+/g,' ').trim(),'Hello. Read more and plain words. Next.');
 });
 
 test('manual playback streams the exact submitted sentences without calling the LLM',async()=>{
@@ -155,6 +162,32 @@ test('browser playback queues frames consecutively and cancellation stops every 
  await queue.drain();
  assert.deepEqual(stopped,[0,1]);
  await assert.rejects(queue.push('YQ=='),{name:'AbortError'});
+});
+
+test('a suspended context keeps PCM clips scheduled and stops them on cancellation',async()=>{
+ const {audioBufferQueue}=await import('../nexus/lina-realtime.mjs');
+ const {toWavBlob}=await import('../scripts/kokoro-audio.mjs');
+ const wav=Buffer.from(await toWavBlob(new Float32Array([.4,-.4])).arrayBuffer()).toString('base64');
+ const active=new AbortController(),scheduled=[],decoded=new Float32Array(2);
+ let stopped=0;
+ const context={
+  state:'suspended',currentTime:1,destination:{},
+  decodeAudioData(){assert.fail('Canonical PCM should not use the asynchronous decoder');},
+  createBuffer(channels,length,rate){
+   assert.deepEqual([channels,length,rate],[1,2,24000]);
+   return {duration:2/24000,getChannelData:()=>decoded};
+  },
+  createBufferSource(){
+   return {connect(){},disconnect(){},start(time){scheduled.push(time);},stop(){stopped++;}};
+  }
+ };
+ const queue=audioBufferQueue(context,active.signal);
+ await queue.push(wav);
+ assert.deepEqual(scheduled,[1.025]);
+ assert(Math.abs(decoded[0]-.4)<.0001);
+ active.abort();
+ await queue.drain();
+ assert.equal(stopped,1);
 });
 
 test('browser NDJSON handles a split final frame and rejects an incomplete stream',async()=>{
