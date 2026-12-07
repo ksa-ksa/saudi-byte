@@ -125,7 +125,7 @@ body[data-sb-intelligence] #lina .live-orb>.sbi-lina-meter { display:block;width
 }
 .sbi-scene { background:radial-gradient(ellipse at 50% 44%,#100c0d 0,#0a0607 56%,#050505 78%) }
 .sbi-scene::before { opacity:.42 }
-body[data-sb-intelligence] :is(.lina-floating-orb,.lina-orb-actions) { display:none!important }
+body[data-sb-intelligence] .lina-orb-actions { display:none!important }
 body[data-sb-intelligence] #lina .lina-identity .live-orb { background:#140306;box-shadow:inset 0 0 13px #b9102840;border:1px solid #b72c3f;animation:none;border-radius:50% }
 body[data-sb-intelligence] #lina .lina-identity .live-orb .sbi-lina-meter { visibility:visible }
 body[data-sb-intelligence] #lina .lina-identity .live-orb::before,body[data-sb-intelligence] #lina .lina-identity .live-orb::after { display:none }
@@ -150,7 +150,7 @@ body[data-sb-intelligence] #lina.lina-live.lina-mini[open] { inset:auto auto 12p
 }
 
 /* Conversation surfaces share the same layout, portraits, message rows and composer. */
-.sbi-home-entry[hidden], [data-sbi-legacy-entry][hidden], #sbi-floating-entry[hidden],
+.sbi-home-entry[hidden], [data-sbi-legacy-entry][hidden],
 #lina .sbi-name-local, #lina .sbi-chat-avatar, #lina .sbi-settings-icon,
 #lina .sbi-chat-back, #lina .sbi-chat-send > svg { display:none }
 .sbi-message, .sbi-message-body, .sbi-bubble { display:contents }
@@ -160,21 +160,15 @@ body[data-sb-intelligence] #lina.lina-live.lina-mini[open] { inset:auto auto 12p
 .sbi-message-actions [data-copy-result=error] { color:#ff6060 }
 
 body[data-sbi-enabled] .stage .clean-sidebar .sbi-home-entry:not([hidden]) { display:grid }
-.sbi-entry-icon, #sbi-floating-entry {
+.sbi-entry-icon {
  display:grid;place-items:center;border:1px solid #eb243e;border-radius:50%;
  background:radial-gradient(circle at 45% 30%,#450909,#140505 72%);
  box-shadow:inset 0 0 12px #df0a3548,0 0 16px #ff153444;
 }
 .sbi-entry-icon { width:54px;height:54px;grid-area:1 / 1 }
-:is(.sbi-entry-icon,#sbi-floating-entry) img { width:75%;height:auto }
+.sbi-entry-icon img { width:75%;height:auto }
 .stage .sbi-home-entry h2 { font-size:clamp(12px,1.3vw,20px);white-space:normal }
 .sbi-home-entry .sbi-entry-link { display:inline-flex;align-items:center;min-height:32px;color:#fff;text-underline-offset:4px }
-#sbi-floating-entry { position:fixed;inset:auto 18px 72px auto;width:54px;height:54px;z-index:25 }
-#sbi-floating-entry[data-voice=active]::after {
- content:"";position:absolute;inset:auto 3px 3px auto;width:10px;height:10px;border:2px solid #170505;border-radius:50%;background:#70db63
-}
-body:is([data-sb-intelligence=choose],[data-sb-intelligence=majed]) #sbi-floating-entry,
-body[data-sb-intelligence=lina]:has(#lina[open]:not(.lina-mini)) #sbi-floating-entry { display:none }
 body[data-sbi-enabled] #lina.lina-mini[open] { display:none }
 
 body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]),
@@ -289,6 +283,7 @@ body[data-sb-intelligence] .sbi-chat-log .sbi-message-user .sbi-bubble {
  margin:0;padding:0;border:0;background:none;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere;
  font-size:var(--sbi-chat-font);line-height:1.5;
 }
+:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat,#sbi-majed-chat).sbi-chat-log .sbi-bubble p.user { color:#d1d5db }
 body[data-sb-intelligence] .sbi-chat-log .sbi-bubble time { display:block;margin-top:3px;color:#d1d5db;font-size:.7em;line-height:1.2 }
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-actions {
  display:flex;gap:7px;margin:4px 0 1px;padding:0;align-items:center
@@ -327,7 +322,7 @@ body[data-sb-intelligence=lina] #lina.lina-live .lina-preferences { order:5;over
 body[data-sb-intelligence=lina] #lina.sbi-chat-shell.lina-live[open]:not(.lina-mini) #chat-form {
  order:4;display:grid;direction:ltr;flex:none;align-items:center;gap:clamp(6px,.75vw,12px);
  grid-template-columns:var(--sbi-chat-control) minmax(0,1fr) repeat(2,var(--sbi-chat-control));
- margin:0;padding:clamp(7px,.95vw,14px);border:1px solid #873737;border-radius:clamp(21px,2.4vw,37px);
+ margin:0;padding:clamp(7px,.95vw,14px);border:1px solid transparent;border-radius:clamp(21px,2.4vw,37px);
  background:#101010
 }
 body[data-sb-intelligence=lina] #lina.lina-live #chat-form :is(.lina-composer-actions,.lina-composer-actions > div) { display:contents }
@@ -335,10 +330,16 @@ body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-settings { disp
 body[data-sb-intelligence=lina] #lina.lina-live #chat-form .sbi-chat-send > svg { display:block }
 :is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat-form,#sbi-majed-form) :is(#chat-input,#sbi-majed-input).sbi-chat-input {
  grid-area:1/2;min-width:0;width:100%;height:var(--sbi-chat-control);min-height:0;margin:0;padding:0 clamp(10px,1.7vw,24px);
- border:2px solid #f8264e;border-radius:99px;background:#191919;color:#fff;font:inherit;line-height:1.35;
+ border:1px solid #e52d43;border-radius:99px;background:#191919;color:#fff;font:inherit;line-height:1.35;
 }
 :is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat-form,#sbi-majed-form) :is(#chat-input,#sbi-majed-input).sbi-chat-input::placeholder { color:#b9b9b9;opacity:1 }
 html[dir=rtl] :is(#chat-input,#sbi-majed-input):placeholder-shown { direction:rtl;text-align:right }
+.sbi-hub-composer { border-color:transparent;box-shadow:none }
+.sbi-hub-composer input { border-color:#e52d43 }
+:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat-form,#sbi-majed-form) :is(#chat-input,#sbi-majed-input).sbi-chat-input:focus,
+.sbi-hub-composer input:focus {
+ outline:none;border-color:#ff6574;background:#222;box-shadow:none
+}
 :is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat-form,#sbi-majed-form) button:not([hidden]) {
  display:grid;place-items:center;flex:none;width:var(--sbi-chat-control);height:var(--sbi-chat-control);min-width:0;min-height:0;
  margin:0;padding:0;border:1px solid var(--sbi-control-border,#633333);border-radius:50%;background:var(--sbi-control-bg,#1d1d1d);
@@ -367,5 +368,54 @@ body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-send {
  body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) .sbi-sidebar { padding:5px }
  .sbi-chat-log .sbi-message-body,.sbi-chat-log .sbi-message-user .sbi-message-body { max-width:calc(100% - 42px) }
  .sbi-chat-log .sbi-message-actions button { width:40px;height:40px }
- #sbi-floating-entry { width:48px;height:48px;inset:auto 12px 58px auto }
 }
+
+.top .sbi-header-active { position:relative }
+.top .sbi-header-active::after {
+ content:"";position:absolute;inset:6px 5px auto auto;width:7px;height:7px;
+ border-radius:50%;background:#70db63;pointer-events:none;
+}
+.sbi-composer-tools[hidden],.sbi-file-chip[hidden] { display:none!important }
+:is(.sbi-chat-composer,.sbi-hub-composer):has(.sbi-composer-tools:not([hidden])) { position:relative }
+.sbi-composer-tools {
+ position:absolute;z-index:4;left:0;bottom:calc(100% + 8px);
+ display:grid;grid-auto-rows:max-content;gap:4px;width:min(342px,100%);
+ max-height:min(32rem,max(3.5rem,calc(100vh - 14rem)));
+ max-height:min(32rem,max(3.5rem,calc(100dvh - 14rem)));
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+ scrollbar-gutter:stable;scrollbar-width:auto;scrollbar-color:#96383d #171717;
+ padding:8px;border:1px solid #9a2626;border-radius:16px;background:#111;
+ box-shadow:0 9px 26px #000c;color:#fff;
+}
+:is(#sbi-hub-form,body[data-sb-intelligence] :is(#sbi-majed,#lina) :is(#sbi-majed-form,#chat-form)) .sbi-composer-tools button[data-sbi-tool] {
+ display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:11px;direction:ltr;
+ width:100%;height:auto;min-width:0;min-height:46px;margin:0;padding:8px 10px;
+ border:1px solid transparent;border-radius:9px;background:#151515;color:#fff;
+ font:inherit;font-size:clamp(.95rem,1.08vw,1.06rem);font-weight:650;line-height:1.35;text-align:start;text-decoration:none;
+}
+:is(#sbi-hub-form,body[data-sb-intelligence] :is(#sbi-majed,#lina) :is(#sbi-majed-form,#chat-form)) .sbi-composer-tools button[data-sbi-tool]:is(:hover,:focus-visible) {
+ border-color:#a33333;background:#261111;outline-offset:-2px
+}
+:is(#sbi-hub-form,body[data-sb-intelligence] :is(#sbi-majed,#lina) :is(#sbi-majed-form,#chat-form)) .sbi-composer-tools button[data-sbi-tool] svg {
+ width:24px;height:24px;flex:none;color:#ff666a;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
+}
+/* Keep tool labels plain even when the older Lina dialog applies button styles. */
+.sbi-composer-tools button[data-sbi-tool] span { text-decoration:none;overflow-wrap:anywhere }
+.sbi-file-chip {
+ order:3;display:flex;align-items:center;gap:8px;align-self:flex-start;max-width:100%;
+ padding:4px 10px;border:1px solid #713131;border-radius:9px;background:#191919;font-size:.75em
+}
+.sbi-file-chip span { overflow-wrap:anywhere }
+.sbi-file-chip button,.sbi-image-cancel { min-height:36px;color:#fff;border:1px solid #943434;background:#211414;border-radius:8px;padding:4px 10px }
+:is(#chat,#sbi-majed-chat) .sbi-image-pending .sbi-message-actions { display:none }
+.sbi-generated-image { margin:9px 0 0;width:min(420px,100%) }
+.sbi-generated-image img { display:block;width:100%;max-height:400px;object-fit:contain;border:1px solid #493232;border-radius:12px;background:#090909 }
+.sbi-generated-image figcaption { display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px }
+:is(#chat,#sbi-majed-chat) .sbi-generated-image button {
+ display:inline-flex;align-items:center;gap:5px;min-height:36px;margin:0;padding:4px 9px;
+ color:#fff;background:#1a1a1a;border:1px solid #653131;border-radius:8px;font-size:.69em
+}
+.sbi-generated-image button svg { width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round }
+.sbi-generated-image figcaption > span { font-size:.68em;color:#d1d5db }
+.sbi-image-expired { font-size:.7em;color:#d1d5db }
+@media(max-width:420px){.sbi-composer-tools { width:min(310px,100%) }}

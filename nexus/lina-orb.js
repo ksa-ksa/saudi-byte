@@ -34,9 +34,6 @@ if(lina){
 const primary = document.querySelector('.stage .omni .orb');
 const intelligencePreview=location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
 if (primary && lina && !intelligencePreview) {
-  const launcher = document.createElement('button');
-  launcher.type = 'button';
-  launcher.className = 'orb lina-floating-orb';
   const panel = document.createElement('nav');
   panel.id = 'lina-orb-actions';
   panel.className = 'lina-orb-actions';
@@ -64,13 +61,13 @@ if (primary && lina && !intelligencePreview) {
   const openChat = () => document.querySelector('[data-live-entry]:not(.orb)')?.click();
   const openVoice = () => { openChat(); byId('lina-mic')?.click(); };
   const go = hash => { location.hash = hash; };
-  let trigger = launcher;
+  const trigger = primary;
   let timer;
   let gesture = false;
   let touchY = null;
   let libraryRequest = null;
-  document.body.append(launcher, panel);
-  const controls = [primary, launcher];
+  document.body.append(panel);
+  const controls = [primary];
 
   function setOpen(open, focus = false) {
     if(!open){libraryRequest?.abort();libraryRequest=null;render();}
@@ -160,14 +157,12 @@ if (primary && lina && !intelligencePreview) {
       event.stopPropagation();
       if (gesture) { gesture = false; return; }
       const wasOpen = !panel.hidden && trigger === button;
-      trigger = button;
       setOpen(!wasOpen, true);
     }, true);
     button.addEventListener('keydown', event => {
       if (event.key === 'ArrowUp') {
         event.preventDefault();
-        trigger = button;
-        setOpen(true, true);
+          setOpen(true, true);
       }
     });
     button.addEventListener('pointerdown', event => {
@@ -197,13 +192,7 @@ if (primary && lina && !intelligencePreview) {
   });
   window.addEventListener('hashchange', () => setOpen(false));
   const activeOrb = lina.querySelector('.live-orb');
-  function state() {
-    launcher.dataset.voice = activeOrb?.dataset.voice || 'idle';
-    launcher.hidden = lina.open && !lina.classList.contains('lina-mini');
-  }
-  new MutationObserver(state).observe(lina, { attributes: true, attributeFilter: ['open','class'] });
   if (activeOrb) {
-    new MutationObserver(state).observe(activeOrb, { attributes: true, attributeFilter: ['data-voice','data-signal'] });
     const waveform = activeOrb.querySelector('svg path');
     if (waveform) {
       let lastSample = 0;
@@ -225,5 +214,4 @@ if (primary && lina && !intelligencePreview) {
   new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   render();
   setOpen(false);
-  state();
 }

@@ -349,6 +349,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
   async function send(question,metrics){
     if(!active||output?.state!=='running'||!navigator.onLine||performance.now()<cooldown||!question.trim())return;
     cancelTurn();
+    if(!dialog.dispatchEvent(new CustomEvent('sbi-image-request',{detail:{question},cancelable:true}))){rest();return;}
     const history=[...chat.querySelectorAll('p.user,p.assistant')].filter(p=>p.textContent.trim()&&!p.dataset.interrupted)
       .slice(-8).map(p=>({role:p.classList.contains('user')?'user':'assistant',text:p.textContent}));
     append('user',question);

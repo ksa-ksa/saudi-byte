@@ -12,7 +12,7 @@ module.exports=async function(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST')return fail(res,405,'method');
  if(req.headers.origin!=='https://'+req.headers.host)return fail(res,403,'origin');
- const b=req.body;if(!b||b.consent!==true||typeof b.prompt!=='string'||b.prompt.length>1500||(b.imageMode!==true&&!imagePrompt(b.prompt))||b.lang!=='en'||b.prompt.trim().length<3)return fail(res,400,'invalid_request');
+ const b=req.body;if(!b||b.consent!==true||typeof b.prompt!=='string'||b.prompt.length>1500||(b.imageMode!==true&&!imagePrompt(b.prompt))||!(b.lang==='en'||(b.lang==='ar'&&b.imageMode===true))||b.prompt.trim().length<3)return fail(res,400,'invalid_request');
  const settings=imageSettings();
  if(!settings.available){
   if(process.env.VERCEL_ENV==='preview')console.warn('SB_IMAGE_CONFIG',settings.missing.join(','));

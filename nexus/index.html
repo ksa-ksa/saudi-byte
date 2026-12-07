@@ -20,10 +20,10 @@
  <link rel="stylesheet" href="/nexus/omni.css?v=sports-03">
  <link rel="stylesheet" href="/nexus/lina-orb.css?v=lina-composer-01">
  <link rel="stylesheet" href="/nexus/sports-visual.css?v=1">
- <link rel="stylesheet" href="/nexus/intelligence.css?v=4">
- <script src="/nexus/nexus.js?v=intelligence-03" defer></script>
- <script type="module" src="/nexus/lina-orb.js?v=intelligence-03"></script>
- <script type="module" src="/nexus/lina-composer.js?v=12"></script>
+ <link rel="stylesheet" href="/nexus/intelligence.css?v=6">
+ <script src="/nexus/nexus.js?v=intelligence-04" defer></script>
+ <script type="module" src="/nexus/lina-orb.js?v=intelligence-04"></script>
+ <script type="module" src="/nexus/lina-composer.js?v=13"></script>
 </head>
 <body>
  <header class="top">
@@ -51,7 +51,6 @@
    <button type="button" data-sbi-view="favorites"><svg aria-hidden="true"><use href="#i-sbi-star"/></svg><span data-copy-en="Favorites">المفضلة</span></button>
    <button type="button" data-sbi-view="library"><svg aria-hidden="true"><use href="#i-sbi-folder"/></svg><span data-copy-en="Library">المكتبة</span></button>
    <button type="button" data-sbi-view="files"><svg aria-hidden="true"><use href="#i-sbi-file"/></svg><span data-copy-en="Files">الملفات</span></button>
-   <button type="button" data-sbi-view="tools"><svg aria-hidden="true"><use href="#i-grid-menu"/></svg><span data-copy-en="Tools">الأدوات الذكية</span></button>
    <button type="button" data-sbi-view="settings"><svg aria-hidden="true"><use href="#i-sbi-settings"/></svg><span data-copy-en="Settings">الإعدادات</span></button>
    <a href="/ai" class="sbi-sidebar-mark"><img src="/nexus/intelligence-sb.webp" alt="SB" width="46" height="21"> Intelligence</a>
   </aside>
@@ -103,7 +102,7 @@
      <button data-sbi-action="library" type="button"><svg aria-hidden="true"><use href="#i-sbi-folder"/></svg><span data-copy-en="Personal library">المكتبة الشخصية</span></button>
     </nav>
     <form class="sbi-composer sbi-hub-composer" id="sbi-hub-form">
-     <button type="button" data-sbi-view="tools" aria-label="الأدوات" data-sbi-label="Tools">+</button>
+     <button type="button" data-sbi-tools-toggle aria-controls="sbi-composer-tools" aria-expanded="false" aria-label="الأدوات الذكية" data-sbi-label="Intelligence tools">+</button>
      <input id="sbi-hub-input" dir="auto" maxlength="1500" required placeholder="اكتب رسالتك هنا…" aria-label="رسالتك">
      <button type="submit" class="sbi-send" aria-label="أرسل" data-sbi-label="Send"><svg aria-hidden="true"><use href="#i-sbi-send"/></svg></button>
     </form>
@@ -125,8 +124,12 @@
      <small data-copy-en="Ask about a PC build, game compatibility, or an error message.">اسأل عن تجميعة، أو توافق لعبة، أو رسالة عطل.</small>
     </div>
     <div class="sbi-chat-session"><p id="sbi-majed-status" class="sbi-chat-status" role="status">جاهز للكتابة. صوت ماجد الرجولي بانتظار الاختبار والاعتماد.</p><button type="button" id="sbi-majed-stop" class="sbi-chat-stop" disabled aria-label="إيقاف الرد" data-sbi-label="Stop reply"><svg aria-hidden="true"><use href="#i-sbi-stop"/></svg></button></div>
+    <div id="sbi-majed-file" class="sbi-file-chip" hidden>
+     <span id="sbi-majed-file-name" dir="auto"></span><button type="button" id="sbi-majed-clear-file" data-copy-en="Remove attachment">أزل المرفق</button>
+    </div>
+    <input type="file" id="sbi-majed-attachment" hidden>
     <form class="sbi-chat-composer" id="sbi-majed-form">
-     <button type="button" class="sbi-chat-tools" data-sbi-view="files" aria-label="الملفات المحلية" data-sbi-label="Local files"><svg aria-hidden="true"><use href="#i-sbi-plus"/></svg></button>
+     <button type="button" class="sbi-chat-tools" data-sbi-tools-toggle aria-controls="sbi-composer-tools" aria-expanded="false" aria-label="الأدوات الذكية" data-sbi-label="Intelligence tools"><svg aria-hidden="true"><use href="#i-sbi-plus"/></svg></button>
      <input id="sbi-majed-input" class="sbi-chat-input" dir="auto" required maxlength="1500" placeholder="اكتب رسالتك هنا…" aria-label="رسالتك">
      <button type="button" class="sbi-chat-mic" disabled aria-label="صوت ماجد بانتظار الاختبار والاعتماد" data-sbi-label="Majed voice awaits testing and approval"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
      <button type="submit" class="sbi-chat-send" aria-label="أرسل" data-sbi-label="Send"><svg aria-hidden="true"><use href="#i-sbi-send"/></svg></button>
@@ -134,6 +137,7 @@
    </section>
   </div>
  </main>
+ <nav id="sbi-composer-tools" class="sbi-composer-tools" hidden></nav>
  <p id="sbi-reminder-announcement" class="sbi-reminder-announcement" role="status" hidden></p>
  <dialog id="sbi-panel" class="sbi-panel" aria-labelledby="sbi-panel-title">
   <header><h2 id="sbi-panel-title"></h2><button type="button" data-close aria-label="إغلاق" data-sbi-label="Close">×</button></header>
@@ -190,7 +194,6 @@
   </section>
  </main>
  <section id="nexus-section" hidden aria-labelledby="nexus-section-heading"><div class="nexus-section-bar"><h2 id="nexus-section-heading" tabindex="-1"></h2><button type="button" id="section-save" hidden data-copy-en="Save section">حفظ القسم</button><button type="button" id="section-filters" aria-expanded="false" aria-controls="nexus-content" hidden></button></div><nav id="nexus-category-nav" class="nexus-category-nav" aria-label="أقسام المجموعة" hidden></nav><nav id="nexus-tool-nav" class="nexus-tool-nav" aria-label="أدوات القسم" hidden></nav><iframe id="nexus-content" title="قسم سعودي بايت" allow="camera 'none'; microphone 'none'; display-capture 'none'; geolocation 'none'; fullscreen 'self' https://www.youtube.com https://www.youtube-nocookie.com" allowfullscreen></iframe></section>
- <a href="/ai" id="sbi-floating-entry" aria-label="SB INTELLIGENCE" hidden><img src="/nexus/intelligence-sb.webp" alt="" width="139" height="64"></a>
  <button type="button" id="my-byte-alert" hidden aria-live="polite"></button>
  <div id="nexus-status" aria-label="حالة سعودي بايت"><span id="status-connection"></span><button type="button" id="status-services" data-panel="radar"></button><button type="button" id="status-lina" data-panel="lina"></button><button type="button" id="status-tasks" data-panel="tasks"></button><span id="status-provider" hidden></span></div>
  <nav id="nexus-dock" aria-label="اختصارات سعودي بايت" hidden></nav>
@@ -315,7 +318,7 @@
   <form id="chat-form" class="sbi-chat-composer">
     <label class="visually-hidden" for="chat-input" data-copy-en="Your message">رسالتك</label>
     <input id="chat-input" class="sbi-chat-input" dir="auto" required maxlength="1500" autocomplete="off" placeholder="اكتب رسالتك هنا…">
-    <button type="button" class="sbi-chat-tools" id="sbi-lina-attach" hidden aria-label="أرفق صورة أو ملفًا" data-sbi-label="Attach image or file"><svg aria-hidden="true"><use href="#i-sbi-plus"/></svg></button>
+    <button type="button" class="sbi-chat-tools" id="sbi-lina-attach" hidden data-sbi-tools-toggle aria-controls="sbi-composer-tools" aria-expanded="false" aria-label="الأدوات الذكية" data-sbi-label="Intelligence tools"><svg aria-hidden="true"><use href="#i-sbi-plus"/></svg></button>
     <div class="lina-composer-actions">
       <button type="button" id="lina-settings" class="sbi-chat-tools" aria-label="الأدوات" data-sbi-label="Tools" title="المزيد من خيارات لينا" aria-pressed="false" aria-controls="lina-preferences"><b aria-hidden="true">+</b><span class="visually-hidden">المزيد من خيارات لينا</span></button>
       <div><button type="button" id="lina-end" class="sbi-chat-stop" title="إنهاء الصوت"><svg aria-hidden="true"><use href="#i-end"/></svg><span class="visually-hidden">إنهاء الصوت</span></button><button type="button" id="lina-mic" class="sbi-chat-mic" title="تشغيل الميكروفون" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mic"/></svg><span class="visually-hidden">تشغيل الميكروفون</span></button><button id="lina-send" class="sbi-chat-send" type="submit"><b aria-hidden="true">↑</b><svg aria-hidden="true"><use href="#i-sbi-send"/></svg><span class="visually-hidden" data-copy-en="Send">أرسل</span></button></div>
@@ -372,6 +375,14 @@
   <symbol id="i-sbi-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1"/><path d="m4 17 5-5 4 4 4-5 4 6"/></symbol>
   <symbol id="i-sbi-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6zM8 12l3 3 5-6"/></symbol>
   <symbol id="i-sbi-translate" viewBox="0 0 24 24"><path d="M3 5h12M9 3v2m3 0c0 5-4 9-8 12m1-9c2 3 4 5 8 7m1 5 4-11 4 11m-7-3h6"/></symbol>
+  <symbol id="i-sbi-attach" viewBox="0 0 24 24"><path d="m9 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9a6 6 0 0 1 8 8l-8 8"/></symbol>
+  <symbol id="i-sbi-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></symbol>
+  <symbol id="i-sbi-share" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m7 11 9-5m-9 7 9 5"/></symbol>
+  <symbol id="i-sbi-edit" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm10-10 4 4"/></symbol>
+  <symbol id="i-sbi-retry" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5m-4-2a7 7 0 0 1 13-3l2 5M4 12l2 5a7 7 0 0 0 13-3"/></symbol>
+  <symbol id="i-sbi-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></symbol>
+  <symbol id="i-sbi-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-sbi-wrench" viewBox="0 0 24 24"><path d="M21 5a5 5 0 0 1-6 7l-7 8a3 3 0 1 1-4-4l8-7a5 5 0 0 1 7-6l-3 3 2 2 3-3Z"/></symbol>
   <symbol id="i-sbi-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-sbi-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></symbol>
   <symbol id="i-sbi-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4m12 0a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></symbol>

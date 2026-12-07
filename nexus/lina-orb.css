@@ -1,6 +1,5 @@
 /* Lina's palette is scoped to the assistant and its launcher. */
 .stage .omni .orb.lina-orb-launcher,
-.orb.lina-floating-orb,
 #lina.lina-live .lina-identity .live-orb {
   position:relative;
   display:grid;
@@ -13,8 +12,7 @@
   overflow:hidden;
 }
 .stage .omni .orb.lina-orb-launcher svg,#lina .lina-identity .live-orb svg {visibility:hidden}
-.orb.lina-floating-orb {position:fixed;inset:auto 16px 62px auto;width:48px;height:48px;padding:0;z-index:20;touch-action:none;cursor:pointer}
-.orb.lina-floating-orb[hidden],.lina-orb-actions[hidden] {display:none}
+.lina-orb-actions[hidden] {display:none}
 .lina-orb-actions {position:fixed;inset:auto 16px 118px auto;z-index:21;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(320px,calc(100% - 32px));max-height:65dvh;overflow:auto;padding:10px;border:1px solid #737373;border-radius:16px;background:#121212;color:#f5f5f5}
 .lina-orb-actions button {min-height:44px;padding:6px;border:1px solid #737373;border-radius:8px;background:#242424;color:#f5f5f5;font:inherit}
 .lina-orb-launcher:focus-visible,.lina-orb-actions button:focus-visible,#lina :focus-visible {outline:2px solid var(--lina-focus,#a8c7ff);outline-offset:3px}

@@ -1,4 +1,4 @@
-import {appendMessage} from './intelligence-message.mjs';
+import {appendMessage,messageIcon} from './intelligence-message.mjs';
 import {answerLinaSite,renderLinaSiteControls,normalizeLinaTranscript} from './lina-site.mjs';
 import {diagnosis,identify} from './blackbox-pro.mjs';
 
@@ -32,13 +32,49 @@ export function majedLocalReply(question,english){
   return '';
 }
 
-export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setLinaThread,toolbox,canChat}){
+export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setLinaThread,toolbox,canChat,imageWorkflow,focusLinaImage}){
   const root=get('sb-intelligence'), panel=get('sbi-panel'), body=get('sbi-panel-content'), message=get('sbi-panel-status');
   const dialog=get('lina'), majed=get('sbi-majed'), chat=get('sbi-majed-chat'), input=get('sbi-majed-input');
   let view='',activePanel='',majedMessages=[],savedThread,majedController,majedContext;
-  let majedConsent=false, draft='',reminderTimer;
+  let majedConsent=false, draft='',reminderTimer,majedImageMode=null;
   const majedStatus=get('sbi-majed-status');
   const majedStop=get('sbi-majed-stop');
+  const majedAttachment=get('sbi-majed-attachment');
+  const majedFile=get('sbi-majed-file');
+  majedAttachment.accept=fileTypes;
+  function clearMajedAttachment(){
+    majedAttachment.value='';
+    majedFile.hidden=true;
+  }
+  get('sbi-majed-clear-file').onclick=clearMajedAttachment;
+  majedAttachment.addEventListener('change',async()=>{
+    const file=majedAttachment.files[0];
+    if(!file){majedFile.hidden=true;return;}
+    if(/^image\/(?:png|jpeg|webp)$/.test(file.type)&&file.size<=8000000){
+      get('sbi-majed-file-name').textContent=file.name;
+      majedFile.hidden=false;
+      return;
+    }
+    clearMajedAttachment();
+    try{
+      const {storeLocalFile}=await import('./intelligence-files.js');
+      await storeLocalFile(file);
+      addMajed('assistant',say('حُفظ الملف في مكتبتك المحلية.','The file was saved in your local library.'));
+    }catch{
+      addMajed('assistant',say('تعذّر إرفاق الملف. تحقّق من الصيغة أو الحجم (حتى 8 ميغابايت).','Could not attach the file. Check its format and size (up to 8 MB).'));
+    }
+  });
+  const majedImageContext={
+    chat,append:addMajed,attachment:()=>majedAttachment.files[0],
+    status:text=>appendMessage(chat,'majed','assistant',text),
+    complete:(line,text)=>{line.textContent=text;rememberMajed('assistant',text);},
+    focus:mode=>{
+      majedImageMode=mode;
+      input.placeholder=mode==='edit'?say('صف التعديل المطلوب…','Describe the edit…'):say('صف الصورة أو التعديل…','Describe the image or edit…');
+      input.focus();
+    }
+  };
+
   function updateMajedStatus(){
     majedStatus.textContent=majedController?say('يفكّر…','Thinking…'):
       say('جاهز للكتابة. صوت ماجد الرجولي بانتظار الاختبار والاعتماد.','Ready to type. Majed’s male voice awaits testing and approval.');
@@ -73,7 +109,8 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
       element.setAttribute('aria-label',say('رسالتك','Your message'));
     }
     get('sbi-panel').querySelector('[data-close]').setAttribute('aria-label',say('إغلاق','Close'));
-    if(panel.open&&['settings','conversations','favorites','tools'].includes(activePanel))openPanel(activePanel);
+    if(panel.open&&['settings','conversations','favorites'].includes(activePanel))openPanel(activePanel);
+    if(!composerTools.hidden)renderTools();
   }
 
   function reportStatus(text){message.textContent=text;}
@@ -85,9 +122,9 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
     if(!panel.open)panel.showModal();
   }
 
+  function rememberMajed(role,text){majedMessages=[...majedMessages,{role,text}].slice(-40);}
   function addMajed(role,text,recordTime=true){
-    const item={role,text};
-    majedMessages=[...majedMessages,item].slice(-40);
+    rememberMajed(role,text);
     const line=appendMessage(chat,'majed',role,text,{recordTime});
     while(chat.childElementCount>40)chat.firstElementChild.remove();
     get('sbi-majed-welcome').hidden=true;
@@ -97,6 +134,9 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
 
   function restoreMajed(turns){
     majedController?.abort();
+    imageWorkflow.reset(chat);
+    majedImageMode=null;
+    clearMajedAttachment();
     majedContext=undefined;
     majedMessages=[];
     chat.replaceChildren();
@@ -319,30 +359,85 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
   }
 
   const tools=[
-    ['attach','رفع الصور والملفات','Attach images and files'],['library','المكتبة الشخصية','Personal library'],
-    ['image','إنشاء أو تعديل الصور','Create or edit images'],['vision','تحليل صورة','Image analysis'],['search','بحث الويب','Web search'],
-    ['research','بحث موسع في المصادر العامة','Expanded public-source search'],['design','الرسم والتصميم','Draw and design'],
-    ['documents','تحرير Word وPDF والعروض وExcel','Word, PDF, PowerPoint and Excel editor'],
-    ['pdf','دمج وتقسيم PDF','Merge and split PDF'],['convert','ضغط وتحويل الصور','Compress and convert images'],
-    ['translate','الترجمة','Translation'],['reminders','المهام والتذكيرات','Tasks and reminders'],
-    ['screen','مشاركة لقطة شاشة','Share a screen capture'],['projects','المشاريع ومساحة العمل','Projects and workspace'],
-    ['health','فحص المتصفح والجهاز','Browser and device check'],['diagnosis','تشخيص الأعطال','Crash diagnosis'],
-    ['upgrade','مقارنة الترقيات والقطع','Compare upgrades and parts'],['prices','مقارنة الأسعار المنشورة','Compare published prices'],
-    ['learn','التعلم والشرح','Learn and explain']
+    ['attach','sbi-attach','إرفاق الصور والملفات','Attach images and files'],
+    ['image','sbi-image','إنشاء وتعديل الصور','Create or edit images'],
+    ['search','sbi-globe','بحث الويب','Web search'],
+    ['research','search','البحث الموسع في المصادر العامة','Expanded public-source search'],
+    ['documents','sbi-file','إنشاء وتحرير المستندات','Create and edit documents'],
+    ['translate','sbi-translate','الترجمة','Translation'],
+    ['health','sbi-screen','فحص المتصفح والجهاز','Browser and device check'],
+    ['diagnosis','sbi-wrench','تشخيص الأعطال','Crash diagnosis'],
+    ['games','game','الألعاب والأداء','Games and performance'],
+    ['reminders','bell','المهام والتذكيرات','Tasks and reminders'],
+    ['library','sbi-folder','المكتبة الشخصية','Personal library'],
+    ['vision','sbi-image','تحليل صورة','Image analysis'],
+    ['design','sbi-edit','الرسم والتصميم','Draw and design'],
+    ['pdf','sbi-copy','دمج وتقسيم PDF','Merge and split PDF'],
+    ['convert','sbi-retry','ضغط وتحويل الصور','Compress and convert images'],
+    ['screen','sbi-screen','مشاركة لقطة شاشة','Share a screen capture'],
+    ['projects','grid-menu','المشاريع ومساحة العمل','Projects and workspace'],
+    ['upgrade','chip','مقارنة الترقيات والقطع','Compare upgrades and parts'],
+    ['prices','sbi-file','مقارنة الأسعار المنشورة','Compare published prices'],
+    ['learn','sbi-star','التعلم والشرح','Learn and explain']
   ];
-
-  function toolsMenu(){
-    opening('tools',say('الأدوات الذكية','Intelligence tools'));
-    const actions=make('div','','sbi-actions');
-    for(const [name,ar,en] of tools)actions.append(button(say(ar,en),()=>action(name)));
-    body.append(actions);
+  const composerTools=get('sbi-composer-tools');
+  let toolTrigger=null;
+  function closeTools(restoreFocus=false){
+    if(!toolTrigger)return;
+    toolTrigger.setAttribute('aria-expanded','false');
+    composerTools.hidden=true;
+    if(restoreFocus&&toolTrigger.isConnected)toolTrigger.focus();
+    toolTrigger=null;
   }
+  function renderTools(){
+    composerTools.setAttribute('aria-label',say('الأدوات الذكية','Intelligence tools'));
+    composerTools.dir=document.documentElement.dir;
+    composerTools.replaceChildren(...tools.map(([name,icon,ar,en])=>{
+      const item=button('',()=>{
+        closeTools(true);
+        action(name);
+      });
+      item.dataset.sbiTool=name;
+      const label=make('span',say(ar,en));
+      label.dir='auto';
+      item.append(messageIcon(document,icon,''),label);
+      return item;
+    }));
+  }
+  function toggleTools(trigger){
+    if(trigger===toolTrigger){closeTools(true);return;}
+    closeTools();
+    toolTrigger=trigger;
+    renderTools();
+    trigger.form.append(composerTools);
+    composerTools.hidden=false;
+    trigger.setAttribute('aria-expanded','true');
+    composerTools.firstElementChild?.focus();
+  }
+  document.addEventListener('click',event=>{
+    const trigger=event.target.closest('[data-sbi-tools-toggle]');
+    if(trigger){toggleTools(trigger);return;}
+    if(!composerTools.contains(event.target))closeTools();
+  });
+  document.addEventListener('focusin',event=>{
+    if(toolTrigger&&event.target!==toolTrigger&&!composerTools.contains(event.target))closeTools();
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&toolTrigger){event.preventDefault();closeTools(true);}
+  });
+  composerTools.addEventListener('keydown',event=>{
+    const buttons=[...composerTools.querySelectorAll('button')];
+    const index=buttons.indexOf(document.activeElement);
+    const next={ArrowDown:(index+1)%buttons.length,ArrowUp:(index+buttons.length-1)%buttons.length,Home:0,End:buttons.length-1}[event.key];
+    if(next===undefined)return;
+    event.preventDefault();
+    buttons[next]?.focus();
+  });
 
   function openPanel(name){
     if(!view)return;
     if(name==='conversations'||name==='favorites')renderConversation(name);
     else if(name==='files'||name==='library')void library();
-    else if(name==='tools')toolsMenu();
     else if(name==='settings')settings();
     else if(name==='documents')documentEditor();
     else if(name==='design')drawing();
@@ -371,8 +466,22 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
     if(value==='diagnosis'){show('blackbox');return;}
     if(value==='search'||value==='research'){show('search');get('omni-research').checked=value==='research';return;}
     if(value==='pdf'||value==='convert'){toolbox(value==='pdf'?'pdf':'image');return;}
-    if(value==='projects'||value==='prices'){show('omni-tools');return;}
+    if(value==='projects'||value==='prices'){
+      show('omni-tools');
+      const form=get(value==='prices'?'retail-form':'workspace-form');
+      const details=form.closest('details');
+      if(details)details.open=true;
+      form.querySelector('input')?.focus();
+      return;
+    }
     if(value==='upgrade'){navigate('/#section=lab&tool=sb-compare');return;}
+    if(value==='games'){navigate('/#section=health&tool=sb-compat');return;}
+    if(value==='attach'&&view==='majed'){majedAttachment.click();return;}
+    if(value==='image'){
+      if(view==='majed')majedImageContext.focus('generate');
+      else{navigate('/ai/lina');focusLinaImage('generate');}
+      return;
+    }
     if(value==='open-lina'){openLina();return;}
     navigate('/ai/lina');
     if(value==='voice'){get('lina-mic').focus();return;}
@@ -381,9 +490,9 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
       get('lina-live-file').click();
     }else if(value==='screen'){
       if(confirm(say('اختيار شاشة أو نافذة لالتقاط صورة واحدة. لن تُرسل إلا بموافقتك.','Choose a screen or window for one capture. It is sent only with your approval.')))get('lina-screen').click();
-    }else if(value==='image'||value==='translate'){
-      get('lina-mode').value=value==='image'?'creative':'translate';
-      if(value==='translate'){get('lina-preferences').open=true;get('lina').classList.add('lina-settings-open');}
+    }else if(value==='translate'){
+      get('lina-mode').value='translate';
+      get('lina-preferences').open=true;get('lina').classList.add('lina-settings-open');
       get('chat-input').focus();
     }else if(value==='learn'){
       get('chat-input').value=say('اشرح لي خطوة بخطوة: ','Explain step by step: ');
@@ -416,6 +525,13 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
     const history=majedMessages.slice(-8);
     input.value='';
     addMajed('user',question);
+    const imageOperation=imageWorkflow.classify(question,majedImageContext,majedImageMode);
+    if(imageOperation){
+      majedImageMode=null;
+      input.placeholder=say('اكتب رسالتك هنا…','Write your message…');
+      imageWorkflow.run(question,majedImageContext,{intent:imageOperation});
+      return;
+    }
     const controller=new AbortController();
     const previous=majedContext;
     majedContext=undefined;
@@ -454,6 +570,7 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
   return {
     sync(next){
       if(view===next)return;
+      closeTools();
       view=next;
       root.hidden=!view;
       if(view)document.body.dataset.sbIntelligence=view;else delete document.body.dataset.sbIntelligence;

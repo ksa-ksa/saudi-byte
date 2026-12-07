@@ -1,7 +1,8 @@
 'use strict';
 
 import {intelligenceRoutes,mountIntelligence} from './intelligence.js';
-import {appendMessage,labelPlayback,localizeMessageControls} from './intelligence-message.mjs';
+import {createImageWorkflow} from './intelligence-image.mjs';
+import {appendMessage,labelPlayback,localizeMessageControls,messageIcon} from './intelligence-message.mjs';
 import {answerLinaSite,renderLinaSiteControls} from './lina-site.mjs';
 import {publicSections as sections,homeSection} from './public-sections.mjs';
 import {entertainmentTabs} from './entertainment-navigation.mjs';
@@ -1031,7 +1032,7 @@ import {mountHomeSports} from './home-sports.js';
     reply(line.textContent,false,button);
   }
   function renderTurn(role,text,recordTime=false) {
-    appendMessage(chat,'lina',role,text,{onListen:playChatMessage,recordTime});
+    return appendMessage(chat,'lina',role,text,{onListen:playChatMessage,recordTime});
   }
   chat.addEventListener('sbi-play-message',event=>playChatMessage(event.detail.line,event.detail.button));
   for (const turn of turns) renderTurn(turn.role,turn.text);
@@ -1052,10 +1053,14 @@ import {mountHomeSports} from './home-sports.js';
   }
   for(const id of preferenceIds)get(id).addEventListener('change',savePreferences);
   get('remember').onchange=()=>{remember();savePreferences();};
-  function addTurn(role,text) {
-    renderTurn(role,text,true);
+  function recordTurn(role,text) {
     turns=[...turns,{role,text:text.slice(0,1500)}].slice(-40);
     remember();
+  }
+  function addTurn(role,text){
+    const line=renderTurn(role,text,true);
+    recordTurn(role,text);
+    return line;
   }
   get('forget').onclick=()=>{
     if(omniTask?.state==='running')omniTask.stop.click();
@@ -1236,70 +1241,36 @@ import {mountHomeSports} from './home-sports.js';
     };
     chat.append(button);
   }
-  const imageURLs=new Set();
-  function releaseImages(){
-    for(const url of imageURLs)URL.revokeObjectURL(url);
-    imageURLs.clear();
-  }
-  window.addEventListener('pagehide',releaseImages);
-  function requestCreativeImage(question,reference){
-    if(omniTask?.state==='running')return;
-    if(!capabilities?.image||!get('cloud').checked){
-      reply(say('توليد الصور يحتاج مزوّدًا مفعّلًا وموافقتك على الإرسال.','Image generation requires an available provider and your consent.'));
-      return;
+  const imageWorkflow=createImageWorkflow({
+    say,start,capabilities:()=>capabilities,waitForCapabilities:()=>cloudStatus,
+    observeProvider,base64,download,icon:messageIcon
+  });
+  const linaImageContext={
+    chat,append:addTurn,attachment:()=>attachment.files[0],
+    status:text=>renderTurn('assistant',text,true),
+    complete:(line,text)=>{line.textContent=text;recordTurn('assistant',text);},
+    focus:mode=>{
+      linaImageMode=mode;
+      if(get('lina-mode').value==='translate')get('lina-mode').value='fast';
+      const input=get('chat-input');
+      input.placeholder=mode==='edit'?say('صف التعديل المطلوب…','Describe the edit…'):say('صف الصورة أو التعديل…','Describe the image or edit…');
+      input.focus();
     }
-    if(reference&&(!capabilities.imageEdit||!['image/png','image/jpeg','image/webp'].includes(selectedMime(reference))||reference.size>1250000)){
-      reply(say('اختر صورة PNG أو JPEG أو WebP بحجم لا يتجاوز 1.25 ميغابايت لاستخدامها في التعديل.','For editing, choose a PNG, JPEG, or WebP image up to 1.25 MB.'));
-      return;
-    }
-    const consent=reference?say('إرسال وصف التعديل والصورة إلى Gemini للمراجعة وإلى Cloudflare للتعديل؟','Send the editing prompt and image to Gemini for review and Cloudflare for editing?'):
-      say('إرسال وصف الصورة إلى Gemini للمراجعة وإلى Cloudflare للتوليد؟','Send the image prompt to Gemini for review and Cloudflare for generation?');
-    if(!confirm(consent))return;
-    voiceWaiting=voiceOn;
-    if(voiceOn)setVoiceState('thinking');
-    omniTask=start(reference?say('تعديل الصورة','Edit image'):say('توليد صورة لينا','Generate an image'),async({signal,progress})=>{
-      progress(1,2);
-      const payload={prompt:question,lang:'en',imageMode:true,consent:true,operation:reference?'edit':'generate'};
-      if(reference){
-        payload.attachmentConsent=true;
-        payload.attachment={mime:selectedMime(reference),data:await base64(reference)};
-      }
-      signal.throwIfAborted();
-      const response=await fetch('/api/sb-ai-image',{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(51000)]),headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      observeProvider(response);
-      if(!response.ok){
-        const reason=await response.json().catch(()=>null);
-        if(!get('lina-private').checked){providerError=response.status;cleanUI?.refresh();}
-        throw Error(reason?.error||'image_provider');
-      }
-      if(response.headers.get('content-type')?.split(';')[0]!=='image/jpeg')throw Error('image_provider');
-      const picture=await response.blob();
-      if(picture.size>3500000||picture.size<4)throw Error('image_size');
-      const url=URL.createObjectURL(picture);
-      imageURLs.add(url);
-      if(imageURLs.size>6){const first=imageURLs.values().next().value;URL.revokeObjectURL(first);imageURLs.delete(first);}
-      reply(reference?say('اكتمل تعديل الصورة. يمكنك تنزيل النتيجة.','The edit is complete. You can download the result.'):
-        say('اكتمل توليد الصورة. يمكنك تنزيلها.','Your image is ready to download.'));
-      const img=node('img',null,'lina-generated-image');
-      img.src=url;img.alt=reference?say('الصورة المعدلة','Edited image'):say('صورة مولدة من وصفك','Image generated from your prompt');
-      const save=node('button',say('نزّل الصورة','Download image'));save.type='button';
-      save.onclick=()=>download(picture,'lina-generated.jpg','image/jpeg');
-      const regenerate=node('button',reference?say('أعد التعديل','Edit again'):say('أعد التوليد','Generate again'));regenerate.type='button';
-      regenerate.onclick=()=>requestCreativeImage(question,reference);
-      chat.append(img,save,regenerate);
-    },(stopped,error)=>{
-      if(stopped){voiceWaiting=false;queueListening();return;}
-      const notices={
-        image_disabled:say('توليد الصور غير مهيأ في هذه النسخة.','Image generation is unavailable in this version.'),
-        image_safety_unavailable:say('خدمة مراجعة الصور غير متاحة حاليًا.','The image review service is unavailable.'),
-        image_blocked:say('تعذّر الموافقة على وصف الصورة.','The image request did not pass review.'),
-        image_provider_auth:say('تعذّر الاتصال بحساب مزوّد الصور.','The image provider account could not be authorized.'),
-        image_provider_busy:say('مزوّد الصور مشغول مؤقتًا.','The image provider is temporarily busy.'),
-        image_provider_limit:say('بلغ مزوّد الصور حد الاستخدام.','The image provider usage limit was reached.')
-      };
-      reply(notices[error?.message]||say('تعذّر إنشاء الصورة لدى المزوّد. يمكنك إعادة المحاولة لاحقًا.','The image provider could not complete the request. Try again later.'));
-    });
+  };
+  let linaImageMode=null;
+  function releaseImages(){imageWorkflow.reset(chat);linaImageMode=null;}
+  function routeLinaImage(question,{echo=false}={}){
+    const intent=imageWorkflow.classify(question,linaImageContext,linaImageMode);
+    if(!intent)return false;
+    linaImageMode=null;
+    get('chat-input').placeholder=say('اكتب رسالتك هنا…','Write your message…');
+    const task=imageWorkflow.run(question,linaImageContext,{intent,echo});
+    if(task)omniTask=task;
+    return true;
   }
+  get('lina').addEventListener('sbi-image-request',event=>{
+    if(heartPreview&&get('lina-mode').value!=='translate'&&routeLinaImage(event.detail.question,{echo:true}))event.preventDefault();
+  });
 
   async function runLocalModel(question, history) {
     const engine=globalThis.LanguageModel;
@@ -1531,6 +1502,7 @@ import {mountHomeSports} from './home-sports.js';
     const mode=get('lina-mode').value;
     const past=turns.slice(-8);
     addTurn('user',question);
+    if(mode!=='translate'&&(heartPreview||mode==='creative')&&routeLinaImage(question))return;
     if(heartPreview&&mode!=='translate'){
       typedSiteRequest?.abort();
       const controller=new AbortController();
@@ -1601,13 +1573,6 @@ import {mountHomeSports} from './home-sports.js';
       return;
     }
     if(mode==='memory'){get('lina-memory').click();return;}
-    if(mode==='creative'&&/^(?:عدّل|عدل|حرّر|حرر|edit|modify|retouch)\s/iu.test(question)){
-      const image=attachment.files[0];
-      if(image)requestCreativeImage(question,image);
-      else reply('أرفق الصورة التي تريد تعديلها أولًا.');
-      return;
-    }
-    if(mode==='creative'&&/^(?:ارسم|ولّد|ولد|أنشئ صورة|اصنع صورة|generate an image|draw|illustrate)/iu.test(question)){requestCreativeImage(question);return;}
     if((mode==='search'||mode==='research')&&!attachment.files[0]){
       get('search-query').value=question.slice(0,120);
       get('omni-research').checked=mode==='research';
@@ -2212,8 +2177,6 @@ import {mountHomeSports} from './home-sports.js';
     document.body.dataset.sbiEnabled='true';
     document.querySelector('[data-sbi-legacy-entry]').hidden=true;
     document.querySelector('.sbi-home-entry').hidden=false;
-    const floating=get('sbi-floating-entry');
-    floating.hidden=false;
     const headerAssistant=get('header-assistant');
     const dialog=get('lina');
     const heading=dialog.querySelector('.sbi-chat-head');
@@ -2224,21 +2187,15 @@ import {mountHomeSports} from './home-sports.js';
     session.append(get('voice-stop'),get('lina-end'));
     const attach=get('sbi-lina-attach');
     attach.hidden=false;
-    attach.onclick=()=>get('lina-live-file').click();
     const refreshEntry=()=>{
       const active=dialog.dataset.realtimeSession==='active';
-      floating.href=active||intelligencePath()==='lina'?'/ai/lina':'/ai';
-      floating.dataset.voice=active?'active':'idle';
-      headerAssistant.setAttribute('aria-label',say('افتح محادثة الصوت في SB INTELLIGENCE','Open SB INTELLIGENCE voice chat'));
+      headerAssistant.classList.toggle('sbi-header-active',active);
+      headerAssistant.setAttribute('aria-label',active
+        ?say('ارجع إلى جلسة لينا النشطة','Return to the active Lina session')
+        :say('افتح محادثة الصوت في SB INTELLIGENCE','Open SB INTELLIGENCE voice chat'));
     };
-    new MutationObserver(refreshEntry).observe(dialog,{attributes:true,attributeFilter:['data-realtime-session','class']});
-    window.addEventListener('popstate',refreshEntry);
+    new MutationObserver(refreshEntry).observe(dialog,{attributes:true,attributeFilter:['data-realtime-session']});
     get('nexus-language').addEventListener('click',refreshEntry);
-    floating.addEventListener('click',event=>{
-      if(intelligencePath()!=='lina'||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-      event.preventDefault();
-      openAssistantEntry();
-    });
     refreshEntry();
     const oldCodeOption=get('lina-mode').querySelector('[value=code]');
     if(oldCodeOption)oldCodeOption.hidden=true;
@@ -2253,7 +2210,7 @@ import {mountHomeSports} from './home-sports.js';
     };
     intelligence=mountIntelligence({
       get,say,show,navigate:navigateIntelligence,openLina:openIntelligenceLina,
-      canChat:()=>Boolean(cloudReady),
+      canChat:()=>Boolean(cloudReady),imageWorkflow,focusLinaImage:linaImageContext.focus,
       runHealth:async()=>{
         const task=scan(false);
         await task.settled;
@@ -2262,6 +2219,7 @@ import {mountHomeSports} from './home-sports.js';
       setLinaThread:messages=>{
         if(get('lina').dataset.realtimeSession==='active')get('lina-end').click();
         typedSiteRequest?.abort();typedSiteContext=undefined;
+        releaseImages();
         turns=messages.slice(-40);
         chat.replaceChildren();
         for(const turn of turns)renderTurn(turn.role,turn.text);

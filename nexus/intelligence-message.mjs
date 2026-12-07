@@ -1,9 +1,9 @@
 const svgNamespace='http://www.w3.org/2000/svg';
 
-function icon(document,name){
+export function messageIcon(document,name,namespace='sbi-'){
   const svg=document.createElementNS(svgNamespace,'svg');
   const use=document.createElementNS(svgNamespace,'use');
-  use.setAttribute('href','#i-sbi-'+name);
+  use.setAttribute('href','#i-'+namespace+name);
   svg.setAttribute('aria-hidden','true');
   svg.append(use);
   return svg;
@@ -50,7 +50,7 @@ export function appendMessage(chat,persona,role,text,{onListen,recordTime=true}=
     image.alt='';
     avatar.append(image);
   }else{
-    avatar.append(icon(document,'visitor'));
+    avatar.append(messageIcon(document,'visitor'));
   }
   const body=document.createElement('div');
   body.className='sbi-message-body';
@@ -78,8 +78,8 @@ export function appendMessage(chat,persona,role,text,{onListen,recordTime=true}=
     status.className='visually-hidden';
     status.setAttribute('role','status');
     copy.type=listen.type='button';
-    copy.append(icon(document,'copy'));
-    listen.append(icon(document,'speaker'));
+    copy.append(messageIcon(document,'copy'));
+    listen.append(messageIcon(document,'speaker'));
     label(copy,'نسخ الرد','Copy reply');
     copy.onclick=async()=>{
       let result;

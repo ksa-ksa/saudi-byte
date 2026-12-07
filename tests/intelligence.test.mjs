@@ -49,3 +49,14 @@ test('the three routes are scoped to the preview and retain restrictive settings
     assert(config.headers.some(row=>row.source===path&&row.missing&&row.headers.some(h=>h.value.includes('microphone=()'))));
   }
 });
+
+
+test('image requests distinguish creation, contextual edits, and ordinary chat in both languages',async()=>{
+  const {imageIntent}=await import('../nexus/intelligence-image.mjs');
+  for(const prompt of ['صممي لي سيارة سوداء رياضية في مدينة مستقبلية','يا لينا، أنشئي صورة لمنارة','Can you make an illustration of a coastline?','Majed, draw a lighthouse','أبغى صورة لمنارة','I would like an image of a lighthouse'])assert.equal(imageIntent(prompt),'generate',prompt);
+  for(const prompt of ['خليها زرقاء','اجعل الخلفية سوداء','Make it monochrome','Remove the tower from the image'])assert.equal(imageIntent(prompt,{hasImage:true}),'edit',prompt);
+  assert.equal(imageIntent('عدّلي الصورة السابقة'), 'edit');
+  assert.equal(imageIntent('Edit the previous image'), 'edit');
+  assert.equal(imageIntent('Make it monochrome'),null);
+  for(const prompt of ['Show me a photo of Riyadh','Create a workout plan','ابحثي عن صورة للرياض','ما هي صورة الملف؟'])assert.equal(imageIntent(prompt,{hasImage:true}),null,prompt);
+});

@@ -79,7 +79,7 @@ document.getElementById('chat-form').addEventListener('submit', event => {
 
 if(previewVoice){
   const showDiagnostics=new URLSearchParams(location.search).get('linaVoiceTest')==='1';
-  void import('./lina-realtime.mjs?v=11').then(({mountRealtimeVoice})=>
+  void import('./lina-realtime.mjs?v=12').then(({mountRealtimeVoice})=>
     mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics})).catch(()=>{
       document.getElementById('lina-state').textContent=document.documentElement.lang==='ar'
       ?'تعذّر تحميل المحادثة الصوتية.':'Could not load voice chat.';
