@@ -1,3 +1,4 @@
+import {appendMessage} from './intelligence-message.mjs';
 import {createVoiceTransport} from './omni-voice.js';
 import {answerLinaSite,normalizeLinaTranscript,renderLinaSiteControls} from './lina-site.mjs';
 
@@ -54,20 +55,22 @@ function decodeHeartPcm(context,bytes){
   return buffer;
 }
 
-export function audioBufferQueue(context,signal,{onStart,onGap,rate=1,lead=.025}={}){
+export function audioBufferQueue(context,signal,{onStart,onGap,onLevel,rate=1,lead=.025}={}){
   const nodes=new Set();
   const meter=context.createAnalyser?.();
   if(meter){meter.fftSize=256;meter.connect(context.destination);}
   const samples=meter?new Float32Array(meter.fftSize):null;
   let nextAt=0;
   let ended;
-  let firstTimer;
+  let firstTimer, meterFrame;
   let started=false;
   const drained=new Promise(resolve=>{ended=resolve;});
   let complete=false;
   const settle=()=>{
     if(complete&&!nodes.size){
       clearTimeout(firstTimer);
+      if(meterFrame!==undefined)cancelAnimationFrame(meterFrame);
+      onLevel?.(null);
       meter?.disconnect();
       ended();
     }
@@ -79,6 +82,13 @@ export function audioBufferQueue(context,signal,{onStart,onGap,rate=1,lead=.025}
     complete=true;
     settle();
   };
+  function visualize(){
+    meterFrame=undefined;
+    if(complete&&!nodes.size||signal.aborted)return;
+    meter.getFloatTimeDomainData(samples);
+    onLevel(samples);
+    meterFrame=requestAnimationFrame(visualize);
+  }
   function observeFirstSample(){
     if(signal.aborted||!nodes.size)return;
     if(meter){
@@ -89,6 +99,7 @@ export function audioBufferQueue(context,signal,{onStart,onGap,rate=1,lead=.025}
       }
     }
     onStart?.();
+    if(meter&&onLevel&&typeof requestAnimationFrame==='function')visualize();
   }
   signal.addEventListener('abort',cancel,{once:true});
   return {
@@ -180,6 +191,33 @@ async function playText(text,signal,audio,onSegment,onRequest){
   }
 }
 
+const voiceArabic=Object.freeze({
+  'Ready to type.':'جاهزة للكتابة.',
+  'Listening…':'أستمع الآن…',
+  'Offline. I’ll listen again when you reconnect.':'الاتصال منقطع. سأستأنف الاستماع عند عودته.',
+  'Microphone muted.':'الميكروفون مكتوم.',
+  'Voice session ended.':'انتهت الجلسة الصوتية.',
+  'Lina is speaking…':'لينا تتحدث…',
+  'Generating reply…':'جاري إعداد الرد…',
+  'Reply reached the voice length limit. Ask me to continue.':'وصل الرد الصوتي إلى الحد المتاح. اطلب مني المتابعة.',
+  'Voice is temporarily rate-limited.':'الصوت محدود الاستخدام مؤقتًا.',
+  'The voice reply stopped. You can speak again.':'توقف الرد الصوتي. يمكنك التحدث مجددًا.',
+  'Transcribing…':'جاري تفريغ الكلام…',
+  'The microphone disconnected.':'انقطع اتصال الميكروفون.',
+  'The voice experiment is unavailable in a private session.':'المحادثة الصوتية غير متاحة في الوضع الخاص.',
+  'Cloud speech processing is unavailable. You can still type.':'معالجة الصوت عن بُعد غير متاحة. يمكنك المتابعة بالكتابة.',
+  'Opening the microphone…':'جاري تشغيل الميكروفون…',
+  'The browser closed audio output.':'أغلق المتصفح مخرج الصوت.',
+  'Audio is paused by the browser. Return to this tab to resume.':'أوقف المتصفح الصوت مؤقتًا. ارجع إلى علامة التبويب لاستئنافه.',
+  'The microphone or audio output could not start.':'تعذّر تشغيل الميكروفون أو مخرج الصوت.',
+  'The selected microphone could not start.':'تعذّر تشغيل الميكروفون المختار.'
+});
+
+const diagnosticArabic=Object.freeze({
+  off:'متوقف',on:'يعمل',opening:'جاري التشغيل',muted:'مكتوم',idle:'خامل',waiting:'انتظار',
+  listening:'استماع',speaking:'تحدث',thinking:'تفكير',transcribing:'تفريغ',offline:'دون اتصال'
+});
+
 export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=true}){
   if(dialog.dataset.realtimeMounted)return;
   dialog.dataset.realtimeMounted='true';
@@ -194,19 +232,54 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
   let output,active=false,muted=false,turn,cooldown=0,session=0,captureMetrics,speechEnd,siteContext;
   let grantedForSession=false,manualPlayback;
   const diagnostics=document.createElement('output');
-  diagnostics.setAttribute('aria-label','Voice test diagnostics');
   if(showDiagnostics)state.after(diagnostics);
   let micState='off',stage='idle',segmentCount=0,latency=null,lastError='',gapCount=0,gapSeconds=0;
   let firstPacket, serverFirstPacket, trace, asrSeconds, endSeconds;
+  const ui=(ar,en)=>document.documentElement.lang==='ar'?ar:en;
+  let voiceMessage='Ready to type.', renderedVoiceMessage=state.textContent;
+  function setVoiceMessage(message){
+    voiceMessage=message;
+    renderedVoiceMessage=ui(voiceArabic[message]??message,message);
+    state.textContent=renderedVoiceMessage;
+  }
+  function renderButtons(){
+    const micTitle=active
+      ? muted?ui('إلغاء كتم الميكروفون','Unmute microphone'):ui('كتم الميكروفون','Mute microphone')
+      :ui('تشغيل الميكروفون','Start voice session');
+    mic.title=micTitle;
+    mic.setAttribute('aria-label',micTitle);
+    const endTitle=ui('إنهاء الجلسة الصوتية','End voice session');
+    end.title=endTitle;
+    end.setAttribute('aria-label',endTitle);
+    end.setAttribute('aria-disabled',String(!(active||manualPlayback)));
+    end.tabIndex=active||manualPlayback?0:-1;
+    if(stopReply){
+      const label=ui('إيقاف الرد الصوتي','Stop voice reply');
+      stopReply.textContent=label;
+      stopReply.title=label;
+    }
+  }
   const report=()=>{
-    diagnostics.textContent=[`Mic: ${micState}`,stage,`First audio: ${latency===null?'—':latency.toFixed(2)+' s'}`,
-      `Segments: ${segmentCount}`,`Gaps: ${gapCount}${gapCount?' ('+gapSeconds.toFixed(2)+' s)':''}`,
-      asrSeconds!==undefined&&`ASR request: ${asrSeconds} s`,
-      endSeconds!==undefined&&`Speech end detection: ${endSeconds} s`,
-      firstPacket!==undefined&&`Voice request to first packet: ${firstPacket} s`,
-      serverFirstPacket!==undefined&&`Server first packet ready: ${serverFirstPacket} s`,
-      trace&&`Trace: ${trace}`,lastError&&`Error: ${lastError}`].filter(Boolean).join(' · ');
+    renderButtons();
+    const unit=ui('ث','s');
+    const status=key=>ui(diagnosticArabic[key]??key,key);
+    const metric=(ar,en,value)=>ui(ar,en)+': '+value;
+    diagnostics.setAttribute('aria-label',ui('تشخيص اختبار الصوت','Voice test diagnostics'));
+    diagnostics.textContent=[
+      metric('الميكروفون','Mic',status(micState)),status(stage),metric('أول صوت','First audio',latency===null?'—':latency.toFixed(2)+' '+unit),
+      metric('المقاطع','Segments',segmentCount),metric('الفجوات','Gaps',gapCount+(gapSeconds?' ('+gapSeconds.toFixed(2)+' '+unit+')':'')),
+      asrSeconds!==undefined&&metric('طلب التفريغ','ASR request',asrSeconds+' '+unit),
+      endSeconds!==undefined&&metric('رصد نهاية الكلام','Speech end detection',endSeconds+' '+unit),
+      firstPacket!==undefined&&metric('زمن أول حزمة صوتية','Voice request to first packet',firstPacket+' '+unit),
+      serverFirstPacket!==undefined&&metric('جاهزية أول حزمة في الخادم','Server first packet ready',serverFirstPacket+' '+unit),
+      trace&&metric('التتبّع','Trace',trace),lastError&&metric('خطأ','Error',lastError)
+    ].filter(Boolean).join(' · ');
   };
+  new MutationObserver(()=>{
+    if(state.textContent===renderedVoiceMessage)setVoiceMessage(voiceMessage);
+    report();
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  setVoiceMessage(voiceMessage);
   const reportError=error=>{lastError=error?.name==='Error'?error.message:error?.name||'Unknown error';report();};
   const showStopReply=value=>{
     if(!stopReply)return;
@@ -222,10 +295,16 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
   const listening=()=>navigator.onLine?'Listening…':'Offline. I’ll listen again when you reconnect.';
   const rest=()=>muted?setStatus('muted','Microphone muted.'):setStatus('listening',listening());
 
+  function showWave(samples){
+    if(document.body?.dataset.sbIntelligence&&!document.hidden){
+      document.dispatchEvent(new CustomEvent('sbi-voice-level',{detail:samples}));
+    }
+  }
   function setStatus(label,message){
     if(!active)return;
-    state.textContent=message;
+    setVoiceMessage(message);
     orb.dataset.voice=label;
+    if(!['listening','speaking'].includes(label))showWave(null);
     stage=label;
     report();
   }
@@ -255,21 +334,16 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
     output=undefined;
     if(context&&context.state!=='closed')void context.close().catch(()=>{});
     orb.dataset.voice='idle';
-    state.textContent=message;
+    showWave(null);
+    setVoiceMessage(message);
     mic.setAttribute('aria-pressed','false');
-    mic.title='Start voice session';
-    mic.setAttribute('aria-label',mic.title);
     micState='off';stage='idle';report();
   }
 
   function append(role,value=''){
-    const p=document.createElement('p');
-    p.className=role;
-    p.dir='auto';
-    p.textContent=value;
-    chat.append(p);
-    chat.scrollTop=chat.scrollHeight;
-    return p;
+    return appendMessage(chat,'lina',role,value,{onListen:(line,button)=>{
+      chat.dispatchEvent(new CustomEvent('sbi-play-message',{detail:{line,button}}));
+    }});
   }
 
   async function send(question,metrics){
@@ -291,7 +365,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
       asrSeconds=(metrics.transcriptionMs/1000).toFixed(2);
       endSeconds=((metrics.started-metrics.speechEnd)/1000).toFixed(2);
     }
-    const audio=audioBufferQueue(output,signal,{lead:.10,onStart:()=>{
+    const audio=audioBufferQueue(output,signal,{lead:.10,onLevel:document.body?.dataset.sbIntelligence?showWave:undefined,onStart:()=>{
       firstSpeech=performance.now();
       latency=(firstSpeech-(metrics?.speechEnd??start))/1000;
       setStatus('speaking','Lina is speaking…');
@@ -367,7 +441,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
     },
     onSpeechEnd:time=>{speechEnd=time;},
     onText:text=>{const metrics=captureMetrics;captureMetrics=undefined;void send(text,metrics);},
-    onLevel:()=>{},
+    onLevel:samples=>{if(active&&!muted&&stage==='listening')showWave(samples);},
     onState:label=>{
       if(label==='transcribing')setStatus(label,'Transcribing…');
       else if(!turn)setStatus('listening',listening());
@@ -396,21 +470,17 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
       transport.setMuted(muted);
       micState=muted?'muted':'on';
       mic.setAttribute('aria-pressed',String(muted));
-      mic.title=muted?'Unmute microphone':'Mute microphone';
-      mic.setAttribute('aria-label',mic.title);
       if(turn)report();else rest();
       return;
     }
-    if(privateMode?.checked){state.textContent='The voice experiment is unavailable in a private session.';return;}
-    if(cloud.disabled){state.textContent='Cloud speech processing is unavailable. You can still type.';return;}
-    if(!confirm('Start a continuous English voice session? While the microphone is active, spoken clips go to the transcription provider. Lina sends your question and recent dialogue to the AI provider. End the session or turn off cloud processing at any time.'))return;
+    if(privateMode?.checked){setVoiceMessage('The voice experiment is unavailable in a private session.');return;}
+    if(cloud.disabled){setVoiceMessage('Cloud speech processing is unavailable. You can still type.');return;}
+    if(!confirm(ui('هل تبدأ جلسة صوتية مستمرة بالإنجليزية؟ أثناء تشغيل الميكروفون تُرسل المقاطع إلى مزوّد التفريغ. وتُرسل رسالة المستخدم وسياقها إلى مزوّد المحادثة. يمكنك إنهاء الجلسة أو إيقاف المعالجة عن بُعد في أي وقت.','Start a continuous English voice session? While the microphone is active, spoken clips go to the transcription provider. Lina sends your question and recent dialogue to the AI provider. End the session or turn off cloud processing at any time.')))return;
     end.click();
     grantedForSession=!cloud.checked;
     cloud.checked=true;
     active=true;
     dialog.dataset.realtimeSession='active';
-    mic.title='Mute microphone';
-    mic.setAttribute('aria-label',mic.title);
     const current=++session;
     resetReport();
     micState='opening';

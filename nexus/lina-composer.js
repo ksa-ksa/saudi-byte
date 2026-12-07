@@ -15,7 +15,7 @@ function syncWithSite() {
   const english = document.documentElement.lang === 'en';
   input.placeholder = english ? 'Write your message…' : 'اكتب رسالتك هنا…';
   const voiceLanguage = english ? 'en-US' : 'ar-SA';
-  if (selector.value !== voiceLanguage) {
+  if (!document.body.dataset.sbIntelligence && dialog.dataset.realtimeSession !== 'active' && selector.value !== voiceLanguage) {
     selector.value = voiceLanguage;
     selector.dispatchEvent(new Event('change', { bubbles: true }));
   }
@@ -23,19 +23,27 @@ function syncWithSite() {
 
 function syncWithVoice() {
   const english = selector.value === 'en-US';
-  if ((document.documentElement.lang === 'en') !== english) languageButton.click();
-  const label = english ? 'Lina uses English. Switch to Arabic' : 'لغة لينا العربية. بدّل إلى الإنجليزية';
-  voiceButton.setAttribute('aria-label', label);
-  voiceButton.title = label;
+  if (!document.body.dataset.sbIntelligence && (document.documentElement.lang === 'en') !== english) languageButton.click();
+  updateVoiceLanguageLabel();
   const listening = chat.querySelector('.lina-message-actions button[aria-pressed="true"]');
   listening?.click();
 }
 
+function updateVoiceLanguageLabel() {
+  const english = selector.value === 'en-US';
+  const label = document.documentElement.lang === 'ar'
+    ? (english ? 'لغة صوت لينا الإنجليزية. بدّل إلى العربية' : 'لغة صوت لينا العربية. بدّل إلى الإنجليزية')
+    : (english ? 'Lina uses English. Switch to Arabic' : 'Lina uses Arabic. Switch to English');
+  voiceButton.setAttribute('aria-label', label);
+  voiceButton.title = label;
+}
+
 new MutationObserver(showComposer).observe(dialog, { attributes: true, attributeFilter: ['open'] });
 new MutationObserver(showComposer).observe(chat, { childList: true });
-new MutationObserver(syncWithSite).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+new MutationObserver(()=>{syncWithSite();updateVoiceLanguageLabel();}).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 selector.addEventListener('change', syncWithVoice);
 syncWithSite();
+updateVoiceLanguageLabel();
 showComposer();
 
 const previewVoice=location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
@@ -71,8 +79,9 @@ document.getElementById('chat-form').addEventListener('submit', event => {
 
 if(previewVoice){
   const showDiagnostics=new URLSearchParams(location.search).get('linaVoiceTest')==='1';
-  void import('./lina-realtime.mjs?v=8').then(({mountRealtimeVoice})=>
+  void import('./lina-realtime.mjs?v=11').then(({mountRealtimeVoice})=>
     mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics})).catch(()=>{
-      document.getElementById('lina-state').textContent='Could not load the voice experiment.';
+      document.getElementById('lina-state').textContent=document.documentElement.lang==='ar'
+      ?'تعذّر تحميل المحادثة الصوتية.':'Could not load voice chat.';
     });
 }

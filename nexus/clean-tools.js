@@ -15,7 +15,7 @@ const tools=[
 const normalize=value=>value.normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').trim();
 const dockKey='nexus-clean-dock-v1';
 
-export function cleanTools({myByte,get,node,say,contents,openLina,openPage,searchItems,taskCount,serviceState,cloudState}){
+export function cleanTools({myByte,get,node,say,contents,openLina,openPage,searchItems,taskCount,serviceState,cloudState,hideCode=false}){
   const dock=get('nexus-dock'), enabled=get('dock-enabled');
   const query=get('search-query'), results=get('smart-results');
   const safeTools=new Set(tools.filter(([id])=>['lina','health','blackbox','radar','search','tasks'].includes(id)).map(([id])=>id));
@@ -65,7 +65,7 @@ export function cleanTools({myByte,get,node,say,contents,openLina,openPage,searc
     const input=normalize(query.value).replace(/^(?:افتحي?|انتقلي? إلى|اذهب إلى|روح إلى|open|go to)\s+/i,'');
     const matches=(...values)=>!input||values.some(value=>normalize(value).includes(input));
     const rows=[];
-    for(const [id,ar,en,terms] of tools)if(matches(ar,en,terms,id))rows.push(makeButton(say(ar,en),id));
+    for(const [id,ar,en,terms] of tools)if((!hideCode||id!=='workbench')&&matches(ar,en,terms,id))rows.push(makeButton(say(ar,en),id));
     for(const [slug,{ar,en}] of contents){
       if(!matches(ar,en,slug))continue;
       const item=node('a',say(ar,en));item.href='/#section='+encodeURIComponent(slug);rows.push(item);

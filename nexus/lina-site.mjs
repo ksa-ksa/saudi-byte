@@ -111,34 +111,53 @@ function officialFilmTitles(snapshot){
   return [...observed.values()].slice(0,10);
 }
 
+const routeArabic=new Map([
+  ...[...publicSections,homeSection].map(([,ar,en])=>[en,ar]),
+  ['Home','الرئيسية'],['Specs and drivers','المواصفات والتعريفات'],['Game compatibility','توافق الألعاب'],
+  ['Hardware comparison','مقارنة القطع'],['Connection speed test','اختبار سرعة الاتصال'],
+  ['Movies','الأفلام'],['Series','المسلسلات'],['Official Watch','المشاهدة الرسمية']
+]);
+
 export function renderLinaSiteControls(site,{dialog,chat,after,isCurrent=()=>dialog.open}){
-  const place=node=>after?after.after(node):chat.append(node);
+  const messageBody=after?.closest('.sbi-message-body');
+  const place=node=>messageBody?messageBody.append(node):after?after.after(node):chat.append(node);
   const document=dialog.ownerDocument;
+  const bilingual=(element,ar,en)=>{
+    element.dataset.copyAr=ar;
+    element.dataset.copyEn=en;
+    element.textContent=document.documentElement.lang==='ar'?ar:en;
+  };
   if(site.route){
     const link=document.createElement('a');
     link.href=site.route.hash;
-    link.textContent='Open '+site.route.label;
+    bilingual(link,'افتح '+(routeArabic.get(site.route.label)??site.route.label),'Open '+site.route.label);
     place(link);
   }
   if(!site.action)return;
   const button=document.createElement('button');
   button.type='button';
   button.className='lina-action';
-  button.textContent=site.action.label;
+  const isCheck=site.action.tool==='browser-check';
+  bilingual(button,isCheck?'ابدأ فحص المتصفح':'افتح تشخيص الأعطال',site.action.label);
   button.addEventListener('click',async()=>{
     if(!isCurrent())return;
     button.disabled=true;
     const detail={tool:site.action.tool};
     dialog.dispatchEvent(new CustomEvent('lina-confirmed-device-tool',{detail}));
-    if(site.action.tool!=='browser-check')return;
+    if(!isCheck)return;
     const report=document.createElement('pre');
     report.setAttribute('aria-live','polite');
-    report.textContent='Running browser check…';
+    bilingual(report,'جاري فحص المتصفح…','Running browser check…');
     button.after(report);
     try{
-      report.textContent=await detail.result||'The browser check did not complete.';
+      const result=await detail.result;
+      if(result){
+        delete report.dataset.copyAr;
+        delete report.dataset.copyEn;
+        report.textContent=result;
+      }else bilingual(report,'لم يكتمل فحص المتصفح.','The browser check did not complete.');
     }catch{
-      report.textContent='The browser check did not complete.';
+      bilingual(report,'لم يكتمل فحص المتصفح.','The browser check did not complete.');
     }
     chat.scrollTop=chat.scrollHeight;
   },{once:true});
@@ -148,20 +167,25 @@ export function renderLinaSiteControls(site,{dialog,chat,after,isCurrent=()=>dia
 export async function answerLinaSite(question,signal,request=fetch,previous){
   const match=intent(question,previous);
   if(!match)return null;
+  const arabic=/\p{Script=Arabic}/u.test(question);
   if(match.kind==='about')return {
     text:'Saudi Byte is a site for games, software, PC tools and entertainment catalogues. I can show the public sections or help you find a title.',
     route:routes.home
   };
   if(match.kind==='sections')return {text:'Saudi Byte has these public sections: '+[...publicSections,homeSection].map(([,ar,en])=>/\p{Script=Arabic}/u.test(question)?ar:en).join(', ')+'.'};
   if(match.kind==='browserCheck')return {
-    text:'With your confirmation I can run the site’s browser check for logical threads, approximate memory, WebGL support, site storage and latency to Saudi Byte. System temperatures and protected readings are unavailable.',
+    text:arabic
+      ?'أقدر أفحص المعلومات المتاحة من متصفحك بعد موافقتك، ومنها الأنوية المنطقية والذاكرة التقريبية والرسومات وزمن الاتصال بسعودي بايت.'
+      :'With your confirmation I can run the site’s browser check for logical threads, approximate memory, WebGL support, site storage and latency to Saudi Byte. System temperatures and protected readings are unavailable.',
     action:{tool:'browser-check',label:'Run browser check'}
   };
   if(match.kind==='crash')return {
     text:'The crash diagnosis tool can analyze a report you choose to provide. Review it for sensitive information before sharing it. No system scan has run.',
     action:{tool:'crash-diagnosis',label:'Open crash diagnosis'}
   };
-  if(match.kind==='browserLimit')return {text:'The browser cannot read CPU or GPU temperatures or protected system logs. You do not need to provide an administrator password.'};
+  if(match.kind==='browserLimit')return {text:arabic
+    ?'المتصفح ما يقدر يقرأ حرارة المعالج أو بطاقة الرسومات أو سجلات النظام المحمية. ما تحتاج تعطي صلاحيات مسؤول.'
+    :'The browser cannot read CPU or GPU temperatures or protected system logs. You do not need to provide an administrator password.'};
   if(match.kind==='watchMovies'){
     const route=routes.watch;
     try{

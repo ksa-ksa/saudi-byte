@@ -15,6 +15,7 @@ const extract = name => {
 const sink = { page: '', input: {} };
 const sandbox = vm.createContext({
   say: ar => ar,
+  heartPreview: false,
   sections: [['movies', 'الأفلام والمسلسلات', 'Movies'], ['anime', 'الأنمي', 'Anime']],
   sectionURL: name => '/#section=' + name,
   show: name => { sink.page = name; },

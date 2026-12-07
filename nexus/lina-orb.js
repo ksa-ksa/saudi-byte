@@ -2,8 +2,38 @@ const byId = id => document.getElementById(id);
 const english = () => document.documentElement.lang === 'en';
 const label = (ar, en) => english() ? en : ar;
 const lina = byId('lina');
+if(lina){
+  const insideOrb = byId('lina-orb-options');
+  insideOrb?.addEventListener('click', () => byId('lina-settings')?.click());
+  const prefs = byId('lina-preferences');
+  if (insideOrb && prefs) {
+    const reflectSettings = () => {
+      insideOrb.setAttribute('aria-label',label('خيارات لينا','Lina options'));
+      insideOrb.setAttribute('aria-expanded',String(prefs.open && lina.classList.contains('lina-settings-open')));
+    };
+    prefs.addEventListener('toggle',reflectSettings);
+    new MutationObserver(reflectSettings).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    reflectSettings();
+  }
+  for (const [name, controlId] of [['theme','lina-display-theme'],['font','lina-display-font']]) {
+    const control = byId(controlId);
+    if (!control) continue;
+    const key = 'nexus-lina-display-' + name;
+    try {
+      const value = localStorage.getItem(key);
+      if ([...control.options].some(option => option.value === value)) control.value = value;
+    } catch {}
+    const apply = () => lina.setAttribute('data-lina-' + name,control.value);
+    control.addEventListener('change', () => {
+      apply();
+      try { localStorage.setItem(key,control.value); } catch {}
+    });
+    apply();
+  }
+}
 const primary = document.querySelector('.stage .omni .orb');
-if (primary && lina) {
+const intelligencePreview=location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
+if (primary && lina && !intelligencePreview) {
   const launcher = document.createElement('button');
   launcher.type = 'button';
   launcher.className = 'orb lina-floating-orb';
@@ -34,33 +64,6 @@ if (primary && lina) {
   const openChat = () => document.querySelector('[data-live-entry]:not(.orb)')?.click();
   const openVoice = () => { openChat(); byId('lina-mic')?.click(); };
   const go = hash => { location.hash = hash; };
-  const insideOrb = byId('lina-orb-options');
-  insideOrb?.addEventListener('click', () => byId('lina-settings')?.click());
-  const prefs = byId('lina-preferences');
-  if (insideOrb && prefs) {
-    const reflectSettings = () => {
-      insideOrb.setAttribute('aria-label',label('خيارات لينا','Lina options'));
-      insideOrb.setAttribute('aria-expanded',String(prefs.open && lina.classList.contains('lina-settings-open')));
-    };
-    prefs.addEventListener('toggle',reflectSettings);
-    new MutationObserver(reflectSettings).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-    reflectSettings();
-  }
-  for (const [name, controlId] of [['theme','lina-display-theme'],['font','lina-display-font']]) {
-    const control = byId(controlId);
-    if (!control) continue;
-    const key = 'nexus-lina-display-' + name;
-    try {
-      const value = localStorage.getItem(key);
-      if ([...control.options].some(option => option.value === value)) control.value = value;
-    } catch {}
-    const apply = () => lina.setAttribute('data-lina-' + name,control.value);
-    control.addEventListener('change', () => {
-      apply();
-      try { localStorage.setItem(key,control.value); } catch {}
-    });
-    apply();
-  }
   let trigger = launcher;
   let timer;
   let gesture = false;

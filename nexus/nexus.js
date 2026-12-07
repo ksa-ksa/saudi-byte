@@ -1,5 +1,7 @@
 'use strict';
 
+import {intelligenceRoutes,mountIntelligence} from './intelligence.js';
+import {appendMessage,labelPlayback,localizeMessageControls} from './intelligence-message.mjs';
 import {answerLinaSite,renderLinaSiteControls} from './lina-site.mjs';
 import {publicSections as sections,homeSection} from './public-sections.mjs';
 import {entertainmentTabs} from './entertainment-navigation.mjs';
@@ -21,6 +23,7 @@ import {mountHomeSports} from './home-sports.js';
     if (className) value.className = className;
     return value;
   };
+  const heartPreview=location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
   const sectionURL = section => '/#section=' + encodeURIComponent(section);
   const contents=new Map([...sections,homeSection].map(([id,ar,en])=>[id,{ar,en}]));
   const link = (txt, href) => {
@@ -72,6 +75,7 @@ import {mountHomeSports} from './home-sports.js';
     title.append(menuIcon(group.icon),name);section.append(title);
     const items=node('div',null,'nexus-menu-items');
     for(const [id,icon,ar,en,href] of group.items){
+      if(heartPreview&&id==='workbench')continue;
       const info=ar?{ar,en}:contents.get(id);
       const item=href||!ar?link('',href||sectionURL(id)):node('button');
       if(item.tagName==='BUTTON'){item.type='button';item.dataset.panel=id;}
@@ -142,22 +146,34 @@ import {mountHomeSports} from './home-sports.js';
   const standalonePages=new Map([
     ['/nexus/sports.html',['sports','مباريات كرة القدم','Football matches']],
     ['/nexus/speed-pro.html',['speed','سرعة الاتصال','Connection speed']],
+    ['/nexus/toolbox.html',['toolbox','صندوق الأدوات','Toolbox']],
     ['/about.html',['about','عن سعودي بايت','About Saudi Byte']],
     ['/privacy.html',['privacy','الخصوصية','Privacy']]
   ]);
-  const heartPreview=location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
+  let intelligence;
   const testVoice=heartPreview&&new URLSearchParams(location.search).get('linaVoiceTest')==='1';
   function replaceRoute(route){
     const url=new URL(route,location.origin);
     if(testVoice)url.searchParams.set('linaVoiceTest','1');
     history.replaceState(null,'',url);
   }
+  function navigateIntelligence(route){
+    const url=new URL(route,location.origin);
+    if(testVoice)url.searchParams.set('linaVoiceTest','1');
+    if(url.href!==location.href)history.pushState(null,'',url);
+    syncSection();
+    openLinkedPanel();
+  }
+  function intelligencePath(path=location.pathname){
+    return Object.hasOwn(intelligenceRoutes,path)?intelligenceRoutes[path]:'';
+  }
   let standaloneFrame;
   function navigateStandalone(url){
     const page=standalonePages.get(url.pathname);
-    if(!heartPreview||!page||url.origin!==location.origin||url.search||url.hash||
+    const tool=page?.[0]==='toolbox'&&/^(?:#image|#pdf)$/.test(url.hash)?url.hash.slice(1):'';
+    if(!heartPreview||!page||url.origin!==location.origin||url.search||(url.hash&&!tool)||
       get('lina').dataset.realtimeSession!=='active')return false;
-    location.hash='page='+page[0];
+    navigateIntelligence('/#page='+page[0]+(tool?'&tool='+tool:''));
     return true;
   }
   function preserveVoiceNavigation(event){
@@ -169,6 +185,17 @@ import {mountHomeSports} from './home-sports.js';
       url.protocol==='https:'&&url.origin!==location.origin){
       link.target='_blank';
       link.relList.add('noopener','noreferrer');
+      return;
+    }
+    if(heartPreview&&intelligencePath()&&url.origin===location.origin&&
+      /^#(?:section=|page=|home$)/.test(url.hash)){
+      event.preventDefault();
+      navigateIntelligence('/'+url.hash);
+      return;
+    }
+    if(heartPreview&&url.origin===location.origin&&(intelligencePath(url.pathname)||intelligencePath()&&url.pathname==='/')){
+      event.preventDefault();
+      navigateIntelligence(url);
       return;
     }
     if(navigateStandalone(url)){
@@ -275,6 +302,22 @@ import {mountHomeSports} from './home-sports.js';
     if(doc&&doc.documentElement.lang!==language)doc.querySelector('.lang-switch button[data-lang="'+language+'"]')?.click();
   }
   function syncSection(){
+    const ai=heartPreview?intelligencePath():'';
+    intelligence?.sync(ai);
+    if(ai){
+      if(activeSection)frame.contentWindow?.dispatchEvent(new Event('sb-infinity-leave'));
+      activeSection='';
+      shell.hidden=true;
+      get('nexus-home').hidden=true;
+      if(standaloneFrame)standaloneFrame.hidden=true;
+      paintMenuCurrent('');
+      paintPrimaryNav();
+      const home=get('nexus-home').ownerDocument.querySelector('.primary a[href="/"]');
+      home?.classList.remove('is-current');
+      home?.removeAttribute('aria-current');
+      get('menu').close();
+      return;
+    }
     const previous=activeSection;
     const params=new URLSearchParams(location.hash.slice(1));
     const slug=params.get('section');
@@ -305,7 +348,9 @@ import {mountHomeSports} from './home-sports.js';
         shell.append(standaloneFrame);
       }
       standaloneFrame.title=heading.textContent;
-      if(standaloneFrame.getAttribute('src')!==page[0])standaloneFrame.src=page[0];
+      const tool=params.get('tool');
+      const src=page[0]+(page[1][0]==='toolbox'&&['image','pdf'].includes(tool)?'#'+tool:'');
+      if(standaloneFrame.getAttribute('src')!==src)standaloneFrame.src=src;
       get('menu').close();
       return;
     }
@@ -346,9 +391,10 @@ import {mountHomeSports} from './home-sports.js';
     if(!child?.documentElement.classList.contains('nexus-section-page'))return;
     frameReady=true;
     sectionsView.connect(child);
+    localizeMessageControls(document);
     frameLanguage();
     sectionsView.refresh();
-    frame.contentWindow.addEventListener('sb-infinity-lina',event=>{const prompt=event.detail?.prompt;if(typeof prompt!=='string'||!prompt.trim()||prompt.length>1500)return;openLive();if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();get('chat-input').value=prompt;get('chat-input').focus();});
+    frame.contentWindow.addEventListener('sb-infinity-lina',event=>{const prompt=event.detail?.prompt;if(typeof prompt!=='string'||!prompt.trim()||prompt.length>1500)return;openAssistantEntry();get('chat-input').value=prompt;get('chat-input').focus();});
     frame.contentWindow.addEventListener('sb-page-opened',event=>{
       const slug=event.detail?.id;
       if(!activeSection||!contents.has(slug)||activeSection===slug)return;
@@ -385,7 +431,7 @@ import {mountHomeSports} from './home-sports.js';
       const anchor=event.target.closest('a[href]');
       if(!anchor||anchor.hasAttribute('download')||event.defaultPrevented)return;
       const url=new URL(anchor.href,location.origin);
-      if(url.origin===location.origin&&url.pathname==='/ai-assistant.html'){event.preventDefault();openLive();return;}
+      if(url.origin===location.origin&&url.pathname==='/ai-assistant.html'){event.preventDefault();openAssistantEntry();return;}
       if(url.origin!==location.origin&&url.protocol==='https:'){
         anchor.target='_blank';anchor.rel='noopener noreferrer';return;
       }
@@ -396,8 +442,15 @@ import {mountHomeSports} from './home-sports.js';
     });
     syncSection();
   });
-  function openLinkedPanel(){const id=location.hash.slice(1);if(id==='tools')show('tools');else if(id==='lina')openLive();else if(['radar','menu','search','tasks','blackbox','my-byte'].includes(id))show(id);}
-  window.addEventListener('hashchange',()=>{syncSection();openLinkedPanel();});
+  function openLinkedPanel(){const id=location.hash.slice(1);if(id==='tools')show('tools');else if(id==='lina')openAssistantEntry();else if(['radar','menu','search','tasks','blackbox','my-byte'].includes(id))show(id);}
+  function syncBrowserRoute(){
+    if(heartPreview&&intelligencePath()&&/^#(?:section=|page=|home$)/.test(location.hash)){
+      replaceRoute('/'+location.hash);
+    }
+    syncSection();openLinkedPanel();
+  }
+  window.addEventListener('hashchange',syncBrowserRoute);
+  if(heartPreview)window.addEventListener('popstate',syncBrowserRoute);
   function setLanguage(next){
     language=next;
     document.documentElement.lang=next;
@@ -412,6 +465,7 @@ import {mountHomeSports} from './home-sports.js';
       item.dataset.copyAr??=text.textContent;
       text.textContent=next==='ar'?item.dataset.copyAr:item.dataset.copyEn;
     }
+    localizeMessageControls(document);
     frameLanguage();
     sectionsView.refresh();
     if(activeSection)heading.textContent=contents.get(activeSection)[language];
@@ -429,7 +483,7 @@ import {mountHomeSports} from './home-sports.js';
   function show(id) {
     if(id==='tools'||id==='menu'){const only=id==='tools';menuDialog.classList.toggle('tools-only',only);for(const group of menuDialog.querySelectorAll('[data-menu-group]'))group.hidden=only&&group.dataset.menuGroup!=='tools';const title=get('menu-name');title.dataset.copyAr=only?'مركز الأدوات':'أقسام سعودي بايت';title.dataset.copyEn=only?'Tools center':'Explore Saudi Byte';title.textContent=say(title.dataset.copyAr,title.dataset.copyEn);id='menu';}
     if(id==='search'&&cleanUI){cleanUI.openSearch();return;}
-    if(id==='lina'){openLive();if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();return;}
+    if(id==='lina'){openAssistantEntry();return;}
     const dialog = get(id);
     if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
     if(id==='menu')paintMenuOpen(dialog.open);
@@ -442,7 +496,7 @@ import {mountHomeSports} from './home-sports.js';
     if(item?.hasAttribute('data-live-entry')) {
       const parent=item.closest('dialog');
       if(parent&&parent.id!=='lina')parent.close();
-      openLive();
+      openAssistantEntry();
       return;
     }
     if (item?.dataset.panel) {
@@ -972,30 +1026,14 @@ import {mountHomeSports} from './home-sports.js';
       else localStorage.removeItem(memoryKey);
     }catch{}
   }
-  function renderTurn(role,text) {
-    const turn=node('p',text,role);
-    turn.dir='auto';
-    chat.append(turn);
-    if(role==='assistant'){
-      const controls=node('div','','lina-message-actions');
-      const copy=node('button',say('نسخ','Copy'));
-      const listenButton=node('button',say('استمع','Listen'));
-      copy.type=listenButton.type='button';
-      copy.onclick=async()=>{
-        try{
-          await navigator.clipboard.writeText(text);
-          copy.textContent=say('تم النسخ','Copied');
-        }catch{copy.textContent=say('تعذّر النسخ','Could not copy');}
-      };
-      listenButton.onclick=()=>{
-        if(manualSpeech===listenButton){cancelPlayback();voiceWaiting=false;queueListening();return;}
-        reply(text,false,listenButton);
-      };
-      controls.append(copy,listenButton);
-      chat.append(controls);
-    }
-    chat.scrollTop=chat.scrollHeight;
+  function playChatMessage(line,button){
+    if(manualSpeech===button){cancelPlayback();voiceWaiting=false;queueListening();return;}
+    reply(line.textContent,false,button);
   }
+  function renderTurn(role,text,recordTime=false) {
+    appendMessage(chat,'lina',role,text,{onListen:playChatMessage,recordTime});
+  }
+  chat.addEventListener('sbi-play-message',event=>playChatMessage(event.detail.line,event.detail.button));
   for (const turn of turns) renderTurn(turn.role,turn.text);
   const preferencesKey='nexus-omni-preferences-v1';
   const preferenceIds=['lina-tone','voice-language','lina-translate','lina-rate','lina-saudi-voice'];
@@ -1015,7 +1053,7 @@ import {mountHomeSports} from './home-sports.js';
   for(const id of preferenceIds)get(id).addEventListener('change',savePreferences);
   get('remember').onchange=()=>{remember();savePreferences();};
   function addTurn(role,text) {
-    renderTurn(role,text);
+    renderTurn(role,text,true);
     turns=[...turns,{role,text:text.slice(0,1500)}].slice(-40);
     remember();
   }
@@ -1397,7 +1435,7 @@ import {mountHomeSports} from './home-sports.js';
     if(/(?:الرادار|رادار|radar|حالة الخدمات)/i.test(question))return {label:'افتح GLOBAL RADAR',run:()=>show('radar'),execute:updateRadar};
     if(/workspace|رابط مشبوه|مساحة العمل|الروتين|قارن ترقية|أسعار ستيم|توافق القطع|تمارين حساب|رسالة العطل|معدل الإطارات/i.test(question))return {label:'افتح أدوات لينا',run:()=>show('omni-tools')};
     if(/(?:صندوق أسود|الصندوق الأسود|مركز تشخيص الأعطال|سجل الأعطال|black box|blackbox)/i.test(question))return {label:say('افتح مركز تشخيص الأعطال','Open crash diagnosis center'),run:()=>show('blackbox')};
-    if(/محرر الأكواد|(?:حلل|نسّق|نسق|افحص)\s+json|code editor/i.test(question))return {label:'افتح محرر الأكواد',run:()=>show('workbench')};
+    if(!heartPreview&&/محرر الأكواد|(?:حلل|نسّق|نسق|افحص)\s+json|code editor/i.test(question))return {label:'افتح محرر الأكواد',run:()=>show('workbench')};
     if(/(?:المهام|الإشعارات|notifications)/i.test(question))return {label:'افتح قائمة المهام',run:()=>show('tasks')};
     const requested = question.replace(/^(?:افتحي?|انتقلي? إلى|روح(?:ي)? إلى|open)\s+/iu,'');
     if (requested !== question) {
@@ -1506,7 +1544,7 @@ import {mountHomeSports} from './home-sports.js';
       if(site&&!site.unmatchedSection){
         typedSiteContext=site.context;
         reply(site.text);
-        renderLinaSiteControls(site,{dialog:get('lina'),chat});
+        renderLinaSiteControls(site,{dialog:get('lina'),chat,after:chat.querySelector('.sbi-message-assistant:last-child p')});
         chat.scrollTop=chat.scrollHeight;
         return;
       }
@@ -1738,8 +1776,7 @@ import {mountHomeSports} from './home-sports.js';
   let playback=0, playbackWatchdog=0, speechRequest, manualSpeech;
   function finishManualSpeech(){
     if(!manualSpeech)return;
-    manualSpeech.textContent=say('استمع','Listen');
-    manualSpeech.setAttribute('aria-pressed','false');
+    labelPlayback(manualSpeech,false);
     manualSpeech=undefined;
     if(!voiceOn)setVoiceState('idle');
   }
@@ -1839,8 +1876,7 @@ import {mountHomeSports} from './home-sports.js';
     if(!text){queueListening();return;}
     if(manualButton){
       manualSpeech=manualButton;
-      manualButton.setAttribute('aria-pressed','true');
-      manualButton.textContent=say('أوقف الاستماع','Stop listening');
+      labelPlayback(manualButton,true);
     }
     const useCloud=(cloudVoice||Boolean(manualButton&&cloudReady))&&get('cloud').checked;
     const voices=window.speechSynthesis?.getVoices().filter(item=>item.localService)||[];
@@ -1999,6 +2035,11 @@ import {mountHomeSports} from './home-sports.js';
     message.dir=english?'ltr':'rtl';
     message.textContent=english?'Hi! I’m Lina, your AI assistant at Saudi Byte. How can I help you today? If you’d like to talk with me, press the microphone.':'هلا والله! أنا لينا، مساعدتك الذكية في سعودي بايت. كيف أقدر أساعدك اليوم؟ إذا حبيت تتكلم معي، اضغط على الميكروفون';
   }
+  function openAssistantEntry(){
+    if(intelligence&&intelligencePath()!=='lina')navigateIntelligence('/ai/lina');
+    else openLive();
+    if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();
+  }
   function openLive(){
     const dialog=get('lina');
     dialog.classList.add('lina-live');
@@ -2142,15 +2183,14 @@ import {mountHomeSports} from './home-sports.js';
   window.addEventListener('online',()=>{if(voiceOn)queueListening();});
   myByte=mountMyByte({get,node,say,contents});
   cleanUI=cleanTools({
-    myByte,
+    myByte,hideCode:heartPreview,
     get,node,say,contents,searchItems:()=>[...localSearchItems.values()],
     openPage:path=>{if(!navigateStandalone(new URL(path,location.origin)))location.assign(path);},
     taskCount:()=>tasks.filter(task=>task.state==='running').length,
     serviceState:()=>serviceSummary,
     cloudState:()=>({ready:cloudReady,error:providerError}),
     openLina:text=>{
-      openLive();
-      if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();
+      openAssistantEntry();
       get('chat-input').value=text;
       get('chat-input').focus();
     }
@@ -2161,6 +2201,80 @@ import {mountHomeSports} from './home-sports.js';
     const state=liveOrb.dataset.voice, status=get('lina-state');
     if(state&&[stateLabels[state],englishVoiceStates[state]].includes(status.textContent))status.textContent=(language==='en'?englishVoiceStates:stateLabels)[state];
   });
+  if(heartPreview){
+    for(const link of document.querySelectorAll('[data-sbi-nav]'))link.hidden=false;
+    const brand=document.querySelector('.top .brand');
+    brand.classList.add('sbi-brand');
+    const logo=brand.querySelector('img');
+    logo.src='/nexus/intelligence-sb.webp';
+    logo.width=139;logo.height=64;
+    brand.append(node('span','SAUDI BYTE'));
+    document.body.dataset.sbiEnabled='true';
+    document.querySelector('[data-sbi-legacy-entry]').hidden=true;
+    document.querySelector('.sbi-home-entry').hidden=false;
+    const floating=get('sbi-floating-entry');
+    floating.hidden=false;
+    const headerAssistant=get('header-assistant');
+    const dialog=get('lina');
+    const heading=dialog.querySelector('.sbi-chat-head');
+    const headerActions=node('div','','sbi-chat-header-actions');
+    heading.append(headerActions);
+    headerActions.append(heading.querySelector('.sbi-chat-back'),get('lina-orb-options'));
+    const session=dialog.querySelector('.sbi-chat-session');
+    session.append(get('voice-stop'),get('lina-end'));
+    const attach=get('sbi-lina-attach');
+    attach.hidden=false;
+    attach.onclick=()=>get('lina-live-file').click();
+    const refreshEntry=()=>{
+      const active=dialog.dataset.realtimeSession==='active';
+      floating.href=active||intelligencePath()==='lina'?'/ai/lina':'/ai';
+      floating.dataset.voice=active?'active':'idle';
+      headerAssistant.setAttribute('aria-label',say('افتح محادثة الصوت في SB INTELLIGENCE','Open SB INTELLIGENCE voice chat'));
+    };
+    new MutationObserver(refreshEntry).observe(dialog,{attributes:true,attributeFilter:['data-realtime-session','class']});
+    window.addEventListener('popstate',refreshEntry);
+    get('nexus-language').addEventListener('click',refreshEntry);
+    floating.addEventListener('click',event=>{
+      if(intelligencePath()!=='lina'||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      openAssistantEntry();
+    });
+    refreshEntry();
+    const oldCodeOption=get('lina-mode').querySelector('[value=code]');
+    if(oldCodeOption)oldCodeOption.hidden=true;
+    let voiceChoiceSet=false;
+    const openIntelligenceLina=()=>{
+      openLive();
+      if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();
+      if(!voiceChoiceSet){
+        voiceChoiceSet=true;
+        if(get('voice-language').value!=='en-US')setVoiceLanguage('en-US');
+      }
+    };
+    intelligence=mountIntelligence({
+      get,say,show,navigate:navigateIntelligence,openLina:openIntelligenceLina,
+      canChat:()=>Boolean(cloudReady),
+      runHealth:async()=>{
+        const task=scan(false);
+        await task.settled;
+        return task.state==='done'?get('health-result').textContent:null;
+      },
+      setLinaThread:messages=>{
+        if(get('lina').dataset.realtimeSession==='active')get('lina-end').click();
+        typedSiteRequest?.abort();typedSiteContext=undefined;
+        turns=messages.slice(-40);
+        chat.replaceChildren();
+        for(const turn of turns)renderTurn(turn.role,turn.text);
+        remember();
+      },
+      toolbox:tool=>{
+        const url=new URL('/nexus/toolbox.html#'+tool,location.origin);
+        if(!navigateStandalone(url))navigateIntelligence('/#page=toolbox&tool='+tool);
+      }
+    });
+    document.addEventListener('sbi-voice-level',event=>intelligence?.reportWave(event.detail));
+    syncSection();
+  }
   mountHomeSports({get,node,say});
   openLinkedPanel();
 })();
