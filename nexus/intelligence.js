@@ -1,14 +1,16 @@
 import {mountInlineTools} from './intelligence-tools.mjs';
 import {mountSpace,storeSpaceBlob} from './intelligence-space.mjs';
+import {mountAttachment} from './intelligence-attachment.mjs';
+import {legacyConversationKey} from './omni-history.js';
 import {appendMessage,messageIcon} from './intelligence-message.mjs';
 import {answerLinaSite,renderLinaSiteControls,normalizeLinaTranscript} from './lina-site.mjs';
 import {diagnosis,identify} from './blackbox-pro.mjs';
 
-export const intelligenceRoutes=Object.freeze({'/ai':'choose','/ai/lina':'lina','/ai/majed':'majed'});
+export const intelligenceRoutes=Object.freeze({'/ai':'choose','/ai/lina':'lina','/ai/majed':'majed','/ai/space':'space'});
 const routeFor={lina:'/ai/lina',majed:'/ai/majed'};
 const conversationKey='sb-intelligence-conversations-v1';
 const reminderKey='sb-intelligence-reminders-v1';
-const fileTypes='.pdf,.jpg,.jpeg,.png,.webp,.txt,.docx,.xlsx,.pptx';
+const fileTypes='.pdf,.jpg,.jpeg,.png,.webp,.txt,.tsv,.docx,.xlsx,.pptx';
 const alertCopy=['الملفات والمحادثات المحفوظة هنا على هذا المتصفح فقط. امسحها من اللوحة أو صدّرها قبل مسح بيانات الموقع.','Saved files and chats stay in this browser. Remove or export them here before clearing site data.'];
 const limitsCopy=['لا يمكن للمتصفح قراءة درجات الحرارة أو سجلات النظام المحمية أو فحص الفيروسات والتعريفات.','The browser cannot read hardware temperatures or protected logs, or scan for viruses or drivers.'];
 
@@ -34,32 +36,19 @@ export function majedLocalReply(question,english){
   return '';
 }
 
-export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setLinaThread,openLinaSettings,canChat,imageWorkflow,linaImageContext}){
+export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setLinaThread,openLinaSettings,canChat,imageWorkflow,linaImageContext,attachLina}){
   const root=get('sb-intelligence'), panel=get('sbi-panel'), body=get('sbi-panel-content'), message=get('sbi-panel-status');
   const dialog=get('lina'), majed=get('sbi-majed'), chat=get('sbi-majed-chat'), input=get('sbi-majed-input');
-  let view='',activePanel='',majedMessages=[],savedThread,majedController,majedContext;
+  let view='',activePanel='',lastPersona='lina',majedMessages=[],savedThread={},majedController,majedContext;
   let majedConsent=false,reminderTimer,majedImageMode=null;
   const majedStatus=get('sbi-majed-status');
   const majedStop=get('sbi-majed-stop');
   const majedAttachment=get('sbi-majed-attachment');
   const majedFile=get('sbi-majed-file');
   majedAttachment.accept=fileTypes;
-  function clearMajedAttachment(){
-    majedAttachment.value='';
-    majedFile.hidden=true;
-    get('sbi-majed-file-result').textContent='';
-  }
-  get('sbi-majed-clear-file').onclick=clearMajedAttachment;
-  majedAttachment.addEventListener('change',()=>{
-    const file=majedAttachment.files[0];
-    if(!file||file.size>40*1024*1024){clearMajedAttachment();return;}
-    get('sbi-majed-file-name').textContent=file.name;
-    majedFile.hidden=false;
-  });
-  get('sbi-majed-save-file').onclick=()=>{
-    const file=majedAttachment.files[0];
-    if(file)void storeSpaceBlob(file,file.name,get('sbi-majed-file-result'),say);
-  };
+  const majedFileUI=mountAttachment({input:majedAttachment,root:majedFile,say,limit:20*1024*1024,
+    save:(file,notice)=>storeSpaceBlob(file,file.name,notice,say)});
+  const clearMajedAttachment=majedFileUI.clear;
   const majedImageContext={
     chat,append:addMajed,attachment:()=>majedAttachment.files[0],
     status:text=>appendMessage(chat,'majed','assistant',text),
@@ -122,7 +111,7 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
 
   function updateMajedStatus(){
     majedStatus.textContent=majedController?say('يفكّر…','Thinking…'):dictation?say('الإملاء المحلي قيد الاستماع…','Listening for on-device dictation…'):
-      say('جاهز للكتابة. صوت ماجد الرجولي بانتظار الاختبار والاعتماد.','Ready to type. Majed’s male voice awaits testing and approval.');
+      say('جاهز للكتابة.','Ready to type.');
     majedStop.disabled=!majedController;
   }
   const t=([ar,en])=>say(ar,en);
@@ -139,7 +128,7 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
     element.addEventListener('click',action);
     return element;
   };
-  const current=()=>view==='majed'?'majed':'lina';
+  const current=()=>lastPersona;
 
   function updateLanguage(){
     updateMajedStatus();
@@ -154,7 +143,9 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
       element.setAttribute('aria-label',say('رسالتك','Your message'));
     }
     get('sbi-panel').querySelector('[data-close]').setAttribute('aria-label',say('إغلاق','Close'));
-    if(panel.open&&['settings','favorites'].includes(activePanel))openPanel(activePanel);
+    if(panel.open&&['settings','favorites','conversations','files'].includes(activePanel))openPanel(activePanel);
+    if(view==='space')renderSpace();
+    majedFileUI.refresh();
     if(!composerTools.hidden)renderTools();
   }
 
@@ -193,14 +184,31 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
   function newChat(persona){
     if(persona==='majed')restoreMajed([]);
     else setLinaThread([]);
-    savedThread=undefined;
+    delete savedThread[persona];
     navigate(routeFor[persona]);
   }
 
-  const conversationList=()=>loadList(conversationKey).filter(x=>typeof x.id==='string'&&typeof x.title==='string'&&['lina','majed'].includes(x.persona)&&Array.isArray(x.turns));
+  const storedChats=()=>loadList(conversationKey).filter(x=>typeof x?.id==='string'&&typeof x.title==='string'&&['lina','majed'].includes(x.persona)&&Array.isArray(x.turns));
+  const legacyChats=()=>loadList(legacyConversationKey).filter(x=>typeof x?.id==='string'&&typeof x.title==='string'&&Array.isArray(x.turns));
+  const conversationList=()=>[
+    ...storedChats(),...legacyChats().map(x=>({...x,persona:'lina',id:'legacy:'+x.id}))
+  ].map(item=>({...item,turns:safeMessages(item.turns)}));
+  function changeConversation(id,patch){
+    const legacy=id.startsWith('legacy:');
+    const key=legacy?legacyConversationKey:conversationKey;
+    const actualId=legacy?id.slice(7):id;
+    const records=legacy?legacyChats():storedChats();
+    return saveList(key,patch?records.map(x=>x.id===actualId?{...x,...patch}:x):records.filter(x=>x.id!==actualId));
+  }
   function openConversation(item){
+    if(item.persona==='lina'&&get('lina-private').checked){
+      reportStatus(say('أوقف المحادثة الخاصة قبل فتح محادثة محفوظة.','End private mode before opening a saved chat.'));
+      return;
+    }
+    if(item.persona==='lina'&&dialog.dataset.realtimeSession==='active'&&
+      !confirm(say('فتح محادثة محفوظة ينهي جلسة لينا الصوتية الحالية. هل تتابع؟','Opening a saved chat ends Lina’s current voice session. Continue?')))return;
     if(item.persona==='majed')restoreMajed(item.turns);else setLinaThread(item.turns);
-    savedThread=item.id;
+    savedThread[item.persona]=item.id;
     if(panel.open)panel.close();
     navigate(routeFor[item.persona]);
   }
@@ -211,30 +219,19 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
       .filter(line=>!line.dataset.interrupted).map(line=>({role:line.classList.contains('user')?'user':'assistant',text:line.textContent})));
     if(!turns.length){notice.textContent=say('ابدأ محادثة أولًا.','Start a chat first.');return false;}
     if(!confirm(say('تحفظ المحادثة على هذا المتصفح فقط. هل توافق؟','Save this conversation on this browser only?')))return false;
-    const records=conversationList(),old=records.find(x=>x.id===savedThread&&x.persona===persona);
-    const item={id:old?.id??crypto.randomUUID(),persona,turns,star:old?.star===true,created:Date.now(),title:turns.find(x=>x.role==='user')?.text.slice(0,75)??persona};
+    const records=storedChats(),old=conversationList().find(x=>x.id===savedThread[persona]&&x.persona===persona);
+    const item={id:old?.id??crypto.randomUUID(),persona,turns,star:old?.star===true,created:Date.now(),title:old?.title??turns.find(x=>x.role==='user')?.text.slice(0,75)??persona};
     if(records.length>=20&&!old){notice.textContent=say('احذف محادثة قديمة لحفظ محادثة جديدة.','Remove a saved chat to make room.');return false;}
-    if(!saveList(conversationKey,[item,...records.filter(x=>x.id!==item.id)])){notice.textContent=say('تعذّر الحفظ المحلي.','Local saving failed.');return false;}
-    savedThread=item.id;
+    const saved=old?changeConversation(old.id,{turns,created:item.created}):saveList(conversationKey,[item,...records]);
+    if(!saved){notice.textContent=say('تعذّر الحفظ المحلي.','Local saving failed.');return false;}
+    savedThread[persona]=item.id;
     notice.textContent=say('حُفظت المحادثة محليًا.','Chat saved on this browser.');
     return true;
   }
-  function favorites(){
-    opening('favorites',say('المفضلة','Favorites'));
-    const records=conversationList();
-    for(const item of records){
-      const row=make('p',item.title);
-      if(item.star)row.append(button(say('افتح','Open'),()=>openConversation(item)));
-      row.append(button(item.star?say('إزالة من المفضلة','Unfavorite'):say('إضافة إلى المفضلة','Favorite'),()=>{
-        item.star=!item.star;
-        if(saveList(conversationKey,records))favorites();
-      }));
-      body.append(row);
-    }
-  }
-  const space=mountSpace({
-    say,opening,body,panel,conversationList,openConversation,saveConversation,
-    deleteConversation:id=>saveList(conversationKey,conversationList().filter(x=>x.id!==id)),
+  const libraryOptions={
+    say,conversationList,openConversation,saveConversation,
+    storageKeys:[conversationKey,legacyConversationKey,'sb-intelligence-projects-v1'],
+    updateConversation:changeConversation,deleteConversation:id=>changeConversation(id,null),
     saveProjectReminder:(title,at)=>{
       const records=loadList(reminderKey);
       if(records.length>=20)return false;
@@ -242,15 +239,41 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
       return saveList(reminderKey,[...records,{id:crypto.randomUUID(),title,at,done:false}]);
     },
     openDraft:draft=>{
-      if(view==='choose')navigate('/ai/lina');
-      const ctx=current()==='majed'?majedImageContext:linaImageContext;
-      panel.close();
-      inlineTools.open('documents',ctx,{draft});
+      const persona=current();
+      if(panel.open)panel.close();
+      navigate(routeFor[persona]);
+      inlineTools.open('documents',persona==='majed'?majedImageContext:linaImageContext,{draft});
+    },
+    openProjectPage:id=>showSpace('project',id),
+    localFile:file=>{
+      const mime={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',pdf:'application/pdf',txt:'text/plain'};
+      const type=mime[file.name.toLowerCase().split('.').at(-1)]||'application/octet-stream';
+      const copy=new File([file.blob],file.name,{type});
+      const persona=current();
+      if(panel.open)panel.close();
+      navigate(routeFor[persona]);
+      if(persona==='majed')majedFileUI.select(copy);
+      else attachLina(copy);
     }
-  });
+  };
+  const lists=mountSpace({...libraryOptions,opening,body,panel});
+  const spacePage=get('sbi-space-page');
+  const space=mountSpace({...libraryOptions,body:spacePage,panel:{get open(){return !spacePage.hidden;},addEventListener(){}},opening:()=>spacePage.replaceChildren()});
+  let spaceCategory='all',spaceProjectId;
+  function showSpace(category='all',projectId){
+    spaceCategory=category;
+    spaceProjectId=projectId;
+    if(panel.open)panel.close();
+    if(view==='space')renderSpace();
+    else navigate('/ai/space');
+  }
+  function renderSpace(){
+    if(spaceProjectId)void space.project(spaceProjectId);
+    else void space.open('space',spaceCategory);
+  }
   const inlineTools=mountInlineTools({say,runHealth,
     saveToSpace:(blob,name,notice,draft)=>storeSpaceBlob(blob,name,notice,say,draft),
-    openSpace:()=>space.open(),openProjects:()=>space.open('project'),openReminders:reminders
+    openSpace:()=>showSpace(),openProjects:()=>showSpace('project'),openReminders:reminders
   });
 
   function drawing(conversation){
@@ -328,19 +351,6 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
     body.append(list,button(say('افتح لوحة المهام','Open task center'),()=>{panel.close();show('tasks');}));
   }
 
-  const capabilities={
-    verified:[['CHAT · LIVE','لينا: النص وHEART الإنجليزي؛ ماجد: نص','Lina: text and English HEART; Majed: text'],
-      ['DOCUMENTS · SHEETS · SLIDES','تحرير وتصدير ملفات بسيطة محليًا','Simple editing and export on this device'],
-      ['MEMORY · LIBRARY · TASKS · PRIVACY · OFFLINE','حفظ اختياري، ملفات، مهام وتذكيرات أثناء فتح الصفحة','Opt-in storage, files, tasks and reminders while the page is open'],
-      ['COMMAND CENTER · STUDIO','لوحة المهام؛ رسم محلي وتحويل الصور','Task panel, local sketching and image conversion']],
-    constrained:[['VISION · TRANSLATE · RESEARCH','تحليل وترجمة عبر المزوّد الحالي بموافقتك؛ بحث ويب ومصادر عامة','Analysis and translation via the current provider with consent; web and public sources'],
-      ['PROJECTS · DIGITAL TWIN · SMART SHOPPER','مساحة العمل ومقارنة مواصفات الجهاز','Workspace and hardware comparison'],
-      ['TIME MACHINE · LEARN','تراجع عن آخر تعديل في الرسم؛ شرح عبر المحادثة','Undo the last drawing change; tutoring through chat']],
-    unavailable:[['VIDEO · CONNECT · AGENTS · AUTOMATION · LIFE','توليد الفيديو والربط والوكلاء المستقلون والأتمتة الخلفية غير متاحة','Video generation, connectors, autonomous agents and background automation are unavailable'],
-      ['DEEP RESEARCH · LIVE TRANSLATOR','لا تتوفر دراسة آلية ممتدة أو ترجمة فورية مثبتة في هذه النسخة','Autonomous deep research and verified live interpretation are unavailable'],
-      ['VOICE','صوت ماجد وصوت لينا بالعربية غير متاحين في هذه النسخة','Majed voice and Arabic Lina voice are unavailable in this version']]
-  };
-
   function settings(){
     opening('settings',say('الإعدادات','Settings'));
     const consent=make('input');consent.type='checkbox';consent.checked=majedConsent;
@@ -348,14 +358,6 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
     const label=make('label');label.append(consent,document.createTextNode(say(' أوافق على إرسال نص رسالتي وسياقها إلى مزوّد المحادثة الحالي لماجد.',' Allow Majed to send my message and conversation context to the existing chat provider.')));
     body.append(label,make('p',t(alertCopy)),make('p',say('صوت لينا HEART يدعم الإنجليزية. إغلاق الصفحة ينهي جلسة الميكروفون والتذكيرات.','Lina HEART is available in English. Closing this page ends microphone capture and reminders.')),
       button(say('إعدادات لينا','Lina settings'),()=>{panel.close();navigate('/ai/lina');openLinaSettings();}));
-    for(const [status,ar,en] of [['verified','تعمل ضمن النطاق الموضح','Available within this scope'],['constrained','مشروطة أو تجريبية','Conditional or experimental'],['unavailable','غير متاحة','Unavailable']]){
-      const group=make('details');group.append(make('summary',say(ar,en)));
-      const list=make('ul');
-      for(const [name,ar,english] of capabilities[status]){
-        const item=make('li');item.append(make('strong',name),document.createTextNode(' — '+say(ar,english)));list.append(item);
-      }
-      group.append(list);body.append(group);
-    }
   }
 
   const tools=[
@@ -435,9 +437,8 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
 
   function openPanel(name){
     if(!view)return;
-    if(name==='conversations')void space.open('chat');
-    else if(name==='favorites')favorites();
-    else if(name==='files'||name==='library')void space.open();
+    if(['conversations','favorites','files'].includes(name))void lists.open(name);
+    else if(name==='library')showSpace();
     else if(name==='settings')settings();
     else if(name==='design')drawing();
     else if(name==='reminders')reminders();
@@ -462,7 +463,7 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
     if(value==='design'){drawing(ctx);return;}
     if(inlineTools.open(value,ctx))return;
     if(value==='voice'){get('lina-mic').focus();return;}
-    if(value==='attach')get('lina-live-file').click();
+    if(value==='attach')get('attachment').click();
 
   }
 
@@ -497,6 +498,23 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
       majedImageMode=null;
       input.placeholder=say('اكتب رسالتك هنا…','Write your message…');
       imageWorkflow.run(question,majedImageContext,{intent:imageOperation});
+      return;
+    }
+    const file=majedAttachment.files[0];
+    if(file){
+      try{
+        let text='';
+        if(/\.(?:docx|xlsx|pptx)$/i.test(file.name)){
+          const {previewOffice}=await import('./intelligence-processing.mjs');
+          text=await previewOffice(file,file.name);
+        }else if(/\.(?:txt|tsv)$/i.test(file.name))text=(await file.slice(0,12000).text()).trim();
+        if(!text){
+          addMajed('assistant',say('لا تتوفر قراءة نصية لهذا المرفق في ماجد. استخدم أداة PDF للدمج واستخراج الصفحات، أو احفظه في الملفات للمعاينة.','Majed cannot read this attachment as text. Use the PDF tool to merge or extract pages, or save it to Files to preview it.'));
+          return;
+        }
+        const report=addMajed('assistant',say('النص المستخرج محليًا من ','Text extracted locally from ')+file.name);
+        report.closest('.sbi-message-body').append(make('pre',text.slice(0,12000)));
+      }catch{addMajed('assistant',say('تعذّرت قراءة المرفق المحلي.','Could not read the local attachment.'));}
       return;
     }
     const controller=new AbortController();
@@ -541,10 +559,13 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
     sync(next){
       if(view===next)return;
       closeTools();
+      if(view==='space'){space.close();spaceProjectId=undefined;}
       view=next;
+      if(view==='lina'||view==='majed')lastPersona=view;
+      if(panel.open)panel.close();
       root.hidden=!view;
       if(view)document.body.dataset.sbIntelligence=view;else delete document.body.dataset.sbIntelligence;
-      for(const [id,route] of [['sbi-chooser','choose'],['sbi-lina-space','lina'],['sbi-majed','majed']])get(id).hidden=view!==route;
+      for(const [id,route] of [['sbi-chooser','choose'],['sbi-lina-space','lina'],['sbi-majed','majed'],['sbi-space-page','space']])get(id).hidden=view!==route;
       for(const link of document.querySelectorAll('[data-sbi-nav]')){
         if(view)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
       }

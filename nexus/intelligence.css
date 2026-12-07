@@ -447,3 +447,89 @@ body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-send {
 @media(max-width:760px) {
  .sbi-chat-log .sbi-message-body:has(.sbi-inline-tool) { width:100%;max-width:calc(100% - 42px) }
 }
+
+.sbi-space-page {
+ direction:inherit;min-height:calc(100svh - 107px);background:#090909;
+ color:#fff;border:1px solid #373030;border-radius:24px;padding:clamp(13px,3vw,42px);
+ color-scheme:dark;overflow-wrap:anywhere
+}
+.sbi-main:has(.sbi-space-page:not([hidden])) { direction:inherit }
+html[dir=rtl] .sbi-space-page { direction:rtl }
+.sbi-library-head { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px }
+.sbi-library-head:empty { display:none }
+.sbi-library-head h1 { font-size:clamp(24px,3vw,43px);margin:0;direction:ltr }
+.sbi-library-head button,.sbi-library-tabs button,.sbi-library-cards button,.sbi-space-preview button {
+ min-height:44px;border:1px solid #4e3030;border-radius:10px;background:#181818;color:#fff;padding:7px 13px;font:inherit
+}
+.sbi-library-head button,.sbi-library-tabs button[aria-pressed=true] { background:#ae1026;border-color:#ec3953;color:#fff }
+.sbi-space-filters { grid-template-columns:minmax(145px,1.5fr) minmax(110px,.55fr) minmax(130px,1fr);align-items:end }
+.sbi-space-filters input[type=search] { min-height:44px;background:#101010;border-color:#474141;border-radius:24px;padding-inline:14px }
+.sbi-space-filters :is(input,select) { width:100%;color-scheme:dark }
+.sbi-library-tabs { display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 }
+.sbi-library-tabs button { min-height:40px;border-radius:999px;padding:5px 14px }
+.sbi-library-cards { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 24px }
+.sbi-library-cards button { display:grid;justify-items:center;align-content:center;gap:7px;min-height:92px;border-color:#242222 }
+.sbi-library-cards svg,.sbi-library-item svg { color:#fb4958 }
+.sbi-library-results-title { font-size:1.25rem;margin:8px 0 11px }
+.sbi-space-items article { display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:center;border:0;border-bottom:1px solid #303030;border-radius:0;background:transparent;padding:11px 4px }
+.sbi-library-item { display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;min-width:0 }
+.sbi-library-item svg { grid-row:span 2;width:21px;height:21px }
+.sbi-library-item small { margin:0;color:#d1d5db }
+.sbi-library-actions { display:flex;gap:5px;flex-wrap:wrap }
+.sbi-library-actions button { background:#171717;margin:0;border-color:#5a3737 }
+.sbi-space-preview:not(:empty),.sbi-library-storage { margin-top:19px;padding:13px;border-top:1px solid #333 }
+.sbi-library-storage h2 { font-size:1.05rem }
+.sbi-library-storage p { color:#d1d5db;margin:5px 0 }
+.sbi-library-storage progress { width:100%;height:8px;accent-color:#eb1633 }
+.sbi-file-chip { flex-wrap:wrap;margin-left:auto;margin-right:0;gap:7px 10px;max-height:28svh;overflow:auto }
+html[dir=rtl] #lina .sbi-file-chip { direction:rtl }
+.sbi-attachment-preview:empty { display:none }
+.sbi-attachment-preview :is(img,video) { display:block;width:clamp(64px,11vw,132px);height:clamp(52px,11vh,104px);object-fit:contain;border-radius:7px;background:#090909 }
+.sbi-attachment-info { display:grid;min-width:0;overflow-wrap:anywhere }
+.sbi-attachment-info [data-state=ready] { color:#98dfa5 }
+.sbi-attachment-info [data-state=size],.sbi-attachment-info [data-state=unreadable] { color:#ffb9bf }
+#lina.lina-mini #sbi-lina-file,#sbi-lina-settings-panel [hidden] { display:none!important }
+@media(max-width:630px) {
+ .sbi-space-filters { grid-template-columns:1fr 1fr }
+ .sbi-space-filters label:first-child { grid-column:1/-1 }
+ .sbi-library-cards button { padding:5px;min-height:64px;font-size:.82rem }
+ .sbi-file-chip button { padding-inline:7px }
+}
+.sbi-library-item-menu { min-width:40px }
+.sbi-library-item-menu summary { display:grid;place-items:center;width:40px;height:40px;border:1px solid #393131;border-radius:9px;cursor:pointer;list-style:none }
+.sbi-library-item-menu summary::-webkit-details-marker { display:none }
+.sbi-library-item-menu[open] { flex-basis:100% }
+.sbi-library-item-menu .sbi-library-actions { margin-top:7px }
+
+.sbi-space-filters > button { min-height:44px;border:1px solid #734040;border-radius:10px;background:#181818;color:#fff;padding:7px 11px }
+#lina .sbi-file-chip button { text-decoration:none }
+@media(max-width:520px) {
+ .sbi-sidebar { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible }
+ .sbi-sidebar button,.sbi-sidebar .sbi-start { min-width:0;min-height:38px;justify-content:center;white-space:normal;text-align:center;padding:3px;line-height:1.15 }
+ .sbi-sidebar button b { margin:0 }
+ body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) { --sbi-chat-top:154px }
+}
+@media(min-width:761px) and (max-width:940px) {
+ body[data-sb-intelligence] .sbi-sidebar .sbi-start { padding-inline:8px;gap:6px;font-size:.85rem;min-width:0 }
+ body[data-sb-intelligence] .sbi-sidebar .sbi-start svg { width:19px;height:19px }
+}
+
+.sbi-library-thumbnail { grid-row:span 2;display:grid;place-items:center;width:52px;height:52px;padding:0;overflow:hidden;
+ border:1px solid #513737;border-radius:8px;background:#171717 }
+.sbi-library-thumbnail img { width:100%;height:100%;object-fit:contain }
+.sbi-library-thumbnail svg { grid-row:auto }
+.sbi-file-chip {
+ flex-wrap:nowrap;gap:6px;padding:4px 6px;border-radius:8px;width:fit-content;min-width:0;
+ max-width:min(100%,490px);font-size:.69em;line-height:1.2
+}
+.sbi-file-chip .sbi-attachment-preview { flex:none;max-width:100% }
+.sbi-attachment-preview :is(img,video) { width:clamp(42px,8vw,56px);height:42px }
+.sbi-attachment-preview audio { max-width:100%;width:150px;height:32px }
+.sbi-file-chip:has(audio) { flex-wrap:wrap }
+.sbi-attachment-info [data-attachment-name] { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.sbi-file-chip button:is([data-attachment-save],[data-attachment-remove]) {
+ display:grid;place-items:center;flex:none;width:36px;height:36px;min-height:36px;margin:0;padding:0
+}
+.sbi-file-chip button[hidden] { display:none }
+.sbi-file-chip [data-attachment-save] svg { width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6 }
+.sbi-file-chip [data-attachment-remove] { font-size:1.65em }

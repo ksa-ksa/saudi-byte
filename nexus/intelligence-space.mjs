@@ -1,4 +1,4 @@
-import {listLocalFiles,removeLocalFile,storeLocalFile,saveLocal} from './intelligence-files.js';
+import {listLocalFiles,removeLocalFile,storeLocalFile,saveLocal,libraryLimits,favoriteLocalFile} from './intelligence-files.js';
 
 const projectKey='sb-intelligence-projects-v1';
 const fileTypes='.pdf,.jpg,.jpeg,.png,.webp,.txt,.tsv,.docx,.xlsx,.pptx';
@@ -19,16 +19,27 @@ export async function storeSpaceBlob(blob,name,notice,say,draft){
  }catch{notice.textContent=say('تعذّر الحفظ المحلي. تحقق من نوع الملف والمساحة المتاحة.','Could not save locally. Check the file type and available storage.');}
 }
 
-export function mountSpace({say,opening,body,panel,conversationList,openConversation,deleteConversation,saveConversation,saveProjectReminder,openDraft}){
+export function mountSpace({say,opening,body,panel,conversationList,openConversation,deleteConversation,saveConversation,saveProjectReminder,openDraft,updateConversation,storageKeys,localFile,openProjectPage}){
  const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
  const button=(text,run)=>{const b=el('button',text);b.type='button';b.onclick=run;return b;};
  const input=(parent,label,tag='input')=>{const wrap=el('label',label),n=el(tag);wrap.append(n);parent.append(wrap);return n;};
- let previews=[],epoch=0;
+ let previews=[],epoch=0,previewController;
+ const thumbnailUrls=new Set();
+ const fileKinds=['image','document','sheet','slides'];
  const labels={all:['الكل','All'],chat:['المحادثات','Chats'],image:['الصور','Images'],document:['المستندات','Documents'],sheet:['الجداول','Sheets'],slides:['العروض','Slides'],project:['المشاريع','Projects']};
  const nameOf=kind=>say(...labels[kind]);
- function clearPreviews(){for(const url of previews)URL.revokeObjectURL(url);previews=[];}
- panel.addEventListener('close',()=>{epoch++;clearPreviews();});
- function size(file){return Math.ceil(file.blob.size/1024)+' KB';}
+ function clearPreviews(){previewController?.abort();for(const url of previews)URL.revokeObjectURL(url);previews=[];}
+ function clearThumbnails(){for(const url of thumbnailUrls)URL.revokeObjectURL(url);thumbnailUrls.clear();}
+ panel.addEventListener('close',()=>{epoch++;clearPreviews();clearThumbnails();});
+ const size=bytes=>new Intl.NumberFormat(say('ar-SA','en'),{maximumFractionDigits:1}).format(bytes/(bytes>=1048576?1048576:1024))+' '+(bytes>=1048576?'MB':'KB');
+ const symbol=(name)=>{
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const use=document.createElementNS(svg.namespaceURI,'use');
+  svg.setAttribute('aria-hidden','true');use.setAttribute('href','#i-'+name);svg.append(use);return svg;
+ };
+ const icons={chat:'message',image:'sbi-image',document:'sbi-file',sheet:'grid-menu',slides:'film',project:'sbi-folder'};
+ function close(){epoch++;clearPreviews();clearThumbnails();body.replaceChildren();}
+
  function persist(list,notice){
   try{localStorage.setItem(projectKey,JSON.stringify(list));return true;}
   catch{notice.textContent=say('تعذّر حفظ المشروع في هذا المتصفح.','Could not save the project on this browser.');return false;}
@@ -40,98 +51,217 @@ export function mountSpace({say,opening,body,panel,conversationList,openConversa
   img.src=URL.createObjectURL(file.blob.slice(0,file.blob.size,type));
   previews.push(img.src);return img;
  }
- async function open(category='all'){
+ async function open(scope='space',category='all'){
   const version=++epoch;
   clearPreviews();
-  opening('space','SB SPACE');
-  body.append(el('p',say('الحفظ اختياري على هذا المتصفح. مسح بيانات الموقع يحذف النسخ المحلية؛ نزّل ما تريد الاحتفاظ به.','Saving is optional on this browser. Clearing site data removes local copies; download anything you want to keep.')));
+  clearThumbnails();
+  const full=scope==='space', chats=scope==='conversations', favorites=scope==='favorites';
+  const categories=full||favorites?Object.keys(labels):chats?['chat']:['all',...fileKinds];
+  const title=scope==='conversations'?nameOf('chat'):scope==='favorites'?say('المفضلة','Favorites'):scope==='files'?say('الملفات','Files'):'SB SPACE';
+  opening(scope,title);
+  const intro=el('div');intro.className='sbi-library-head';
+  if(full)intro.append(el('h1','SB SPACE'));
+  if(full)intro.append(button(say('إنشاء مشروع +','Create project +'),()=>project()));
+  if(scope==='conversations')intro.append(button(say('احفظ المحادثة الحالية','Save current chat'),async()=>{if(saveConversation(notice))await refresh();}));
+  body.append(intro);
   const controls=el('div');controls.className='sbi-space-filters';
-  const find=input(controls,say('بحث','Search')),filter=input(controls,say('التصنيف','Category'),'select'),sort=input(controls,say('الفرز','Sort'),'select');
-  const list=el('div');list.className='sbi-space-items';
-  const preview=el('div');preview.className='sbi-space-preview';
-  const notice=el('p');notice.setAttribute('role','status');
-  for(const key of Object.keys(labels)){const option=el('option',nameOf(key));option.value=key;filter.append(option);}
+  const find=input(controls,say('بحث','Search'));
+  find.type='search';find.dir='auto';find.placeholder=say('ابحث بالاسم أو نص المحادثة…','Search titles or chat messages…');
+  const sort=input(controls,say('الفرز','Sort'),'select');
   for(const [key,ar,en] of [['new','الأحدث','Newest'],['old','الأقدم','Oldest'],['name','حسب الاسم','Name']]){
    const option=el('option',say(ar,en));option.value=key;sort.append(option);
   }
-  filter.value=category;
-  const add=input(controls,say('استورد ملفًا إلى المكتبة','Import a local file'));
-  add.type='file';add.accept=fileTypes;
-  add.onchange=async()=>{if(add.files[0])await storeSpaceBlob(add.files[0],add.files[0].name,notice,say);await refresh();};
-  controls.append(button(say('إنشاء مشروع','Create project'),()=>project()),button(say('احفظ المحادثة الحالية','Save current chat'),async()=>{
-   if(saveConversation(notice))await refresh();
-  }));
-  body.append(controls,notice,list,preview);
+  if(full||scope==='files'){
+   const add=el('input');add.type='file';add.accept=fileTypes;add.hidden=true;
+   controls.append(button(say('استورد ملفًا','Import a local file'),()=>add.click()),add);
+   add.onchange=async()=>{if(add.files[0])await storeSpaceBlob(add.files[0],add.files[0].name,notice,say);add.value='';await refresh();};
+  }
+  body.append(controls);
+  let selected=categories.includes(category)?category:categories[0];
+  const tabs=el('div');tabs.className='sbi-library-tabs';
+  if(categories.length>1)body.append(tabs);
+  if(full){
+   const cards=el('div');cards.className='sbi-library-cards';
+   for(const kind of ['document','image','project']){
+    const card=button(nameOf(kind),()=>setCategory(kind));card.prepend(symbol(icons[kind]));cards.append(card);
+   }
+   body.append(cards);
+  }
+  const resultsHeading=el('h2');resultsHeading.className='sbi-library-results-title';
+  const list=el('div');list.className='sbi-space-items';
+  const preview=el('section');preview.className='sbi-space-preview';preview.tabIndex=-1;
+  const notice=el('p');notice.setAttribute('role','status');
+  const storage=el('section');storage.className='sbi-library-storage';
+  body.append(notice,resultsHeading,list,preview);
+  if(full)body.append(storage);
   let rows=[];
-  function showPreview(record){
-   clearPreviews();
-   preview.replaceChildren(el('h3',record.title));
+  function resetPreview(){preview.replaceChildren();clearPreviews();}
+  function setCategory(kind){selected=kind;resetPreview();render();}
+  async function showPreview(record){
+   resetPreview();
+   const heading=el('h3',record.title);
+   preview.append(heading,button(say('إغلاق المعاينة','Close preview'),resetPreview));
+   preview.focus();
    if(record.kind==='chat'){
-    const turns=el('ol');for(const turn of record.raw.turns.slice(-10))turns.append(el('li',(turn.role==='user'?say('أنت: ','You: '):'')+turn.text));
+    const turns=el('ol');
+    for(const turn of record.raw.turns)turns.append(el('li',(turn.role==='user'?say('أنت · ','You · '):'')+turn.text));
     preview.append(turns);return;
    }
    const thumbnail=imagePreview(record.raw);
    if(thumbnail){preview.append(thumbnail);return;}
+   const text=el('pre');
    if(record.raw.draft||/\.(?:txt|tsv)$/i.test(record.title)){
-    const text=el('pre');
     preview.append(text);
-    if(record.raw.draft)text.textContent=record.raw.draft.text;
-    else void record.raw.blob.slice(0,12000).text().then(value=>{text.textContent=value;});
+    text.textContent=record.raw.draft?.text??await record.raw.blob.slice(0,12000).text().catch(()=>say('تعذّرت قراءة النص.','Could not read the text.'));
     return;
    }
-   preview.append(el('p',size(record.raw)+' · '+say('نزّل الملف لفتحه في تطبيقه.','Download this file to open it in its application.')));
+   if(/\.pdf$/i.test(record.title)){
+    const status=el('p',say('جارٍ تجهيز الصفحات الأولى…','Preparing the first pages…'));
+    preview.append(status);
+    const controller=new AbortController();
+    previewController=controller;
+    try{
+     const {scannedPdfImage}=await import('./omni-pdf.js');
+     const {attachment,count,total}=await scannedPdfImage(record.raw.blob,controller.signal);
+     if(controller.signal.aborted)return;
+     const file=new Blob([Uint8Array.from(atob(attachment.data),char=>char.charCodeAt(0))],{type:'image/jpeg'});
+     const img=imagePreview({name:record.title+'.jpg',blob:file});
+     img.alt=say('معاينة PDF','PDF preview');
+     status.textContent=say('الصفحات المعروضة: ','Pages shown: ')+count+' / '+total;
+     preview.append(img);
+    }catch{if(!controller.signal.aborted)status.textContent=say('تعذّرت معاينة PDF. نزّل الملف لفتحه.','Could not preview this PDF. Download it to open the file.');}
+    return;
+   }
+   if(/\.(docx|xlsx|pptx)$/i.test(record.title)){
+    preview.append(text);
+    text.textContent=say('جارٍ قراءة المحتوى…','Reading document contents…');
+    try{const {previewOffice}=await import('./intelligence-processing.mjs');text.textContent=await previewOffice(record.raw.blob,record.title)||say('لا يوجد نص للمعاينة.','There is no text to preview.');}
+    catch{text.textContent=say('تعذّرت قراءة المعاينة. نزّل الملف لفتحه في تطبيقه.','Preview could not be read. Download the file to open it in its app.');}
+    return;
+   }
+   preview.append(el('p',size(record.raw.blob.size)));
   }
   function render(){
    if(version!==epoch||!panel.open)return;
    const query=find.value.trim().toLocaleLowerCase();
-   const shown=rows.filter(x=>(filter.value==='all'||x.kind===filter.value)&&x.title.toLocaleLowerCase().includes(query));
+   const shown=rows.filter(x=>(selected==='all'||x.kind===selected)&&
+    (x.title.toLocaleLowerCase().includes(query)||(x.kind==='chat'&&x.raw.turns.some(t=>t.text.toLocaleLowerCase().includes(query)))));
    shown.sort(sort.value==='name'?(a,b)=>a.title.localeCompare(b.title):sort.value==='old'?(a,b)=>a.date-b.date:(a,b)=>b.date-a.date);
+   tabs.replaceChildren(...categories.map(kind=>{
+    const tab=button(nameOf(kind),()=>setCategory(kind));tab.setAttribute('aria-pressed',String(kind===selected));return tab;
+   }));
+   resultsHeading.textContent=full&&selected==='all'&&!query?say('الأعمال الأخيرة','Recent work'):selected==='all'?title:nameOf(selected);
+   clearThumbnails();
    list.replaceChildren();
    for(const item of shown){
-    const row=el('article');
-    row.append(el('strong',item.title),el('small',nameOf(item.kind)));
-    if(item.kind==='project'){row.append(button(say('افتح المشروع','Open project'),()=>project(item.raw.id)));list.append(row);continue;}
-    row.append(button(say('معاينة','Preview'),()=>showPreview(item)));
-    if(item.kind==='chat'){
-     row.append(button(say('افتح المحادثة','Open conversation'),()=>openConversation(item.raw)));
-     row.append(button(say('تنزيل','Download'),()=>saveLocal(new Blob([item.raw.turns.map(t=>t.role+': '+t.text).join('\n\n')],{type:'text/plain'}),'sb-chat.txt')));
-    }else{
-     if(item.raw.draft)row.append(button(say('حرّر نسخة','Edit a copy'),()=>openDraft(item.raw.draft)));
-     row.append(button(say('تنزيل','Download'),()=>saveLocal(item.raw.blob,item.title)));
+    const row=el('article'),identity=el('div'),actions=el('div');
+    identity.className='sbi-library-item';actions.className='sbi-library-actions';
+    const title=el('strong',item.title);title.dir='auto';
+    let icon=symbol(icons[item.kind]);
+    if(full&&item.kind==='image'){
+     const thumbnail=button('',()=>showPreview(item));
+     thumbnail.className='sbi-library-thumbnail';
+     thumbnail.setAttribute('aria-label',say('معاينة الصورة','Preview image')+' · '+item.title);
+     const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';
+     const ext=item.title.toLowerCase().split('.').at(-1);
+     const url=URL.createObjectURL(item.raw.blob.slice(0,item.raw.blob.size,imageMimes[ext]));
+     thumbnailUrls.add(url);
+     img.onerror=()=>{URL.revokeObjectURL(url);thumbnailUrls.delete(url);thumbnail.replaceChildren(symbol('sbi-image'));};
+     img.src=url;
+     thumbnail.append(img);icon=thumbnail;
     }
-    row.append(button(say('حذف','Delete'),async()=>{
+    identity.append(icon,title,el('small',[nameOf(item.kind),item.kind==='chat'?(item.raw.persona==='lina'?say('لينا','Lina'):say('ماجد','Majed')):fileKinds.includes(item.kind)?size(item.raw.blob.size):''].filter(Boolean).join(' · ')));
+    row.append(identity);
+    if(full){
+     const menu=el('details'),summary=el('summary','⋯');
+     menu.className='sbi-library-item-menu';
+     summary.setAttribute('aria-label',say('خيارات العمل','Item actions')+' · '+item.title);
+     menu.append(summary,actions);
+     row.append(menu);
+    }else row.append(actions);
+    const favorite=button(item.raw.star?say('إزالة من المفضلة','Unfavorite'):say('إضافة للمفضلة','Favorite'),()=>toggleFavorite(item));
+    if(item.kind==='project'){
+     actions.append(button(say('افتح المشروع','Open project'),()=>full?project(item.raw.id):openProjectPage(item.raw.id)),favorite);
+     list.append(row);continue;
+    }
+    actions.append(button(say('معاينة','Preview'),()=>showPreview(item)));
+    if(item.kind==='chat'){
+     actions.append(button(say('فتح','Open'),()=>openConversation(item.raw)));
+     actions.append(button(say('إعادة تسمية','Rename'),()=>{
+      const title=prompt(say('اسم المحادثة','Conversation name'),item.title)?.trim().slice(0,80);
+      if(title)mutate(item,{title});
+     }));
+     actions.append(button(say('تنزيل','Download'),()=>saveLocal(new Blob([item.raw.turns.map(t=>t.role+': '+t.text).join('\n\n')],{type:'text/plain'}),'sb-chat.txt')));
+    }else{
+     if(item.raw.draft)actions.append(button(say('حرّر نسخة','Edit a copy'),()=>openDraft(item.raw.draft)));
+     if(fileKinds.includes(item.kind)&&localFile&&scope==='files')actions.append(button(say('أرفق في المحادثة','Attach to chat'),()=>localFile(item.raw)));
+     actions.append(button(say('تنزيل','Download'),()=>saveLocal(item.raw.blob,item.title)));
+    }
+    actions.append(favorite,button(say('حذف','Delete'),async()=>{
      if(!confirm(say('حذف هذا العنصر من التخزين المحلي؟','Delete this item from local storage?')))return;
      try{
       if(item.kind==='chat'){if(!deleteConversation(item.raw.id))throw Error('delete');}
       else await removeLocalFile(item.raw.id);
-      preview.replaceChildren();clearPreviews();await refresh();
+      resetPreview();await refresh();
      }catch{notice.textContent=say('تعذّر حذف العنصر.','Could not delete the item.');}
     }));
     list.append(row);
    }
    if(!shown.length)list.append(el('p',say('لا توجد عناصر مطابقة.','No matching items.')));
   }
+  async function toggleFavorite(item){
+   const star=!item.raw.star;
+   if(item.kind==='chat'){mutate(item,{star});return;}
+   try{
+    if(item.kind==='project'){
+     if(!persist(readProjects().map(row=>row.id===item.raw.id?{...row,star}:row),notice))return;
+    }else await favoriteLocalFile(item.raw.id,star);
+    await refresh();
+   }catch{notice.textContent=say('تعذّر تحديث المفضلة.','Could not update favorites.');}
+  }
+  function mutate(item,patch){
+   if(updateConversation(item.raw.id,patch))void refresh();
+   else notice.textContent=say('تعذّر حفظ التغيير.','Could not save the change.');
+  }
   async function refresh(){
    let files=[];
-   try{files=await listLocalFiles();}catch{notice.textContent=say('تعذّر الوصول إلى مخزن الملفات في هذا المتصفح.','File storage is unavailable in this browser.');}
+   if(!chats){
+    try{files=await listLocalFiles();}catch{notice.textContent=say('تعذّر الوصول إلى مخزن الملفات في هذا المتصفح.','File storage is unavailable in this browser.');}
+   }
+   if(version!==epoch)return;
    rows=[
     ...files.map(raw=>({raw,title:raw.name,date:raw.created,kind:kindOf(raw.name)})),
-    ...conversationList().map(raw=>({raw,title:raw.title,date:raw.created||0,kind:'chat'})),
-    ...readProjects().map(raw=>({raw,title:raw.title,date:raw.updated,kind:'project'}))
-   ];
+    ...(scope==='files'?[]:conversationList().filter(raw=>scope!=='favorites'||raw.star).map(raw=>({raw,title:raw.title,date:raw.created||0,kind:'chat'}))),
+    ...(full||favorites?readProjects().map(raw=>({raw,title:raw.title,date:raw.updated,kind:'project'})):[])
+   ].filter(item=>!favorites||item.raw.star);
    render();
+   if(!full)return;
+   const bytes=files.reduce((total,file)=>total+file.blob.size,0);
+   const metadata=storageKeys.reduce((total,key)=>{
+    try{return total+new Blob([localStorage.getItem(key)||'']).size;}catch{return total;}
+   },0);
+   const budget=el('progress');budget.max=libraryLimits.bytes;budget.value=bytes;
+   budget.setAttribute('aria-label',say('استخدام مساحة الملفات','File space used'));
+   storage.replaceChildren(el('h2',say('التخزين المحلي','Local storage')),el('p',say('المحفوظات: ','Saved data: ')+size(bytes+metadata)),
+    el('p',say('الملفات: ','Files: ')+size(bytes)+' / '+size(libraryLimits.bytes)+' · '+files.length+' / '+libraryLimits.count),budget,
+    el('p',say('يُحفظ ما تختاره على هذا المتصفح فقط. مسح بيانات الموقع يحذف النسخ المحلية.','Items you choose to save stay in this browser. Clearing site data deletes local copies.')));
+   const estimate=await navigator.storage?.estimate?.().catch(()=>null);
+   if(version===epoch&&Number.isFinite(estimate?.quota)&&Number.isFinite(estimate?.usage)){
+    storage.append(el('p',say('المتبقي للموقع حسب تقدير المتصفح: ','Estimated browser space remaining for this site: ')+size(Math.max(0,estimate.quota-estimate.usage))));
+   }
   }
-  find.oninput=filter.onchange=sort.onchange=render;
+  find.oninput=sort.onchange=render;
   await refresh();
  }
  async function project(id){
   const version=++epoch;
   clearPreviews();
+  clearThumbnails();
   const records=readProjects();
   let entry=records.find(x=>x.id===id);
   opening('space',say('مشاريع SB SPACE','SB SPACE Projects'));
   const notice=el('p');notice.setAttribute('role','status');
-  body.append(button(say('جميع المشاريع','All projects'),()=>open('project')),notice);
+  body.append(button(say('جميع المشاريع','All projects'),()=>open('space','project')),notice);
   if(!entry){
    const title=input(body,say('اسم المشروع','Project name'));title.maxLength=100;
    body.append(button(say('أنشئ مشروعًا محليًا','Create local project'),()=>{
@@ -211,8 +341,8 @@ export function mountSpace({say,opening,body,panel,conversationList,openConversa
    }
   }
   body.append(button(say('اربط العنصر','Link item'),()=>{if(link.value&&!entry.links.includes(link.value)&&entry.links.length<60){entry.links.push(link.value);save();showLinks();}}),links,
-   button(say('حذف المشروع','Delete project'),()=>{if(confirm(say('احذف سجل المشروع؟','Delete the project record?'))&&persist(readProjects().filter(x=>x.id!==entry.id),notice))void open('project');}));
+   button(say('حذف المشروع','Delete project'),()=>{if(confirm(say('احذف سجل المشروع؟','Delete the project record?'))&&persist(readProjects().filter(x=>x.id!==entry.id),notice))void open('space','project');}));
   showLinks();
  }
- return {open,project};
+ return {open,project,close};
 }

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {PDFDocument} from 'pdf-lib';
-import {processPDF} from '../nexus/intelligence-processing.mjs';
+import {officeFile} from '../nexus/intelligence-files.js';
+import {processPDF,previewOffice} from '../nexus/intelligence-processing.mjs';
 import {toolIntent,compareResearch} from '../nexus/intelligence-tools.mjs';
 import free from '../lib/intelligence-free-tools.cjs';
 
@@ -13,6 +14,8 @@ test('natural commands route to separate tools with explicit translation targets
  assert.equal(toolIntent('Lina, please run a health check on my computer, analyze its performance').kind,'health');
  assert.equal(toolIntent('Open the anime section on Saudi Byte'),null);
  assert.equal(toolIntent('حللي الصورة').kind,'vision');
+ assert.equal(toolIntent('حلّلي لي هذي الصورة').kind,'vision');
+ assert.equal(toolIntent('ماجد، حلل هالصورة').kind,'vision');
  assert.equal(toolIntent('اصنعي صورة لمنارة'),null);
 });
 
@@ -60,4 +63,31 @@ test('free translation sends only to the zero-price router and handles quota wit
  assert.equal(calls.length,2);
  const denied=await free.freeTool({op:'vision',text:'What is shown?'},'fake',controller.signal,async()=>assert.fail('Must not call the provider'));
  assert.equal(denied.error,'consent');
+});
+
+test('saved Office documents, sheets and presentations preview text without interpreting markup',async()=>{
+ const formats=['docx','xlsx','pptx'];
+ for(const format of formats){
+  const text='تقرير الصيانة <خطوة> & check';
+  const file=new Blob([officeFile(format,text)]);
+  assert.equal(await previewOffice(file,'review.'+format),text);
+ }
+});
+
+test('vision validates real image bytes and only selects a zero-price route after consent',async()=>{
+ const data='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP5sAAAAASUVORK5CYII=';
+ const body={op:'vision',text:'Describe what is visible.',lang:'en',attachment:{mime:'image/png',data}};
+ const signal=new AbortController().signal;
+ const fail=async()=>assert.fail('An unapproved image must not be sent');
+ assert.equal((await free.freeTool(body,'fake',signal,fail)).error,'consent');
+ assert.equal((await free.freeTool({...body,attachmentConsent:true,attachment:{mime:'image/jpeg',data}},'fake',signal,fail)).error,'invalid_attachment');
+ const result=await free.freeTool({...body,attachmentConsent:true},'fake',signal,async(url,options)=>{
+  assert.equal(url,'https://openrouter.ai/api/v1/chat/completions');
+  const sent=JSON.parse(options.body);
+  assert.equal(sent.model,'openrouter/free');
+  assert.deepEqual(sent.provider.max_price,{prompt:0,completion:0,image:0,request:0});
+  assert.equal(sent.messages[1].content[1].image_url.url,'data:image/png;base64,'+data);
+  return new Response('{}',{status:503});
+ });
+ assert.equal(result.error,'free_tool_unavailable');
 });

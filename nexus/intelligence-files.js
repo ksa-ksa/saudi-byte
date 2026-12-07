@@ -93,13 +93,29 @@ async function libraryTransaction(mode,work){
   }finally{db.close();}
 }
 
+export const libraryLimits=Object.freeze({count:12,bytes:32*1024*1024,fileBytes:8*1024*1024});
 const acceptable=/\.(?:pdf|jpe?g|png|webp|txt|tsv|docx|xlsx|pptx)$/i;
-export const listLocalFiles=()=>libraryTransaction('readonly',store=>store.getAll());
+export const listLocalFiles=async()=>{
+  const records=await libraryTransaction('readonly',store=>store.getAll());
+  return records.map(({bytes,blob,...record})=>({...record,
+    blob:blob??new Blob([bytes],{type:'application/octet-stream'})
+  }));
+};
 export const removeLocalFile=id=>libraryTransaction('readwrite',store=>store.delete(id));
 
+export const favoriteLocalFile=(id,star)=>libraryTransaction('readwrite',store=>{
+  const request=store.get(id);
+  request.onsuccess=()=>{
+    if(request.result)store.put({...request.result,star});
+    else store.transaction.abort();
+  };
+  return request;
+});
+
 export async function storeLocalFile(file,draft){
-  if(!file||file.size<1||file.size>8*1024*1024||!acceptable.test(file.name))throw RangeError('file limits');
+  if(!file||file.size<1||file.size>libraryLimits.fileBytes||!acceptable.test(file.name))throw RangeError('file limits');
   const name=file.name.replace(/[\\/\u0000-\u001F]/g,'_').slice(0,120);
+  const bytes=await file.arrayBuffer();
   const db=await openLibrary();
   try{
     await new Promise((resolve,reject)=>{
@@ -108,11 +124,11 @@ export async function storeLocalFile(file,draft){
       const request=store.getAll();
       request.onsuccess=()=>{
         const current=request.result;
-        if(current.length>=12||current.reduce((sum,item)=>sum+item.blob.size,file.size)>32*1024*1024){
+        if(current.length>=libraryLimits.count||current.reduce((sum,item)=>sum+(item.bytes?.byteLength??item.blob?.size??0),bytes.byteLength)>libraryLimits.bytes){
           transaction.abort();
           return;
         }
-        store.add({id:crypto.randomUUID(),name,created:Date.now(),blob:file.slice(0,file.size,'application/octet-stream'),...(draft&&typeof draft.text==='string'&&draft.text.length<=22000?{draft:{text:draft.text,format:draft.format}}:{})});
+        store.add({id:crypto.randomUUID(),name,created:Date.now(),bytes,...(draft&&typeof draft.text==='string'&&draft.text.length<=22000?{draft:{text:draft.text,format:draft.format}}:{})});
       };
       transaction.oncomplete=()=>resolve();
       transaction.onerror=()=>reject(transaction.error);

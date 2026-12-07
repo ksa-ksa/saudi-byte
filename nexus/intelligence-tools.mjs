@@ -1,3 +1,4 @@
+import {isChatImage} from './intelligence-attachment.mjs';
 import {convertImage,processPDF} from './intelligence-processing.mjs';
 import {officeFile,saveLocal} from './intelligence-files.js';
 import {diagnosis,identify} from './blackbox-pro.mjs';
@@ -15,7 +16,7 @@ const prompts=[
  ['translate',/^(?:ترجم(?:ي|لي)?|ترجمة|translate)\s*/iu],
  ['research',/^(?:بحث موسع|ابحث(?:ي)? بعمق|قارن المصادر عن|deep research|research in depth|compare sources (?:for|about))\s*/iu],
  ['search',/^(?:بحث الويب|ابحث(?:ي)? (?:في الويب|بالإنترنت|في الانترنت|في الإنترنت|عن)|(?:search (?:the web for|online for)|web search|look up))\s*/iu],
- ['vision',/^(?:حلل(?:ي)? (?:هذه )?الصورة|صف(?:ي)? (?:هذه )?الصورة|ماذا ترى في (?:هذه )?الصورة|analy[sz]e (?:this |the )?(?:attached )?image|describe (?:this |the )?image|what (?:do you see|is) in (?:this|the) (?:image|photo))\s*/iu],
+ ['vision',/^(?:حل[ّ]?ل(?:ي)?(?: لي)? (?:(?:هذي|هذه|هالصورة) )?الصورة|حل[ّ]?ل(?:ي)? هالصورة|صف(?:ي)? (?:هذه )?الصورة|ماذا ترى في (?:هذه )?الصورة|analy[sz]e (?:this |the )?(?:attached )?image|describe (?:this |the )?image|what (?:do you see|is) in (?:this|the) (?:image|photo))\s*/iu],
  ['pdf',/^(?:ادمج|إدمج|اجمع|قسّم|قسم|استخرج صفحات|merge|split|extract pages)\s*.*(?:pdf|ملف)/iu],
  ['convert',/^(?:اضغط|ضغط|حوّل|حول|compress|convert|resize)\s*.*(?:صورة|الصورة|image|photo|webp|jpg|png)/iu],
  ['documents',/^(?:أنشئ|انشئ|اكتب|حرر|create|draft|edit)\s*(?:مستند|عرض|جدول|(?:a\s+)?(?:document|spreadsheet|presentation))/iu],
@@ -204,10 +205,11 @@ export function mountInlineTools({say,runHealth,saveToSpace,openSpace,openProjec
    return true;
   }
   if(kind==='vision'){
+   const attached=ctx.attachment();
    const picked=field(form,say('صورة بديلة (اختياري)','Replacement image (optional)'),'input',{type:'file',accept:'image/png,image/jpeg,image/webp'});
    const question=field(form,say('ما سؤالك عن الصورة؟','Question about the image'),'textarea',{required:true,maxLength:1500,value:intent.text||say('صف ما يظهر في الصورة.','Describe what is visible in the image.')});
    task(form,output,ctx,async()=>{
-    const file=picked.files[0]??ctx.attachment()??lastImage.get(ctx.chat);
+    const file=picked.files[0]??attached??lastImage.get(ctx.chat);
     if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)){
      output.textContent=say('أرفق صورة PNG أو JPEG أو WebP أولًا.','Attach a PNG, JPEG, or WebP image first.');
      return;
@@ -342,9 +344,12 @@ export function mountInlineTools({say,runHealth,saveToSpace,openSpace,openProjec
   return true;
  }
  function route(question,ctx,{echo=false,check=false}={}){
-  const imageFollowUp=(lastImage.has(ctx.chat)||/^image\//.test(ctx.attachment()?.type||''))&&
+  const file=ctx.attachment();
+  const imageFollowUp=(file?isChatImage(file):lastImage.has(ctx.chat))&&
     /^(?:ما (?:لون|عدد|نوع)|كم (?:عدد|عنصر)|هل يظهر|what (?:colou?r|shape|type)|how many|is there)\s+/iu.test(question.trim());
-  const intent=toolIntent(question)??(imageFollowUp?{kind:'vision',text:question}:null);
+  const explicit=toolIntent(question);
+  const createOrEdit=/^(?:(?:يا )?(?:لينا|ماجد|Lina|Majed)[،,:!]?\s+)?(?:please\s+)?(?:ارسم(?:ي)?|صم[ّ]?م(?:ي)?|أنش[ئىي]|انش[ئىي]|عد[ّ]?ل(?:ي)?|غي[ّ]?ر(?:ي)?|generate|draw|design|create|edit|change)(?=\s|$)/iu.test(question.trim());
+  const intent=explicit??(!createOrEdit&&(isChatImage(file)||imageFollowUp)?{kind:'vision',text:question}:null);
   if(check)return Boolean(intent);
   if(intent&&echo)ctx.append('user',question);
   return intent?open(intent.kind,ctx,intent):false;

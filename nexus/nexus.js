@@ -1,3 +1,4 @@
+import {mountAttachment} from './intelligence-attachment.mjs';
 import {storeSpaceBlob} from './intelligence-space.mjs';
 'use strict';
 
@@ -106,42 +107,12 @@ import {mountHomeSports} from './home-sports.js';
   let unread = 0;
   const frame=get('nexus-content'), shell=get('nexus-section'), heading=get('nexus-section-heading');
   const localize=staticTranslations(document.documentElement);
-  const providerEvents=new Map();
   const localSearchItems=new Map();
-  let myByte,cleanUI,serviceSummary=null,providerError=null,cloudReady=null;
-  function renderProviderUsage(){
-    const text=(ar,en)=>language==='en'?en:ar;
-    const rows=[...providerEvents.values()].reverse().map(item=>{
-      const meta=[item.label,text('ردود ناجحة','Successful replies')+' '+item.success,
-        text('أخطاء','Errors')+' '+item.errors];
-      if(item.used!==null)meta.push(text('توكنات أبلغ عنها المزوّد','Provider-reported tokens')+' '+item.used);
-      if(item.remaining!==null)meta.push(text('طلبات متبقية عند آخر رد','Requests left on last reply')+' '+item.remaining);
-      if(item.tokensLeft!==null)meta.push(text('توكنات متبقية عند آخر رد','Tokens left on last reply')+' '+item.tokensLeft);
-      if(item.retry!==null)meta.push(text('مهلة إعادة المحاولة','Retry delay')+' '+item.retry+'s');
-      return node('li',meta.join(' · '));
-    });
-    get('provider-usage').replaceChildren(...rows);
-  }
+  let myByte,cleanUI,linaFileUI,serviceSummary=null,providerError=null,cloudReady=null;
   function observeProvider(response){
-    const names={groq:'Groq',groq_vision:'Groq Vision',groq_transcription:'Groq Whisper',groq_voice:'Groq Orpheus',
-      gemini:'Gemini',openrouter:'OpenRouter Free',cloudflare_image:'Cloudflare Workers AI',kokoro:'Kokoro'};
-    const id=response.headers.get('x-sb-provider');
-    if(!Object.hasOwn(names,id)||get('lina-private').checked)return;
-    const count=key=>{
-      const value=response.headers.get(key);
-      return value!==null&&/^\d{1,9}$/.test(value)?Number(value):null;
-    };
-    const entry=providerEvents.get(id)||{label:names[id],success:0,errors:0,used:null};
-    if(response.ok)entry.success++;else entry.errors++;
+    if(get('lina-private').checked)return;
     providerError=response.ok?null:response.status;
     cleanUI?.refresh();
-    const used=count('x-sb-tokens-used');
-    if(used!==null)entry.used=(entry.used??0)+used;
-    entry.remaining=count('x-sb-requests-left');
-    entry.tokensLeft=count('x-sb-tokens-left');
-    entry.retry=count('retry-after');
-    providerEvents.delete(id);providerEvents.set(id,entry);
-    renderProviderUsage();
   }
   let language='ar', frameReady=false, activeSection='';
   const say=(ar,en)=>language==='en'?en:ar;
@@ -469,7 +440,7 @@ import {mountHomeSports} from './home-sports.js';
     document.documentElement.lang=next;
     document.documentElement.dir=next==='ar'?'rtl':'ltr';
     localize(next);
-    renderProviderUsage();
+    linaFileUI?.refresh();
     get('nexus-language').textContent=next==='ar'?'EN':'ع';
     get('nexus-language').setAttribute('aria-label',next==='ar'?'Switch to English':'التبديل إلى العربية');
     for(const item of document.querySelectorAll('[data-copy-en]')){
@@ -1091,19 +1062,20 @@ import {mountHomeSports} from './home-sports.js';
     renderCloudNote();
   }).catch(()=>{cloudReady=false;cleanUI?.refresh();renderCloudNote();});
   function renderCloudNote(){
-    get('cloud-note').textContent=cloudReady===null?say('جارٍ التحقق من اتصال المزوّد…','Checking provider availability…'):
-      cloudReady?say('المزوّد مهيّأ. الطلبات والمرفقات المختارة تُرسل بموافقتك.','The provider is configured. Your requests and selected attachments are sent with your consent.'):
-        say('أدوات المتصفح متاحة. تعذّر التحقق من توفر المزوّد.','Browser tools are available. Could not verify provider availability.');
+    get('cloud-note').textContent=say('تُرسل الرسالة أو المرفق إلى خدمة خارجية فقط بعد موافقتك.','Messages and attachments are sent to an external service only with your consent.');
   }
 
   const attachment = get('attachment');
-  let mediaFileUrl='';
-  function releasePreview() {
-    get('attachment-preview').replaceChildren();
-    if(mediaFileUrl)URL.revokeObjectURL(mediaFileUrl);
-    mediaFileUrl='';
-  }
-  window.addEventListener('pagehide',releasePreview);
+  linaFileUI=mountAttachment({
+    input:attachment,root:get('sbi-lina-file'),say,limit:2000000,
+    save:heartPreview?(file,notice)=>storeSpaceBlob(file,file.name,notice,say):undefined,
+    onChange:file=>{
+      get('lina-ocr').checked=false;
+      get('lina-ocr-start').value='1';
+      get('lina-ocr-choice').hidden=selectedMime(file||{name:'',type:''})!=='application/pdf';
+      get('attachment-note').value=file?say('المرفق: ','Attachment: ')+file.name:'';
+    }
+  });
   let snapshotCapture, captureEpoch=0;
   function clearCapture() {
     captureEpoch++;
@@ -1149,7 +1121,7 @@ import {mountHomeSports} from './home-sports.js';
   }
   get('lina-camera').onclick=()=>{void captureSnapshot('camera');};
   get('lina-screen').onclick=()=>{void captureSnapshot('screen');};
-  get('lina-clear-attachment').onclick=()=>{clearCapture();attachment.value='';attachment.dispatchEvent(new Event('change'));};
+  get('lina-clear-attachment').onclick=()=>{clearCapture();linaFileUI.clear();};
   function attachLocalReport(text, dialog, name){
     if(!text||!globalThis.DataTransfer)return;
     const transfer=new DataTransfer();
@@ -1318,38 +1290,6 @@ import {mountHomeSports} from './home-sports.js';
     });
   }
 
-  attachment.onchange = async () => {
-    get('lina-ocr').checked=false;
-    get('lina-ocr-start').value='1';
-    get('lina-ocr-choice').hidden=selectedMime(attachment.files[0]||{name:'',type:''})!=='application/pdf';
-    const file = attachment.files[0], note = get('attachment-note');
-    note.value = '';
-    releasePreview();
-    if (!file) return;
-    if (file.size===0 || file.size>2000000) {attachment.value='';note.value='اختر ملفًا يصل إلى 2 ميغابايت.';return;}
-    if (/^image\/(png|jpeg|webp)$/.test(file.type)) {
-      try {
-        const bitmap = await createImageBitmap(file);
-        if (attachment.files[0]===file) note.value='أبعاد الصورة: '+bitmap.width+' × '+bitmap.height+' بكسل';
-        bitmap.close();
-      } catch { if (attachment.files[0]===file) note.value='تعذّر قراءة الصورة.'; }
-    } else if (/^(audio|video)\//.test(file.type)) {
-      const preview=node(file.type.startsWith('audio')?'audio':'video');
-      mediaFileUrl=URL.createObjectURL(file);
-      preview.src=mediaFileUrl;
-      preview.controls=true;
-      preview.preload='metadata';
-      preview.onloadedmetadata=()=>{
-        if(attachment.files[0]===file)note.value='المدة: '+Math.round(preview.duration)+' ثانية'+(preview.videoWidth?' · '+preview.videoWidth+' × '+preview.videoHeight:'');
-      };
-      preview.onerror=()=>{if(attachment.files[0]===file)note.value='المتصفح لا يدعم ترميز هذا الملف.';};
-      note.value='معاينة الوسائط محلية.';
-      get('attachment-preview').append(preview);
-    } else if (/\.(txt|json|js|py|md|log)$/i.test(file.name)) {
-      const text = await file.text();
-      if (attachment.files[0]===file) note.value='الملف النصي: '+text.split(/\r?\n/).length+' سطر، '+text.length+' حرف';
-    } else note.value='تم اختيار الملف. التحليل الدلالي يتطلب مزوّد وسائط.';
-  };
   async function base64(blob) {
     const bytes=new Uint8Array(await blob.arrayBuffer());
     let string='';
@@ -2131,6 +2071,15 @@ import {mountHomeSports} from './home-sports.js';
     get('lina-preferences').open=toggleLivePanel('lina-settings','lina-settings-open','المزيد من خيارات لينا','إخفاء خيارات لينا');
   };
   get('lina-live-file').onclick=()=>attachment.click();
+  if(heartPreview){
+    for(const id of ['lina-memory','lina-memory-panel','lina-local-model','lina-saudi-voice','lina-output','lina-free-fallback']){
+      const control=get(id);
+      (control.closest('label')||control).hidden=true;
+    }
+    for(const option of get('lina-mode').options){
+      if(['live','memory','agent','vision','search','research'].includes(option.value))option.hidden=true;
+    }
+  }
   get('cloud').addEventListener('change',()=>{
     if(get('cloud').checked)return;
     if(omniTask?.state==='running')omniTask.stop.click();
@@ -2239,7 +2188,7 @@ import {mountHomeSports} from './home-sports.js';
     };
     intelligence=mountIntelligence({
       get,say,show,navigate:navigateIntelligence,openLina:openIntelligenceLina,
-      canChat:()=>Boolean(cloudReady),imageWorkflow,linaImageContext,openLinaSettings,
+      canChat:()=>Boolean(cloudReady),imageWorkflow,linaImageContext,openLinaSettings,attachLina:linaFileUI.select,
       runHealth:async()=>{
         const task=scan(false);
         await task.settled;
@@ -2248,6 +2197,7 @@ import {mountHomeSports} from './home-sports.js';
       setLinaThread:messages=>{
         if(get('lina').dataset.realtimeSession==='active')get('lina-end').click();
         typedSiteRequest?.abort();typedSiteContext=undefined;
+        linaFileUI.clear();
         releaseImages();
         intelligence?.resetLinaTools();
         turns=messages.slice(-40);

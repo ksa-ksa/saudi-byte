@@ -1,4 +1,5 @@
-const vaultKey='nexus-omni-conversations-v1';
+export const legacyConversationKey='nexus-omni-conversations-v1';
+const vaultKey=legacyConversationKey;
 const jobsKey='nexus-omni-task-history-v1';
 
 function read(key,fallback){

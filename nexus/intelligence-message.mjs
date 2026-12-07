@@ -73,13 +73,11 @@ export function appendMessage(chat,persona,role,text,{onListen,recordTime=true}=
     const actions=document.createElement('div');
     actions.className='sbi-message-actions'+(onListen?' lina-message-actions':'');
     const copy=document.createElement('button');
-    const listen=document.createElement('button');
     const status=document.createElement('span');
     status.className='visually-hidden';
     status.setAttribute('role','status');
-    copy.type=listen.type='button';
+    copy.type='button';
     copy.append(messageIcon(document,'copy'));
-    listen.append(messageIcon(document,'speaker'));
     label(copy,'نسخ الرد','Copy reply');
     copy.onclick=async()=>{
       let result;
@@ -93,14 +91,16 @@ export function appendMessage(chat,persona,role,text,{onListen,recordTime=true}=
       status.textContent=copy.getAttribute('aria-label');
       copy.dataset.copyResult=result[1]==='Copied'?'success':'error';
     };
+    actions.append(copy);
     if(onListen){
+      const listen=document.createElement('button');
+      listen.type='button';
+      listen.append(messageIcon(document,'speaker'));
       labelPlayback(listen,false);
       listen.onclick=()=>onListen(line,listen);
-    }else{
-      listen.disabled=true;
-      label(listen,'صوت ماجد بانتظار الاختبار والاعتماد','Majed voice awaits testing and approval');
+      actions.append(listen);
     }
-    actions.append(copy,listen,status);
+    actions.append(status);
     body.append(actions);
   }
   row.append(avatar,body);

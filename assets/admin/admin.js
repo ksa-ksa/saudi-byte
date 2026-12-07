@@ -38,6 +38,16 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
   if(error||data?.id!==session.user.id)throw new Error("تعذر التحقق من صلاحية المدير.");
  }
  async function assurance(){const {data,error}=await window.sbSupabase.auth.mfa.getAuthenticatorAssuranceLevel();if(error||!data)throw new Error("تعذر التحقق من المصادقة الثنائية.");return data;}
+ function showPreviewObservability(){
+  if(location.hostname!=="saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app"||$a("sb-preview-observability"))return;
+  const panel=document.createElement("div"),title=document.createElement("h3"),link=document.createElement("a"),copy=document.createElement("p");
+  panel.id="sb-preview-observability";panel.className="sb-panel";
+  title.textContent="استهلاك مزوّدي SB INTELLIGENCE";
+  link.href="https://vercel.com/saudi-byte/saudi-99-preview/logs";link.target="_blank";link.rel="noopener noreferrer";
+  link.textContent="فتح سجلات المعاينة المحمية في Vercel";
+  copy.className="sb-muted";copy.textContent="ابحث عن SB_AI_USAGE لمراجعة المقاييس التي أبلغ عنها المزوّد. تظل الفوترة والحدود الكاملة في حسابات المزوّدين.";
+  panel.append(title,copy,link);$a("sb-page-overview").append(panel);
+ }
  async function requireAdmin(){await requireMembership();const level=await assurance();if(level.currentLevel!=="aal2"||level.nextLevel!=="aal2")throw new Error("يلزم التحقق بخطوتين.");const {data,error}=await window.sbSupabase.rpc("is_admin");if(error||!data)throw new Error("تعذر التحقق من صلاحية المدير.");}
  async function syncAdminContent(){await requireAdmin();const {data,error}=await window.sbSupabase.from("apps").select("*").order("created_at",{ascending:false});if(error)throw error;await requireAdmin();const cloud=(data||[]).map(itemFromRow);writeItems(cloud);return cloud;}
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -189,7 +199,7 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
    const level=await assurance();if(attempt!==adminAttempt)return;
    if(level.currentLevel==="aal2"&&level.nextLevel==="aal2"){
     await requireAdmin();if(attempt!==adminAttempt)return;
-    clearMfa();gate.style.display="none";$a("sb-auth-password").value="";panel.inert=false;panel.classList.add("open");panel.setAttribute("aria-hidden","false");sbStartOnline();
+    clearMfa();gate.style.display="none";$a("sb-auth-password").value="";panel.inert=false;panel.classList.add("open");panel.setAttribute("aria-hidden","false");showPreviewObservability();sbStartOnline();
     refresh();try{await syncAdminContent();if(attempt===adminAttempt)refresh();}catch{if(attempt===adminAttempt)$a("sb-recent").textContent="تعذر تحميل المحتوى.";}return;
    }
    const {data,error}=await window.sbSupabase.auth.mfa.listFactors();if(error||!data)throw Error("تعذر تحميل عوامل التحقق");if(attempt!==adminAttempt)return;

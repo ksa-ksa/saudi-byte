@@ -38,3 +38,35 @@ export async function processPDF(files,range=null){
   if(!count)throw Error('empty');
   return {blob:new Blob([await out.save()],{type:'application/pdf'}),name:'saudi-byte-'+(range===null?'merged':'pages')+'.pdf',count};
 }
+
+export async function previewOffice(blob,name){
+  const {unzipSync}=await import('fflate');
+  let bytes=0;
+  const allowed=/\.docx$/i.test(name)?/^word\/document\.xml$/:/\.xlsx$/i.test(name)?
+    /^xl\/(?:sharedStrings|worksheets\/sheet\d+)\.xml$/:/^ppt\/slides\/slide\d+\.xml$/;
+  const files=unzipSync(new Uint8Array(await blob.arrayBuffer()),{filter(entry){
+    if(!allowed.test(entry.name))return false;
+    bytes+=entry.originalSize;
+    if(bytes>1600000)throw Error('size');
+    return true;
+  }});
+  const decode=new TextDecoder();
+  // Read text nodes from a bounded, detached ZIP payload. Leave XML markup out of the DOM.
+  const values=(xml,tag)=>[...xml.matchAll(new RegExp('<'+tag+'(?:\\s[^>]*)?>([^<]*)</'+tag+'>','g'))].map(m=>
+    m[1].replace(/&(amp|lt|gt|quot|apos);/g,(_,key)=>({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"})[key]));
+  const text=path=>decode.decode(files[path]);
+  const shared=files['xl/sharedStrings.xml']?[...text('xl/sharedStrings.xml').matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g)]
+    .map(item=>values(item[1],'t').join('')):[];
+  return Object.keys(files).filter(path=>path!=='xl/sharedStrings.xml').sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).slice(0,20)
+    .map(path=>{
+      const xml=text(path);
+      if(path.startsWith('word/'))return [...xml.matchAll(/<w:p(?:\s[^>]*)?>([\s\S]*?)<\/w:p>/g)].map(row=>values(row[1],'w:t').join('')).join('\n');
+      if(path.startsWith('ppt/'))return values(xml,'a:t').join('\n');
+      return [...xml.matchAll(/<row(?:\s[^>]*)?>([\s\S]*?)<\/row>/g)].slice(0,100).map(row=>
+        [...row[1].matchAll(/<c(\s[^>]*)?>([\s\S]*?)<\/c>/g)].map(cell=>{
+          const value=values(cell[2],'v')[0]??'';
+          if(/\bt="s"/.test(cell[1]??''))return shared[Number(value)]??'';
+          return values(cell[2],'t').join('')||value;
+        }).join('\t')).join('\n');
+    }).join('\n\n').trim().slice(0,12000);
+}

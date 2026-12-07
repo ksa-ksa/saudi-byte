@@ -20,8 +20,8 @@
  <link rel="stylesheet" href="/nexus/omni.css?v=sports-03">
  <link rel="stylesheet" href="/nexus/lina-orb.css?v=lina-composer-01">
  <link rel="stylesheet" href="/nexus/sports-visual.css?v=1">
- <link rel="stylesheet" href="/nexus/intelligence.css?v=7">
- <script src="/nexus/nexus.js?v=intelligence-05" defer></script>
+ <link rel="stylesheet" href="/nexus/intelligence.css?v=9">
+ <script src="/nexus/nexus.js?v=intelligence-07" defer></script>
  <script type="module" src="/nexus/lina-orb.js?v=intelligence-05"></script>
  <script type="module" src="/nexus/lina-composer.js?v=14"></script>
 </head>
@@ -123,9 +123,13 @@
      <strong data-copy-en="What would you like to check?">وش تحب نراجع؟</strong>
      <small data-copy-en="Ask about a PC build, game compatibility, or an error message.">اسأل عن تجميعة، أو توافق لعبة، أو رسالة عطل.</small>
     </div>
-    <div class="sbi-chat-session"><p id="sbi-majed-status" class="sbi-chat-status" role="status">جاهز للكتابة. صوت ماجد الرجولي بانتظار الاختبار والاعتماد.</p><button type="button" id="sbi-majed-stop" class="sbi-chat-stop" disabled aria-label="إيقاف الرد" data-sbi-label="Stop reply"><svg aria-hidden="true"><use href="#i-sbi-stop"/></svg></button></div>
+    <div class="sbi-chat-session"><p id="sbi-majed-status" class="sbi-chat-status" role="status">جاهز للكتابة.</p><button type="button" id="sbi-majed-stop" class="sbi-chat-stop" disabled aria-label="إيقاف الرد" data-sbi-label="Stop reply"><svg aria-hidden="true"><use href="#i-sbi-stop"/></svg></button></div>
     <div id="sbi-majed-file" class="sbi-file-chip" hidden>
-     <span id="sbi-majed-file-name" dir="auto"></span><button type="button" id="sbi-majed-save-file" data-copy-en="Save to SB SPACE">احفظ في SB SPACE</button><span id="sbi-majed-file-result" role="status"></span><button type="button" id="sbi-majed-clear-file" data-copy-en="Remove attachment">أزل المرفق</button>
+     <div data-attachment-preview class="sbi-attachment-preview"></div>
+     <div class="sbi-attachment-info"><strong data-attachment-name dir="auto"></strong>
+     <span data-attachment-meta></span><span data-attachment-status role="status"></span></div>
+     <button type="button" data-attachment-save aria-label="احفظ في SB SPACE"><svg aria-hidden="true"><use href="#i-sbi-save"/></svg></button>
+     <button type="button" data-attachment-remove aria-label="أزل المرفق"><span aria-hidden="true">×</span></button>
     </div>
     <input type="file" id="sbi-majed-attachment" hidden>
     <form class="sbi-chat-composer" id="sbi-majed-form">
@@ -135,6 +139,7 @@
      <button type="submit" class="sbi-chat-send" aria-label="أرسل" data-sbi-label="Send"><svg aria-hidden="true"><use href="#i-sbi-send"/></svg></button>
     </form>
    </section>
+   <section id="sbi-space-page" class="sbi-space-page" hidden aria-label="SB SPACE"></section>
   </div>
  </main>
  <nav id="sbi-composer-tools" class="sbi-composer-tools" hidden></nav>
@@ -318,6 +323,14 @@
   <div class="actions lina-text-controls"><button type="button" id="voice-start"><svg><use href="#i-mic"/></svg>جلسة صوتية</button><button type="button" id="voice-stop" disabled>إيقاف الصوت</button></div>
   <div id="chat" class="sbi-chat-log" role="log" aria-live="polite"></div>
   <div id="lina-composer-welcome" class="sbi-chat-welcome" hidden><strong data-copy-en="How can I help you today?">كيف أقدر أساعدك اليوم؟</strong><small data-copy-en="Ask me anything">اسألني عن أي شيء</small></div>
+  <div id="sbi-lina-file" class="sbi-file-chip" hidden>
+     <div data-attachment-preview class="sbi-attachment-preview"></div>
+     <div class="sbi-attachment-info"><strong data-attachment-name dir="auto"></strong>
+     <span data-attachment-meta></span><span data-attachment-status role="status"></span></div>
+     <button type="button" data-attachment-save aria-label="احفظ في SB SPACE"><svg aria-hidden="true"><use href="#i-sbi-save"/></svg></button>
+     <button type="button" data-attachment-remove aria-label="أزل المرفق"><span aria-hidden="true">×</span></button>
+    </div>
+  <input type="file" id="attachment" hidden accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,audio/*,video/*,.docx,.xlsx,.txt,.json,.js,.py,.md,.log">
   <form id="chat-form" class="sbi-chat-composer">
     <label class="visually-hidden" for="chat-input" data-copy-en="Your message">رسالتك</label>
     <input id="chat-input" class="sbi-chat-input" dir="auto" required maxlength="1500" autocomplete="off" placeholder="اكتب رسالتك هنا…">
@@ -356,18 +369,13 @@
         <ul id="archive-results"></ul>
       </details>
     </div>
-    <div class="actions"><button type="button" id="lina-camera" data-copy-en="Capture from camera">التقط من الكاميرا</button><button type="button" id="lina-screen" data-copy-en="Capture the screen">التقط من الشاشة</button><button type="button" id="lina-clear-attachment" data-copy-en="Remove attachment">أزل المرفق</button></div>
+    <div class="actions"><button type="button" id="lina-camera" data-copy-en="Capture from camera">التقط من الكاميرا</button><button type="button" id="lina-screen" data-copy-en="Capture the screen">التقط من الشاشة</button><button type="button" id="lina-clear-attachment" hidden data-copy-en="Remove attachment">أزل المرفق</button></div>
     <label class="toggle"><input type="checkbox" id="remember"> <span data-copy-en="Remember recent conversations in this browser">احفظ آخر المحادثات في هذا المتصفح</span></label><button type="button" id="forget" data-copy-en="Clear chat and memory">امسح المحادثة والذاكرة</button>
     <label class="toggle"><input type="checkbox" id="cloud" disabled> <span data-copy-en="I agree to send the request, its context and the selected attachment to the AI provider">أوافق على إرسال الطلب وسياقه والمرفق المختار إلى مزوّد الذكاء الاصطناعي</span></label>
     <p id="cloud-note">جارٍ التحقق من اتصال المزوّد…</p>
     <label class="toggle"><input type="checkbox" id="lina-free-fallback" disabled> <span data-copy-en="Allow OpenRouter’s free text fallback if Groq is unavailable">اسمح ببديل OpenRouter المجاني للنص إذا تعذّر Groq</span></label>
-    <details><summary data-copy-en="Provider usage for this session">استهلاك المزوّدات في هذه الجلسة</summary>
-      <p data-copy-en="The limits shown here come from provider responses. This is not an account billing report.">الحدود المعروضة من ردود المزوّدات، وقد تتغير بين الطلبات.</p>
-      <ul id="provider-usage" aria-live="polite"></ul>
-    </details>
-    <label><span data-copy-en="Choose a file">اختر ملفًا</span> <input type="file" id="attachment" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,audio/*,video/*,.docx,.xlsx,.txt,.json,.js,.py,.md,.log"></label>
     <div id="lina-ocr-choice" hidden><label class="toggle"><input type="checkbox" id="lina-ocr"> <span data-copy-en="OCR for scanned PDF (up to two pages)">قراءة PDF المصوّر (صفحتان كحد أقصى)</span></label><label><span data-copy-en="Start page">رقم صفحة البداية</span><input id="lina-ocr-start" type="number" inputmode="numeric" min="1" max="1000" value="1"></label></div>
-    <output id="attachment-note"></output><div id="attachment-preview"></div>
+    <output id="attachment-note" hidden></output>
   </details>
  </dialog>
  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

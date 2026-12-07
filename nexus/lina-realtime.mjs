@@ -519,7 +519,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
     rest();
   },true);
   byId('chat-form').addEventListener('submit',event=>{
-    if(!active||output?.state!=='running'||!input.value.trim())return;
+    if(!active||output?.state!=='running'||!input.value.trim()||byId('attachment')?.files.length)return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const question=input.value.trim().slice(0,750);
