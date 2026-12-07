@@ -1,5 +1,6 @@
 export function createVoiceTransport({transcribe, onText, onLevel, onState, onError, canRecord, onInterrupt, onSpeechEnd}) {
-  let stream, context, analyser, recorder, generation = 0, frame = 0, pending, muted = false;
+  let stream, context, sharedContext, analyser, recorder, generation = 0, frame = 0, pending, muted = false;
+  let source;
   let onset = 0, lastSpeech = 0, began = 0, lastPaint = 0, ambient = .009;
   let pcmNode, pcmCapture, lookback=[];
   const maxLength = 12000;
@@ -23,11 +24,14 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
     pcmNode?.port.close();
     pcmNode?.disconnect();
     pcmNode=undefined;
+    source?.disconnect();
+    source=undefined;
     stream?.getTracks().forEach(track => track.stop());
     stream = undefined;
     const previous = context;
     context = undefined;
-    if (previous && previous.state !== 'closed') void previous.close().catch(()=>{});
+    if (previous && !sharedContext && previous.state !== 'closed') void previous.close().catch(()=>{});
+    sharedContext=false;
     analyser = undefined;
     muted = false;
     onset = lastSpeech = began = lastPaint = 0;
@@ -157,7 +161,7 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
     }).catch(()=>{});
   }
 
-  async function start(deviceId) {
+  async function start(deviceId, output) {
     stop();
     const current=generation;
     if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')throw Error('recording_unsupported');
@@ -167,12 +171,13 @@ export function createVoiceTransport({transcribe, onText, onLevel, onState, onEr
     try{
       const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
       if(!Audio)throw Error('recording_unsupported');
-      context=new Audio();
-      await context.resume();
+      sharedContext=Boolean(output);
+      context=output||new Audio();
+      if(context.state!=='running')await context.resume();
       if(current!==generation)return false;
       analyser=context.createAnalyser();
       analyser.fftSize=1024;
-      const source=context.createMediaStreamSource(stream);
+      source=context.createMediaStreamSource(stream);
       source.connect(analyser);
       warmPrefix(context,source,current);
       for(const track of stream.getAudioTracks())track.addEventListener('ended',()=>{

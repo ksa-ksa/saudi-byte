@@ -24,7 +24,7 @@ module.exports=async(req,res)=>{
  const b=probe
   ? (probeArabic?{text:arabicSample,voice:probeVoice,dialect:'ar-SA',consent:true}:{text:'Hello, welcome to Saudi Byte.',voice:'Kore',dialect:'en-US',consent:true})
   : req.body;
- const live=b?.operation==='realtime';
+ const live=b?.operation==='realtime'||b?.operation==='playback';
  if(live&&!permitsRealtime(req,process.env.VERCEL_ENV))return fail(res,404,'unavailable');
  const input=live?voiceInput(b):null;
  if(live&&!input)return fail(res,400,'invalid_request');

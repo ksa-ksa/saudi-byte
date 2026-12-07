@@ -1643,7 +1643,7 @@ import {mountHomeSports} from './home-sports.js';
     speechRequest=undefined;
     window.speechSynthesis?.cancel();
   }
-  async function speakCloud(text,language){
+  async function speakCloud(text,language,streamHeart=false){
     const controller=new AbortController();
     const signal=controller.signal;
     speechRequest=controller;
@@ -1652,6 +1652,16 @@ import {mountHomeSports} from './home-sports.js';
     const chunks=language==='ar'?(text.match(/.{1,175}(?:\s|$)|.{1,175}/gs)||[]):(text.match(/.{1,500}(?:\s|$)|.{1,500}/gs)||[]);
     let reason='';
     try{
+      if(streamHeart){
+        const detail={text,signal,rate:Number(get('lina-rate').value)||1,onStart:()=>{
+          speaking=true;
+          setVoiceState('speaking');
+        }};
+        get('lina').dispatchEvent(new CustomEvent('lina-heart-playback',{detail}));
+        if(!detail.playback)throw Error('voice_test_not_ready');
+        await detail.playback;
+        return;
+      }
       for(const chunk of chunks){
         const words=chunk.trim();
         if(!words)continue;
@@ -1719,6 +1729,10 @@ import {mountHomeSports} from './home-sports.js';
     const useCloud=(cloudVoice||Boolean(manualButton&&cloudReady))&&get('cloud').checked;
     const voices=window.speechSynthesis?.getVoices().filter(item=>item.localService)||[];
     const language=/\p{Script=Arabic}/u.test(text)?'ar':'en';
+    if(language==='en'&&useCloud&&manualButton&&location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app'&&new URLSearchParams(location.search).get('linaVoiceTest')==='1'){
+      void speakCloud(text,language,true);
+      return;
+    }
     if(language==='ar'&&useCloud&&!get('lina-output').value){
       void speakCloud(text,language);
       return;
@@ -1960,6 +1974,7 @@ import {mountHomeSports} from './home-sports.js';
   get('cloud').addEventListener('change',()=>{
     if(get('cloud').checked)return;
     if(omniTask?.state==='running')omniTask.stop.click();
+    if(manualSpeech)cancelPlayback();
     if(voiceOn)stopVoice('أُوقف الصوت والإرسال إلى المزوّد بعد إلغاء الموافقة.');
   });
   function toggleMute(){

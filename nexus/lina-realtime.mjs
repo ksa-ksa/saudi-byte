@@ -34,7 +34,7 @@ export async function readVoicePackets(stream,signal,onPacket){
   }
 }
 
-export function audioBufferQueue(context,signal,{onStart,onGap}={}){
+export function audioBufferQueue(context,signal,{onStart,onGap,rate=1}={}){
   const nodes=new Set();
   const meter=context.createAnalyser?.();
   if(meter){meter.fftSize=256;meter.connect(context.destination);}
@@ -80,6 +80,7 @@ export function audioBufferQueue(context,signal,{onStart,onGap}={}){
       if(context.state!=='running')throw Error('Audio output is suspended');
       const source=context.createBufferSource();
       source.buffer=audio;
+      if(source.playbackRate)source.playbackRate.value=rate;
       source.connect(meter||context.destination);
       const at=Math.max(context.currentTime+.025,nextAt);
       if(started&&at-nextAt>.085)onGap?.(at-nextAt);
@@ -87,7 +88,7 @@ export function audioBufferQueue(context,signal,{onStart,onGap}={}){
         started=true;
         firstTimer=setTimeout(observeFirstSample,Math.max(0,(at-context.currentTime)*1000));
       }
-      nextAt=at+audio.duration;
+      nextAt=at+audio.duration/rate;
       nodes.add(source);
       source.onended=()=>{source.disconnect();nodes.delete(source);settle();};
       source.start(at);
@@ -114,6 +115,50 @@ async function jsonPost(path,body,signal){
   return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
 }
 
+async function streamAudio(response,signal,{audio,onText,onSegment}){
+  if(!response.ok)throw Error('Voice HTTP '+response.status);
+  if(!response.body||!response.headers.get('Content-Type')?.startsWith('application/x-ndjson'))throw Error('Unexpected voice response format');
+  let index=0,final;
+  await readVoicePackets(response.body,signal,async packet=>{
+    if(final)throw Error('Unexpected packet after voice completion');
+    if(packet.type==='text'&&typeof packet.text==='string')onText?.(packet.text);
+    else if(packet.type==='audio'&&packet.index===index&&typeof packet.wav==='string'){
+      await audio.push(packet.wav);
+      onSegment?.(++index);
+    }else if(packet.type==='end'&&index>0&&packet.count===index&&
+      (packet.remaining===undefined||(typeof packet.remaining==='string'&&packet.remaining.length<=900)))final=packet;
+    else if(packet.type==='error')throw Error(packet.reason||'Voice server error');
+    else throw Error('Voice packet order changed');
+  });
+  if(!final)throw Error('Incomplete voice response');
+  return final;
+}
+
+function* playbackParts(value){
+  let text=value.trim();
+  while(text.length>750){
+    const space=text.lastIndexOf(' ',750);
+    const split=space>0?space:750;
+    yield text.slice(0,split);
+    text=text.slice(split).trimStart();
+  }
+  if(text)yield text;
+}
+
+async function playText(text,signal,audio,onSegment,onRequest){
+  const queue=[...playbackParts(text)];
+  let requests=0;
+  while(queue.length){
+    if(++requests>6)throw Error('Voice continuation limit');
+    const part=queue.shift();
+    onRequest?.();
+    const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(57500)]);
+    const response=await jsonPost(endpoint,{operation:'playback',dialect:'en-US',text:part,consent:true},requestSignal);
+    const result=await streamAudio(response,requestSignal,{audio,onSegment});
+    if(result.remaining)queue.unshift(...playbackParts(result.remaining));
+  }
+}
+
 export function mountRealtimeVoice({dialog,chat,selector,input}){
   const mic=byId('lina-mic');
   const end=byId('lina-end');
@@ -124,12 +169,25 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
   if(!mic||!end||!state||!cloud||!orb)return;
   let output,active=false,muted=false,turn,cooldown=0,session=0,captureMetrics,speechEnd;
   let grantedForSession=false;
+  const diagnostics=document.createElement('output');
+  diagnostics.setAttribute('aria-label','Voice test diagnostics');
+  state.after(diagnostics);
+  let micState='off',stage='idle',segmentCount=0,latency=null,lastError='',gapCount=0;
+  const report=()=>{
+    diagnostics.textContent=[`Mic: ${micState}`,stage,`First audio: ${latency===null?'—':latency.toFixed(2)+' s'}`,
+      `Segments: ${segmentCount}`,`Gaps: ${gapCount}`,lastError&&`Error: ${lastError}`].filter(Boolean).join(' · ');
+  };
+  const reportError=error=>{lastError=error?.name==='Error'?error.message:error?.name||'Unknown error';report();};
+  const resetReport=()=>{segmentCount=gapCount=0;latency=null;lastError='';report();};
+  report();
   const listening=()=>navigator.onLine?'Listening…':'Offline. I’ll listen again when you reconnect.';
 
   function setStatus(label,message){
     if(!active)return;
     state.textContent=message;
     orb.dataset.voice=label;
+    stage=label;
+    report();
   }
 
   function cancelTurn(){
@@ -156,6 +214,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     orb.dataset.voice='idle';
     state.textContent=message;
     mic.setAttribute('aria-pressed','false');
+    micState='off';stage='idle';report();
   }
 
   function append(role,value=''){
@@ -180,34 +239,24 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     turn=pending;
     const signal=abort.signal;
     const start=performance.now();
-    let firstText,firstSpeech,gaps=0,index=0,sawEnd=false,reachedLimit=false;
+    let firstText,firstSpeech,requests=metrics?2:1;
+    resetReport();
     const audio=audioBufferQueue(output,signal,{onStart:()=>{
       firstSpeech=performance.now();
+      latency=(firstSpeech-(metrics?.speechEnd??start))/1000;
       setStatus('speaking','Lina is speaking…');
-    },onGap:()=>gaps++});
+    },onGap:()=>{gapCount++;report();}});
     setStatus('thinking','Generating reply…');
     try{
-      const response=await jsonPost(endpoint,{operation:'realtime',dialect:'en-US',question,history,consent:true},signal);
+      const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(57500)]);
+      const response=await jsonPost(endpoint,{operation:'realtime',dialect:'en-US',question,history,consent:true},requestSignal);
       if(response.status===429)cooldown=performance.now()+1000*Math.min(3600,Math.max(5,Number(response.headers.get('Retry-After'))||30));
-      if(!response.ok||!response.body||!response.headers.get('Content-Type')?.startsWith('application/x-ndjson'))throw Error('Realtime voice unavailable');
-      await readVoicePackets(response.body,signal,async packet=>{
-        if(sawEnd)throw Error('Unexpected voice packet after final packet');
-        if(packet.type==='text'&&typeof packet.text==='string'){
-          firstText??=performance.now();
-          reply.textContent+=packet.text;
-          chat.scrollTop=chat.scrollHeight;
-        }else if(packet.type==='audio'&&packet.index===index&&typeof packet.wav==='string'){
-          await audio.push(packet.wav);
-          index++;
-        }else if(packet.type==='end'&&index>0&&packet.count===index){
-          sawEnd=true;
-          reachedLimit=packet.limited;
-        }else if(packet.type==='error'){
-          if(packet.reason==='provider_quota')cooldown=performance.now()+60000;
-          throw Error('Realtime voice unavailable');
-        }else throw Error('Voice packet order changed');
-      });
-      if(!sawEnd)throw Error('Incomplete reply');
+      const result=await streamAudio(response,requestSignal,{audio,onText:text=>{
+        firstText??=performance.now();
+        reply.textContent+=text;
+        chat.scrollTop=chat.scrollHeight;
+      },onSegment:()=>{segmentCount++;report();}});
+      if(result.remaining)await playText(result.remaining,signal,audio,()=>{segmentCount++;report();},()=>requests++);
       await audio.drain();
       signal.throwIfAborted();
       pending.finished=true;
@@ -217,12 +266,14 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
         firstTextMs:firstText===undefined?null:firstText-start,
         firstAudioMs:firstSpeech===undefined?null:firstSpeech-start,
         speechEndToAudioMs:firstSpeech===undefined||!metrics?null:firstSpeech-metrics.speechEnd,
-        gaps,segments:index,requests:metrics?2:1
+        gaps:gapCount,segments:segmentCount,requests
       }}));
-      if(reachedLimit)setStatus('listening','Reply reached the voice length limit. Ask me to continue.');
+      if(result.limited)setStatus('listening','Reply reached the voice length limit. Ask me to continue.');
       else setStatus('listening',listening());
-    }catch{
+    }catch(error){
       if(!signal.aborted){
+        if(error.message==='provider_quota')cooldown=performance.now()+60000;
+        reportError(error);
         pending.reply.dataset.interrupted='true';
         if(!reply.textContent)reply.textContent='I couldn’t finish that reply.';
         abort.abort();
@@ -236,9 +287,9 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
       const started=performance.now();
       const audio=await codeAudio(blob);
       signal.throwIfAborted();
-      const response=await jsonPost(transcription,{audio,mime:blob.type,language:'en',consent:true},signal);
+      const response=await jsonPost(transcription,{audio,mime:blob.type,language:'en',consent:true},AbortSignal.any([signal,AbortSignal.timeout(24000)]));
       if(response.status===429)cooldown=performance.now()+1000*Math.min(300,Math.max(5,Number(response.headers.get('Retry-After'))||30));
-      if(!response.ok)throw Error('Transcription unavailable');
+      if(!response.ok)throw Error('Transcription HTTP '+response.status);
       const data=await response.json();
       captureMetrics={started,speechEnd:speechEnd??started,transcriptionMs:performance.now()-started};
       return typeof data.text==='string'?data.text.trim().slice(0,750):'';
@@ -251,6 +302,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
       else if(!turn)setStatus('listening',listening());
     },
     onError:error=>{
+      reportError(error);
       if(error.message==='microphone_ended')stop('The microphone disconnected.');
       else setStatus('listening',performance.now()<cooldown?'Voice is temporarily rate-limited.':listening());
     },
@@ -268,6 +320,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
       if(turn){cancelTurn();setStatus('listening',listening());return;}
       muted=!muted;
       transport.setMuted(muted);
+      micState=muted?'muted':'on';
       mic.setAttribute('aria-pressed',String(muted));
       setStatus(muted?'muted':'listening',muted?'Microphone muted.':listening());
       return;
@@ -280,15 +333,21 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     cloud.checked=true;
     active=true;
     const current=++session;
+    resetReport();
+    micState='opening';
     setStatus('waiting','Opening the microphone…');
     try{
       const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
+      if(!Audio)throw Error('Web Audio unavailable');
       output=new Audio();
-      await output.resume();
+      const resumed=output.resume();
+      await resumed;
       if(!active||current!==session)return;
-      await transport.start(byId('lina-device').value);
-    }catch{
-      if(current===session)stop('The microphone or audio output could not start.');
+      if(await transport.start(byId('lina-device').value,output)&&current===session){
+        micState='on';report();
+      }
+    }catch(error){
+      if(current===session){stop('The microphone or audio output could not start.');reportError(error);}
     }
   },true);
   end.addEventListener('click',event=>{
@@ -315,7 +374,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     event.stopImmediatePropagation();
     cancelTurn();
     const current=session;
-    void transport.start(event.target.value).catch(()=>{if(current===session)stop('The selected microphone could not start.');});
+    void transport.start(event.target.value,output).catch(error=>{if(current===session){stop('The selected microphone could not start.');reportError(error);}});
   },true);
   dialog.addEventListener('close',()=>stop());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
@@ -327,4 +386,38 @@ export function mountRealtimeVoice({dialog,chat,selector,input}){
     setStatus('offline',listening());
   });
   window.addEventListener('online',()=>{if(active&&!muted)setStatus('listening',listening());});
+
+  dialog.addEventListener('lina-heart-playback',event=>{
+    const {text,rate,signal,onStart}=event.detail;
+    event.detail.playback=(async()=>{
+      const controller=new AbortController();
+      const cancel=()=>controller.abort();
+      const activeSignal=AbortSignal.any([signal,controller.signal]);
+      const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
+      if(!Audio)throw Error('Web Audio unavailable');
+      const context=new Audio();
+      const started=performance.now();
+      resetReport();
+      stage='thinking';report();
+      window.addEventListener('offline',cancel);
+      try{
+        await context.resume();
+        const audio=audioBufferQueue(context,activeSignal,{rate,onStart:()=>{
+          latency=(performance.now()-started)/1000;
+          stage='speaking';report();onStart();
+        },onGap:()=>{gapCount++;report();}});
+        await playText(text,activeSignal,audio,()=>{segmentCount++;report();});
+        await audio.drain();
+        activeSignal.throwIfAborted();
+      }catch(error){
+        if(!signal.aborted)reportError(error);
+        throw error;
+      }finally{
+        window.removeEventListener('offline',cancel);
+        controller.abort();
+        await context.close().catch(()=>{});
+        stage='idle';report();
+      }
+    })();
+  });
 }

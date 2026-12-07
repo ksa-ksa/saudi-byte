@@ -66,7 +66,7 @@ document.getElementById('chat-form').addEventListener('submit', event => {
 
 if(location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app'&&
    new URLSearchParams(location.search).get('linaVoiceTest')==='1'){
-  void import('./lina-realtime.mjs?v=1').then(({mountRealtimeVoice})=>
+  void import('./lina-realtime.mjs?v=2').then(({mountRealtimeVoice})=>
     mountRealtimeVoice({dialog,chat,selector,input})).catch(()=>{
       document.getElementById('lina-state').textContent='Could not load the voice experiment.';
     });

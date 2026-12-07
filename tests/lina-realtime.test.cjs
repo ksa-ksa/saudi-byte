@@ -18,13 +18,31 @@ test('preview and consent are both required',()=>{
 
 test('segments across tokens and retains punctuation, abbreviations and an unfinished sentence',()=>{
  const pick=speechSegments();
- assert.deepEqual(pick('Dr. Smith works on Intel. '),[]);
- assert.deepEqual(pick('AMD can compete. Here'),['Dr. Smith works on Intel.','AMD can compete.']);
+ assert.deepEqual(pick('Dr. '),[]);
+ assert.deepEqual(pick('Smith works on Intel. '),['Dr. Smith works on Intel.']);
+ assert.deepEqual(pick('AMD can compete. Here'),['AMD can compete.']);
  assert.deepEqual(pick(' is why',true),['Here is why']);
  const words='parallel '.repeat(70).trim();
  const buckets=speechSegments()(words,true);
  assert.equal(buckets.join(' '),words);
  assert(buckets.every(s=>s.length<=185));
+});
+
+test('manual playback streams the exact submitted sentences without calling the LLM',async()=>{
+ const {EventEmitter}=require('node:events');
+ const {serveRealtimeVoice}=require('../lib/lina-realtime.cjs');
+ const input=voiceInput({operation:'playback',dialect:'en-US',consent:true,text:'First sentence. Second sentence. Final words'});
+ assert(input);
+ assert.equal(voiceInput({operation:'playback',dialect:'en-US',consent:true,text:'a'.repeat(751)}),null);
+ assert.equal(voiceInput({operation:'playback',dialect:'en-US',text:'No consent'}),null);
+ const frames=[],spoken=[];
+ const res=new EventEmitter();
+ Object.assign(res,{setHeader(){},write(line){frames.push(JSON.parse(line));return true;},end(){this.writableEnded=true;}});
+ await serveRealtimeVoice(res,input,{warm:async()=>{},openModel:async()=>assert.fail('manual playback called the LLM'),
+  synthesize:async text=>{spoken.push(text);return Buffer.from('wave');}});
+ assert.deepEqual(spoken,['First sentence.','Second sentence.','Final words']);
+ assert.deepEqual(frames.filter(frame=>frame.type==='audio').map(frame=>frame.index),[0,1,2]);
+ assert.equal(frames.at(-1).count,3);
 });
 
 test('split SSE discards reasoning and requires [DONE]',async()=>{
@@ -60,6 +78,16 @@ test('cancelled synthesis releases queued speech and emits no obsolete audio',as
   emit:async packet=>events.push(packet.type)
  }),{name:'AbortError'});
  assert.deepEqual(events,['text','First.']);
+});
+
+test('voice requests hand off only the unsynthesized sentences when their audio window expires',async()=>{
+ const packets=[],spoken=[];
+ async function* model(){yield 'First sentence. Second sentence. Final words';}
+ await realtimeTurn({deltas:model(),audioWindowMs:0,signal:new AbortController().signal,
+  synthesize:async text=>{spoken.push(text);return Buffer.from('audio');},emit:async packet=>packets.push(packet)});
+ assert.deepEqual(spoken,['First sentence.']);
+ assert.equal(packets.at(-1).count,1);
+ assert.equal(packets.at(-1).remaining,'Second sentence. Final words');
 });
 
 test('stream errors are reported as incomplete and do not signal success',async()=>{
