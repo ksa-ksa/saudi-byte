@@ -48,11 +48,15 @@ function sectionId(text){
 }
 
 function intent(question,previous){
-  const text=question.trim().replace(/[?!.,؟]+$/u,'');
+  const text=question.trim()
+    .replace(/^(?:(?:hey|hi)\s+)?(?:Lina|لينا)(?:[\s,،:!]+|$)/iu,'')
+    .trim().replace(/[?!.,؟]+$/u,'');
   const query=normalize(text);
   if(/^(?:what is saudi byte|tell me about saudi byte|ما هو سعودي بايت|ما سعودي بايت)$/.test(query))return {kind:'about'};
   if(/^(?:what sections(?: do you have)?|list (?:the )?(?:public )?sections|(?:what are )?(?:the )?site sections|أقسام الموقع|ما أقسام الموقع)(?: (?:on|at) saudi byte)?$/.test(query))return {kind:'sections'};
   if(/^(?:run (?:a )?(?:browser|device|pc) check|check my (?:pc|device|browser)|check my (?:pc |device )?performance|افحص(?:ي)? جهازي|فحص الجهاز|افحص أداء جهازي)$/.test(query))return {kind:'browserCheck'};
+  if(/^(?:please )?(?:can you |could you )?(?:run|perform|do) (?:a )?(?:browser |device |pc )?health check (?:on |for )?(?:my|this) (?:computer|pc|device)(?: (?:and|then|analyze|show) .*)?$/.test(query))return {kind:'browserCheck'};
+  if(/^(?:please )?(?:(?:what|which) (?:movies|films) (?:are )?(?:(?:currently |now )?available to watch|can i watch)|(?:show|list)(?: me)? (?:the )?(?:movies|films) (?:available to watch|i can watch))(?: (?:on saudi byte|on this site|here))?(?: (?:show|list) (?:me )?the results)?$/.test(query))return {kind:'watchMovies'};
   if(/^(?:(?:open|show) (?:the )?)?(?:crash diagnosis|black box|blackbox|مركز تشخيص الأعطال|تشخيص الأعطال)$/.test(query)||query==='افتح مركز تشخيص الأعطال')return {kind:'crash'};
   if(/\b(?:cpu temperature|gpu temperature|administrator password|system event logs)\b|حرارة المعالج|كلمة مرور المسؤول/.test(query))return {kind:'browserLimit'};
   if(previous?.kind==='title'&&/^(?:can i watch (?:it|that)(?: here)?|(?:is|can) (?:it|that) (?:available|streaming)|هل أستطيع مشاهدته|هل يمكن مشاهدته)$/.test(query))return {...previous,watch:true};
@@ -90,6 +94,57 @@ function titles(item){
     [item?.title?.english,item?.title?.romaji,item?.title?.native];
 }
 
+function officialFilmTitles(snapshot){
+  const vault=snapshot.screeningVault;
+  const stored=Date.parse(vault?.validUntil)>Date.now()&&Array.isArray(vault.collections)?vault.collections:[];
+  const additional=Array.isArray(snapshot.collections)?snapshot.collections:[];
+  const observed=new Map();
+  for(const row of [...stored,...additional]){
+    if(row?.sourceEligible!==true||row.individual!==true||!row.sampleEpisode?.id||
+      row.sampleEpisode.short||row.sampleEpisode.isEpisode)continue;
+    const groups=Array.isArray(row.groups)?row.groups:[row.group];
+    if(!groups.some(group=>group==='movies'||group==='anime-movies'))continue;
+    const title=typeof row.title==='string'?row.title.replace(/[\r\n\t]/g,' ').trim().slice(0,100):'';
+    const key=normalize(title);
+    if(key&&!observed.has(key))observed.set(key,title);
+  }
+  return [...observed.values()].slice(0,10);
+}
+
+export function renderLinaSiteControls(site,{dialog,chat,after,isCurrent=()=>dialog.open}){
+  const place=node=>after?after.after(node):chat.append(node);
+  const document=dialog.ownerDocument;
+  if(site.route){
+    const link=document.createElement('a');
+    link.href=site.route.hash;
+    link.textContent='Open '+site.route.label;
+    place(link);
+  }
+  if(!site.action)return;
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='lina-action';
+  button.textContent=site.action.label;
+  button.addEventListener('click',async()=>{
+    if(!isCurrent())return;
+    button.disabled=true;
+    const detail={tool:site.action.tool};
+    dialog.dispatchEvent(new CustomEvent('lina-confirmed-device-tool',{detail}));
+    if(site.action.tool!=='browser-check')return;
+    const report=document.createElement('pre');
+    report.setAttribute('aria-live','polite');
+    report.textContent='Running browser check…';
+    button.after(report);
+    try{
+      report.textContent=await detail.result||'The browser check did not complete.';
+    }catch{
+      report.textContent='The browser check did not complete.';
+    }
+    chat.scrollTop=chat.scrollHeight;
+  },{once:true});
+  place(button);
+}
+
 export async function answerLinaSite(question,signal,request=fetch,previous){
   const match=intent(question,previous);
   if(!match)return null;
@@ -107,6 +162,20 @@ export async function answerLinaSite(question,signal,request=fetch,previous){
     action:{tool:'crash-diagnosis',label:'Open crash diagnosis'}
   };
   if(match.kind==='browserLimit')return {text:'The browser cannot read CPU or GPU temperatures or protected system logs. You do not need to provide an administrator password.'};
+  if(match.kind==='watchMovies'){
+    const route=routes.watch;
+    try{
+      const snapshot=await readPublic('/api/sb-watch-sources',signal,request);
+      if(snapshot?.storage!=='supabase'||snapshot.stale!==false)throw Error('No fresh public watch snapshot');
+      const films=officialFilmTitles(snapshot);
+      return {text:films.length
+        ?'These films are listed in Saudi Byte Official Watch with an eligible source:\n'+films.join('\n')+'\nPlayback may vary by provider.'
+        :'No films with an eligible source appear in the current Official Watch snapshot.',route};
+    }catch{
+      signal.throwIfAborted();
+      return {text:'I could not verify the current Official Watch film list.',route};
+    }
+  }
   if(match.kind==='recommend'){
     const route=routes.movies;
     try{
@@ -122,7 +191,7 @@ export async function answerLinaSite(question,signal,request=fetch,previous){
   }
   if(match.kind==='model')return {text:'This voice session uses Groq for conversation, Whisper for transcription, and Kokoro HEART for speech. I cannot verify the exact conversation model from this session.'};
   if(match.kind==='family')return {text:'Family and Kids is not a separate section. Film filters are available in the Movies catalogue.',route:routes.movies};
-  if(match.kind==='unknownSection')return {text:'I could not match that to a supported public section on Saudi Byte. Ask me to list the public sections.'};
+  if(match.kind==='unknownSection')return {text:'I could not match that to a supported public section on Saudi Byte. Ask me to list the public sections.',unmatchedSection:true};
   const route=routes[match.section];
   if(match.kind==='section')return {
     text:`${route.label} is available.`,

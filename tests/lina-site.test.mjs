@@ -106,3 +106,35 @@ test('only known brand transcription mistakes are corrected',()=>{
   assert.equal(normalizeLinaTranscript('Search Saudi Bite, then open Sony.'),'Search Saudi Byte, then open Sony.');
   assert.equal(normalizeLinaTranscript('Saudi Arabia and eight bytes'), 'Saudi Arabia and eight bytes');
 });
+
+test('exact production-preview commands are understood after the Lina salutation',async()=>{
+  const health='Lina, please run a health check on my computer, analyze its performance, and show me a detailed report of the available hardware and system information.';
+  const anime='Lina, please open the anime section on Saudi Byte.';
+  assert.equal((await answerLinaSite(health,signal(),noFetch)).action.tool,'browser-check');
+  assert.equal((await answerLinaSite(anime,signal(),noFetch)).route.hash,'#section=anime');
+  assert.equal(await answerLinaSite('Lina, do not run a health check on my computer.',signal(),noFetch),null);
+});
+
+test('the exact current-watch request lists only eligible full films in the public snapshot',async()=>{
+  const question='Lina, what movies are currently available to watch on Saudi Byte? Show me the results.';
+  const film=(title,extra={})=>({title,group:'movies',individual:true,sourceEligible:true,sampleEpisode:{id:'test-source'},...extra});
+  const vault={validUntil:'2999-12-08T02:00:00Z',collections:[film('Christmas for the Soul'),film('Yiorgos of Kedros'),film('Broken Buckets')]};
+  const snapshot={storage:'supabase',stale:false,screeningVault:vault,collections:[
+    film('Pendatang'),film('Series row',{individual:false}),film('Anime series',{group:'anime-series'}),
+    film('Short',{sampleEpisode:{id:'short',short:true}}),film('Episode',{sampleEpisode:{id:'episode',isEpisode:true}}),
+    film('Unverified',{sourceEligible:false}),film('Missing source',{sampleEpisode:{}}),film('pendatang')
+  ]};
+  const request=(data,status=200)=>async path=>{
+    assert.equal(path,'/api/sb-watch-sources');
+    return Response.json(data,{status});
+  };
+  const films=await answerLinaSite(question,signal(),request(snapshot));
+  assert.equal(films.route.hash,'#section=movies');
+  assert.match(films.text,/Christmas for the Soul\nYiorgos of Kedros\nBroken Buckets\nPendatang/);
+  assert.doesNotMatch(films.text,/Series row|Anime series|Short|Episode|Unverified|Missing source/i);
+  assert.match(films.text,/Playback may vary/);
+  assert.match((await answerLinaSite(question,signal(),request({...snapshot,stale:true}))).text,/could not verify/);
+  assert.match((await answerLinaSite(question,signal(),request(snapshot,503))).text,/could not verify/);
+  const expired=await answerLinaSite(question,signal(),request({...snapshot,screeningVault:{...vault,validUntil:'2000-01-01'}}));
+  assert.doesNotMatch(expired.text,/Christmas for the Soul/);
+});

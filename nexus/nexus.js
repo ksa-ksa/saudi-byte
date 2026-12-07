@@ -1,5 +1,6 @@
 'use strict';
 
+import {answerLinaSite,renderLinaSiteControls} from './lina-site.mjs';
 import {publicSections as sections,homeSection} from './public-sections.mjs';
 import {entertainmentTabs} from './entertainment-navigation.mjs';
 import {createVoiceTransport,paintWavPlayback} from './omni-voice.js';
@@ -591,7 +592,8 @@ import {mountHomeSports} from './home-sports.js';
         tick();
       }
       const sorted=[...times].sort((a,b)=>a-b);
-      get('health-connection').textContent=sorted.length?Math.round((sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2)+' ms':unavailable;
+      const median=sorted.length?Math.round((sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2):null;
+      get('health-connection').textContent=median===null?unavailable:median+' ms';
       lastHealthCheck=new Date();
       renderHealthTime();
       state.textContent=say('اكتمل الفحص','Check complete');
@@ -602,9 +604,12 @@ import {mountHomeSports} from './home-sports.js';
         say('تخزين الموقع: ','Site storage: ')+(Number.isFinite(estimate?.usage)?(estimate.usage/1048576).toFixed(1)+' MB':unavailable),
         times.length?say('زمن الطلب إلى سعودي بايت: ','Round trip to Saudi Byte: ')+times.join(say('، ', ', '))+' ms · '+times.length+'/3':
           say('تعذّر قياس زمن الاتصال.','Latency could not be measured.'),
+        median===null?'':say('وسيط زمن الاتصال: ','Median round trip: ')+median+' ms',
+        say('النطاق: مؤشرات المتصفح والاتصال فقط. حرارة القطع واستخدام النظام محميان خارج المتصفح.',
+          'Scope: browser capabilities and connection only. Hardware temperatures and system utilization are outside browser access.'),
         lastHealthCheck.toISOString()
       ];
-      output.textContent=rows.join('\n');
+      output.textContent=rows.filter(Boolean).join('\n');
       showReport(true);
     },stopped=>{
       output.textContent=state.textContent=stopped?say('أوقفت الفحص.','Check stopped.'):say('تعذّر الفحص.','Check failed.');
@@ -1016,6 +1021,7 @@ import {mountHomeSports} from './home-sports.js';
   }
   get('forget').onclick=()=>{
     if(omniTask?.state==='running')omniTask.stop.click();
+    typedSiteRequest?.abort();typedSiteContext=undefined;
     turns=[];previousTurns=undefined;chat.replaceChildren();get('remember').checked=false;
     get('lina-clear-attachment').click();
     releaseImages();archive.resetSelection();
@@ -1466,6 +1472,10 @@ import {mountHomeSports} from './home-sports.js';
       reply(say('تعذرت قراءة المكتبة المحفوظة الآن.','The saved library is unavailable right now.'));
     }
   }
+  let typedSiteContext, typedSiteRequest;
+  get('lina').addEventListener('close',()=>{
+    if(!get('lina').open){typedSiteRequest?.abort();typedSiteContext=undefined;}
+  });
   async function send(raw,spoken=false) {
     const question=raw.trim().slice(0,1500);
     if (!question || omniTask?.state==='running') return;
@@ -1483,6 +1493,24 @@ import {mountHomeSports} from './home-sports.js';
     const mode=get('lina-mode').value;
     const past=turns.slice(-8);
     addTurn('user',question);
+    if(heartPreview&&mode!=='translate'){
+      typedSiteRequest?.abort();
+      const controller=new AbortController();
+      typedSiteRequest=controller;
+      const previousSite=typedSiteContext;
+      typedSiteContext=undefined;
+      const site=await answerLinaSite(question,controller.signal,fetch,previousSite).catch(error=>{
+        if(!controller.signal.aborted)throw error;
+      });
+      if(controller.signal.aborted)return;
+      if(site&&!site.unmatchedSection){
+        typedSiteContext=site.context;
+        reply(site.text);
+        renderLinaSiteControls(site,{dialog:get('lina'),chat});
+        chat.scrollTop=chat.scrollHeight;
+        return;
+      }
+    }
     const library=mode!=='translate'&&watchIntent(question);
     if(library){await answerFromWatch(library);return;}
     if(mode!=='translate'&&entertainmentHelp(question))return;

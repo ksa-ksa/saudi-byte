@@ -38,6 +38,7 @@ selector.addEventListener('change', syncWithVoice);
 syncWithSite();
 showComposer();
 
+const previewVoice=location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
 const sectionCommands = new Map([
   ['official watch', '#section=movies'],
   ['watch library', '#section=movies'],
@@ -55,7 +56,7 @@ document.getElementById('chat-form').addEventListener('submit', event => {
   const value = input.value.trim().toLowerCase();
   const command = /^(?:please )?(?:open|show me|go to|take me to) (?:the )?(.+?)(?: section)?[.!?]*$/.exec(value);
   const destination = command && sectionCommands.get(command[1]);
-  if (!destination) return;
+  if (!destination||(previewVoice&&command[1]==='anime information')) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   input.value = '';
@@ -68,9 +69,9 @@ document.getElementById('chat-form').addEventListener('submit', event => {
   }
 }, true);
 
-if(location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app'){
+if(previewVoice){
   const showDiagnostics=new URLSearchParams(location.search).get('linaVoiceTest')==='1';
-  void import('./lina-realtime.mjs?v=7').then(({mountRealtimeVoice})=>
+  void import('./lina-realtime.mjs?v=8').then(({mountRealtimeVoice})=>
     mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics})).catch(()=>{
       document.getElementById('lina-state').textContent='Could not load the voice experiment.';
     });

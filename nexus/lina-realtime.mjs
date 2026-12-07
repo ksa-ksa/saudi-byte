@@ -1,5 +1,5 @@
 import {createVoiceTransport} from './omni-voice.js';
-import {answerLinaSite,normalizeLinaTranscript} from './lina-site.mjs';
+import {answerLinaSite,normalizeLinaTranscript,renderLinaSiteControls} from './lina-site.mjs';
 
 const endpoint='/api/sb-lina-heart';
 const transcription='/api/sb-ai-transcribe';
@@ -307,36 +307,8 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
         firstText=performance.now();
         reply.textContent=site.text;
         siteContext=site.context;
-        if(site.action){
-          const button=document.createElement('button');
-          button.type='button';
-          button.className='lina-action';
-          button.textContent=site.action.label;
-          const currentSession=session;
-          button.addEventListener('click',async()=>{
-            if(!active||session!==currentSession)return;
-            button.disabled=true;
-            const detail={tool:site.action.tool};
-            dialog.dispatchEvent(new CustomEvent('lina-confirmed-device-tool',{detail}));
-            if(site.action.tool!=='browser-check')return;
-            const report=document.createElement('pre');
-            report.textContent='Running browser check…';
-            button.after(report);
-            try{
-              report.textContent=await detail.result||'The browser check did not complete.';
-            }catch{
-              report.textContent='The browser check did not complete.';
-            }
-            chat.scrollTop=chat.scrollHeight;
-          },{once:true});
-          reply.after(button);
-        }
-        if(site.route){
-          const link=document.createElement('a');
-          link.href=site.route.hash;
-          link.textContent='Open '+site.route.label;
-          reply.after(link);
-        }
+        const currentSession=session;
+        renderLinaSiteControls(site,{dialog,chat,after:reply,isCurrent:()=>active&&session===currentSession});
         chat.scrollTop=chat.scrollHeight;
         await playText(site.text,signal,audio,()=>{segmentCount++;report();},()=>requests++);
       }else{
