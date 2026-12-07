@@ -1,5 +1,5 @@
 import {createVoiceTransport} from './omni-voice.js';
-import {answerLinaSite} from './lina-site.mjs';
+import {answerLinaSite,normalizeLinaTranscript} from './lina-site.mjs';
 
 const endpoint='/api/sb-lina-heart';
 const transcription='/api/sb-ai-transcribe';
@@ -191,7 +191,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
   const privateMode=byId('lina-private');
   const orb=dialog.querySelector('.live-orb');
   if(!mic||!end||!state||!cloud||!orb)return;
-  let output,active=false,muted=false,turn,cooldown=0,session=0,captureMetrics,speechEnd;
+  let output,active=false,muted=false,turn,cooldown=0,session=0,captureMetrics,speechEnd,siteContext;
   let grantedForSession=false,manualPlayback;
   const diagnostics=document.createElement('output');
   diagnostics.setAttribute('aria-label','Voice test diagnostics');
@@ -246,6 +246,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
     session++;
     muted=false;
     captureMetrics=undefined;
+    siteContext=undefined;
     if(grantedForSession)cloud.checked=false;
     grantedForSession=false;
     cancelTurn();
@@ -297,12 +298,39 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
     },onGap:seconds=>{gapCount++;gapSeconds+=seconds;report();}});
     setStatus('thinking','Generating reply…');
     try{
-      const site=await answerLinaSite(question,signal);
+      const previousSite=siteContext;
+      siteContext=undefined;
+      const site=await answerLinaSite(question,signal,fetch,previousSite);
       signal.throwIfAborted();
       let result;
       if(site){
         firstText=performance.now();
         reply.textContent=site.text;
+        siteContext=site.context;
+        if(site.action){
+          const button=document.createElement('button');
+          button.type='button';
+          button.className='lina-action';
+          button.textContent=site.action.label;
+          const currentSession=session;
+          button.addEventListener('click',async()=>{
+            if(!active||session!==currentSession)return;
+            button.disabled=true;
+            const detail={tool:site.action.tool};
+            dialog.dispatchEvent(new CustomEvent('lina-confirmed-device-tool',{detail}));
+            if(site.action.tool!=='browser-check')return;
+            const report=document.createElement('pre');
+            report.textContent='Running browser check…';
+            button.after(report);
+            try{
+              report.textContent=await detail.result||'The browser check did not complete.';
+            }catch{
+              report.textContent='The browser check did not complete.';
+            }
+            chat.scrollTop=chat.scrollHeight;
+          },{once:true});
+          reply.after(button);
+        }
         if(site.route){
           const link=document.createElement('a');
           link.href=site.route.hash;
@@ -358,12 +386,12 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
       const started=performance.now();
       const audio=await codeAudio(blob);
       signal.throwIfAborted();
-      const response=await jsonPost(transcription,{audio,mime:blob.type,language:'en',consent:true},AbortSignal.any([signal,AbortSignal.timeout(24000)]));
+      const response=await jsonPost(transcription,{audio,mime:blob.type,language:'en',consent:true,context:'saudi-byte'},AbortSignal.any([signal,AbortSignal.timeout(24000)]));
       if(response.status===429)cooldown=performance.now()+1000*Math.min(300,Math.max(5,Number(response.headers.get('Retry-After'))||30));
       if(!response.ok)throw Error('Transcription HTTP '+response.status);
       const data=await response.json();
       captureMetrics={started,speechEnd:speechEnd??started,transcriptionMs:performance.now()-started};
-      return typeof data.text==='string'?data.text.trim().slice(0,750):'';
+      return typeof data.text==='string'?normalizeLinaTranscript(data.text.trim()).slice(0,750):'';
     },
     onSpeechEnd:time=>{speechEnd=time;},
     onText:text=>{const metrics=captureMetrics;captureMetrics=undefined;void send(text,metrics);},

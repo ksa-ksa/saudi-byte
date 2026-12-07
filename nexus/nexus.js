@@ -1,5 +1,6 @@
 'use strict';
 
+import {publicSections as sections,homeSection} from './public-sections.mjs';
 import {entertainmentTabs} from './entertainment-navigation.mjs';
 import {createVoiceTransport,paintWavPlayback} from './omni-voice.js';
 import {attachOmniTools} from './omni-tools.js';
@@ -20,13 +21,7 @@ import {mountHomeSports} from './home-sports.js';
     return value;
   };
   const sectionURL = section => '/#section=' + encodeURIComponent(section);
-  const sections = [
-    ['games','الألعاب','Games'],['mods','المودات','Mods'],['apps','البرامج والتنزيلات','Software and downloads'],['lab','تجميعات الكمبيوتر','PC builds'],
-    ['deals','العروض','Deals'],['free','المجانيات','Free games'],['upcoming','الألعاب القادمة','Upcoming games'],['guides','الشروحات والأخبار','Guides and news'],
-    ['health','صحة الجهاز','Device health'],['movies','المشاهدة والترفيه','Watch & Entertainment'],['anime','معلومات الأنمي','Anime Information'],['tv','التلفزيون المباشر','Live TV'],
-    ['themes','الثيمات','Themes'],['trending','الرائج','Trending']
-  ];
-  const contents=new Map([...sections,['home','خدمات سعودي بايت','Saudi Byte services']].map(([id,ar,en])=>[id,{ar,en}]));
+  const contents=new Map([...sections,homeSection].map(([id,ar,en])=>[id,{ar,en}]));
   const link = (txt, href) => {
     const a = node('a', txt);
     a.href = href;
@@ -617,6 +612,15 @@ import {mountHomeSports} from './home-sports.js';
     activeScan.settled.finally(()=>{get('scan').disabled=get('scan-again').disabled=false;});
     return activeScan;
   }
+  get('lina').addEventListener('lina-confirmed-device-tool',event=>{
+    const detail=event.detail;
+    if(detail?.tool==='browser-check'){
+      const task=scan(false);
+      detail.result=task.settled.then(()=>task.state==='done'?get('health-result').textContent:null);
+    }else if(detail?.tool==='crash-diagnosis'){
+      show('blackbox');
+    }
+  });
   get('scan').onclick=()=>scan(false);
   get('scan-again').onclick=()=>scan();
   get('health-to-box').onclick=()=>{

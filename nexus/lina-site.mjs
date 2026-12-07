@@ -1,17 +1,31 @@
+import {publicSections,homeSection} from './public-sections.mjs';
+
 // Navigation is selected from user intent and fixed public routes. Model text
 // and catalogue records cannot choose a destination.
 const routes=Object.freeze({
+  ...Object.fromEntries([...publicSections,homeSection].map(([id,,label])=>[id,{label,hash:'#section='+id}])),
+  homepage:{label:'Home',hash:'#home'},
+  specs:{label:'Specs and drivers',hash:'#section=health&tool=sb-pc'},
+  compat:{label:'Game compatibility',hash:'#section=health&tool=sb-compat'},
+  hardware:{label:'Hardware comparison',hash:'#section=lab&tool=sb-compare'},
+  speed:{label:'Connection speed test',hash:'#page=speed'},
   movies:{label:'Movies',hash:'#section=movies&view=movie'},
   series:{label:'Series',hash:'#section=movies&view=series'},
-  anime:{label:'Anime Information',hash:'#section=anime'},
   builds:{label:'PC builds',hash:'#section=lab&tool=sb-builder'},
-  watch:{label:'Official Watch',hash:'#section=movies'},
-  games:{label:'Games',hash:'#section=games'},
-  apps:{label:'Software and downloads',hash:'#section=apps'},
-  health:{label:'Device health',hash:'#section=health'},
-  tv:{label:'Live TV',hash:'#section=tv'}
+  watch:{label:'Official Watch',hash:'#section=movies'}
 });
 const synonyms={
+  homepage:/^(?:home|home page|homepage|الرئيسية|الصفحة الرئيسية)$/,
+  lab:/^(?:lab|pc build lab|مختبر الكمبيوتر)$/,
+  specs:/^(?:specs(?: and drivers)?|system specs|المواصفات(?: والتعريفات)?)$/,
+  compat:/^(?:game compatibility|توافق الألعاب)$/,
+  hardware:/^(?:hardware comparison|compare hardware|مقارنة القطع)$/,
+  speed:/^(?:connection speed|speed test|internet speed test|سرعة الاتصال|اختبار سرعة الاتصال)$/,
+  free:/^(?:free|freebies|free games|الألعاب المجانية)$/,
+  guides:/^(?:news|guides|الشروحات|الأخبار)$/,
+  trending:/^(?:trending mods|المودات الرائجة)$/,
+  mods:/^(?:mod workshop|mods workshop|ورشة المودات)$/,
+
   movies:/^(?:movies?|films?|movie information|movie catalogue|الأفلام|افلام)$/,
   series:/^(?:series|tv shows|series information|المسلسلات)$/,
   anime:/^(?:anime|anime information|الأنمي|الانمي)$/,
@@ -24,15 +38,31 @@ const synonyms={
 };
 const normalize=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
-function sectionId(text){return Object.keys(synonyms).find(id=>synonyms[id].test(text));}
+export function normalizeLinaTranscript(text){
+  return text.replace(/\bsaudi[ -]+(?:bytes?|bites?|bights?)\b/gi,'Saudi Byte');
+}
 
-function intent(question){
+function sectionId(text){
+  return Object.keys(synonyms).find(id=>synonyms[id].test(text))??
+    [...publicSections,homeSection].find(row=>row.some(label=>normalize(label)===text))?.[0];
+}
+
+function intent(question,previous){
   const text=question.trim().replace(/[?!.,؟]+$/u,'');
   const query=normalize(text);
+  if(/^(?:what is saudi byte|tell me about saudi byte|ما هو سعودي بايت|ما سعودي بايت)$/.test(query))return {kind:'about'};
+  if(/^(?:what sections(?: do you have)?|list (?:the )?(?:public )?sections|(?:what are )?(?:the )?site sections|أقسام الموقع|ما أقسام الموقع)(?: (?:on|at) saudi byte)?$/.test(query))return {kind:'sections'};
+  if(/^(?:run (?:a )?(?:browser|device|pc) check|check my (?:pc|device|browser)|check my (?:pc |device )?performance|افحص(?:ي)? جهازي|فحص الجهاز|افحص أداء جهازي)$/.test(query))return {kind:'browserCheck'};
+  if(/^(?:(?:open|show) (?:the )?)?(?:crash diagnosis|black box|blackbox|مركز تشخيص الأعطال|تشخيص الأعطال)$/.test(query)||query==='افتح مركز تشخيص الأعطال')return {kind:'crash'};
+  if(/\b(?:cpu temperature|gpu temperature|administrator password|system event logs)\b|حرارة المعالج|كلمة مرور المسؤول/.test(query))return {kind:'browserLimit'};
+  if(previous?.kind==='title'&&/^(?:can i watch (?:it|that)(?: here)?|(?:is|can) (?:it|that) (?:available|streaming)|هل أستطيع مشاهدته|هل يمكن مشاهدته)$/.test(query))return {...previous,watch:true};
+  if(previous?.kind==='section'&&/^(?:open (?:it|that)|take me there|افتحه|افتح ذلك القسم)$/.test(query))return previous;
+  const recommend=text.match(/^(?:(?:please )?(?:recommend|suggest)(?: me)? (?:a few |some |an? )?(?:(action|comedy|drama|horror|romance|thriller|animation|documentary|science fiction) )?(?:movies?|films?)(?: (?:on|in|from) (?:the (?:site|catalogue|catalog)|Saudi Byte)| here)|(?:رشح(?:ي)?|اقترح(?:ي)?)(?: لي)? (?:فيلم(?:ًا)?|أفلام(?:ًا)?) (?:على|من) (?:الموقع|سعودي بايت|الكتالوج))$/i);
+  if(recommend)return {kind:'recommend',genre:recommend[1]?.toLowerCase()};
   if(/\b(?:gpt\s*4|which model|what model|are you chatgpt)\b|ما النموذج/i.test(query))return {kind:'model'};
   if(/\bfamily (?:and )?kids\b|العائلة والأطفال/i.test(query))return {kind:'family'};
-  const candidate=query.replace(/^(?:(?:please )?(?:can you |could you )?(?:open|show me|go to|take me to) |(?:do you have|is there|are there|where is|where can i find) |(?:افتح|وين|هل يوجد) )/,'')
-    .replace(/^(?:a |the |قسم )/,'').replace(/ (?:here|on saudi byte|on this site|section|please|for me)$/,'')
+  const candidate=query.replace(/^(?:(?:please )?(?:can you |could you )?(?:open|show me|go to|take me to) |(?:do you have|is there|are there|where is|where can i find) |(?:افتحي?|انتقل(?:ي)? إلى|وين|هل يوجد) )/,'')
+    .replace(/^(?:a |the |قسم )/,'').replace(/ (?:here|on saudi byte|on this site|section|please|for me|على سعودي بايت|في الموقع)$/,'')
     .replace(/ section$/,'');
   const section=sectionId(candidate);
   if(section)return {kind:'section',section};
@@ -60,14 +90,44 @@ function titles(item){
     [item?.title?.english,item?.title?.romaji,item?.title?.native];
 }
 
-export async function answerLinaSite(question,signal,request=fetch){
-  const match=intent(question);
+export async function answerLinaSite(question,signal,request=fetch,previous){
+  const match=intent(question,previous);
   if(!match)return null;
+  if(match.kind==='about')return {
+    text:'Saudi Byte is a site for games, software, PC tools and entertainment catalogues. I can show the public sections or help you find a title.',
+    route:routes.home
+  };
+  if(match.kind==='sections')return {text:'Saudi Byte has these public sections: '+[...publicSections,homeSection].map(([,ar,en])=>/\p{Script=Arabic}/u.test(question)?ar:en).join(', ')+'.'};
+  if(match.kind==='browserCheck')return {
+    text:'With your confirmation I can run the site’s browser check for logical threads, approximate memory, WebGL support, site storage and latency to Saudi Byte. System temperatures and protected readings are unavailable.',
+    action:{tool:'browser-check',label:'Run browser check'}
+  };
+  if(match.kind==='crash')return {
+    text:'The crash diagnosis tool can analyze a report you choose to provide. Review it for sensitive information before sharing it. No system scan has run.',
+    action:{tool:'crash-diagnosis',label:'Open crash diagnosis'}
+  };
+  if(match.kind==='browserLimit')return {text:'The browser cannot read CPU or GPU temperatures or protected system logs. You do not need to provide an administrator password.'};
+  if(match.kind==='recommend'){
+    const route=routes.movies;
+    try{
+      const data=await readPublic('/api/sb-cinema-catalog?type=movie&lang=en&mode=popular',signal,request);
+      if(!Array.isArray(data?.items))throw Error('Invalid catalogue');
+      const items=data.items.filter(row=>row&&(!match.genre||[row.genre,...(Array.isArray(row.genres)?row.genres:[])].some(genre=>normalize(genre)===match.genre)));
+      const titles=[...new Set(items.map(row=>typeof row?.title==='string'?row.title.replace(/[\r\n\t]/g,' ').trim().slice(0,100):'').filter(Boolean))].slice(0,4);
+      return {text:titles.length?'From the Saudi Byte film catalogue: '+titles.join(', ')+'. A catalogue listing does not confirm streaming.':'I could not find matching films in the current catalogue results.',route};
+    }catch{
+      signal.throwIfAborted();
+      return {text:'I could not reach the public film catalogue right now.',route};
+    }
+  }
   if(match.kind==='model')return {text:'This voice session uses Groq for conversation, Whisper for transcription, and Kokoro HEART for speech. I cannot verify the exact conversation model from this session.'};
   if(match.kind==='family')return {text:'Family and Kids is not a separate section. Film filters are available in the Movies catalogue.',route:routes.movies};
-  if(match.kind==='unknownSection')return {text:'I could not match that to a supported public section on Saudi Byte. I can show Movies, Series, Anime Information, or PC builds.'};
+  if(match.kind==='unknownSection')return {text:'I could not match that to a supported public section on Saudi Byte. Ask me to list the public sections.'};
   const route=routes[match.section];
-  if(match.kind==='section')return {text:`Yes. ${route.label} is a section you can open here.`,route};
+  if(match.kind==='section')return {
+    text:`${route.label} is available.`,
+    route,context:match
+  };
 
   const query=new URLSearchParams({q:match.title});
   if(match.section!=='anime'){query.set('type',match.section==='movies'?'movie':'series');query.set('lang','en');}
@@ -83,8 +143,8 @@ export async function answerLinaSite(question,signal,request=fetch){
   const sources=watch?.status==='fulfilled'&&watch.value?.storage==='supabase'&&watch.value.stale===false?watch.value.collections:null;
   const listing=Array.isArray(sources)?sources.find(row=>row?.sourceEligible===true&&row?.sampleEpisode&&titles(row).some(equal)):undefined;
   const label=(titles(listing??item).find(equal)??match.title).replace(/[\r\n\t]/g,' ').slice(0,100);
-  if(listing)return {text:`${label} is listed in Official Watch. I have not verified that the player works right now.`,route:routes.watch};
-  if(item)return {text:`${label} is listed in the ${route.label} catalogue. That listing does not confirm that it can be played here.`,route};
-  if(!Array.isArray(catalogueItems))return {text:`I could not verify ${label} in the public catalogue right now.`,route};
-  return {text:`I found no exact public catalogue match for ${label}. I cannot confirm playback here.`,route};
+  if(listing)return {text:`${label} is listed in Official Watch. I have not verified that the player works right now.`,route:routes.watch,context:match};
+  if(item)return {text:`${label} is listed in the ${route.label} catalogue. That listing does not confirm that it can be played here.`,route,context:match};
+  if(!Array.isArray(catalogueItems))return {text:`I could not verify ${label} in the public catalogue right now.`,route,context:match};
+  return {text:`I found no exact public catalogue match for ${label}. I cannot confirm playback here.`,route,context:match};
 }
