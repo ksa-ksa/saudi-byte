@@ -1,4 +1,5 @@
 import {createVoiceTransport} from './omni-voice.js';
+import {answerLinaSite} from './lina-site.mjs';
 
 const endpoint='/api/sb-lina-heart';
 const transcription='/api/sb-ai-transcribe';
@@ -283,7 +284,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
     showStopReply(true);
     const signal=abort.signal;
     const start=performance.now();
-    let firstText,firstSpeech,requests=metrics?2:1;
+    let firstText,firstSpeech,requests=metrics?1:0;
     resetReport();
     if(metrics){
       asrSeconds=(metrics.transcriptionMs/1000).toFixed(2);
@@ -296,20 +297,37 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
     },onGap:seconds=>{gapCount++;gapSeconds+=seconds;report();}});
     setStatus('thinking','Generating reply…');
     try{
-      const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(57500)]);
-      const response=await jsonPost(endpoint,{operation:'realtime',dialect:'en-US',question,history,consent:true},requestSignal);
-      trace=response.headers.get('X-SB-Voice-Trace')||undefined;
-      if(response.status===429)cooldown=performance.now()+1000*Math.min(3600,Math.max(5,Number(response.headers.get('Retry-After'))||30));
-      const result=await streamAudio(response,requestSignal,{audio,onAudio:readyMs=>{
-        firstPacket??=((performance.now()-start)/1000).toFixed(2);
-        if(Number.isFinite(readyMs))serverFirstPacket??=(readyMs/1000).toFixed(2);
-        report();
-      },onText:text=>{
-        firstText??=performance.now();
-        reply.textContent+=text;
+      const site=await answerLinaSite(question,signal);
+      signal.throwIfAborted();
+      let result;
+      if(site){
+        firstText=performance.now();
+        reply.textContent=site.text;
+        if(site.route){
+          const link=document.createElement('a');
+          link.href=site.route.hash;
+          link.textContent='Open '+site.route.label;
+          reply.after(link);
+        }
         chat.scrollTop=chat.scrollHeight;
-      },onSegment:()=>{segmentCount++;report();}});
-      if(result.remaining)await playText(result.remaining,signal,audio,()=>{segmentCount++;report();},()=>requests++);
+        await playText(site.text,signal,audio,()=>{segmentCount++;report();},()=>requests++);
+      }else{
+        requests++;
+        const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(57500)]);
+        const response=await jsonPost(endpoint,{operation:'realtime',dialect:'en-US',question,history,consent:true},requestSignal);
+        trace=response.headers.get('X-SB-Voice-Trace')||undefined;
+        if(response.status===429)cooldown=performance.now()+1000*Math.min(3600,Math.max(5,Number(response.headers.get('Retry-After'))||30));
+        result=await streamAudio(response,requestSignal,{audio,onAudio:readyMs=>{
+          firstPacket??=((performance.now()-start)/1000).toFixed(2);
+          if(Number.isFinite(readyMs))serverFirstPacket??=(readyMs/1000).toFixed(2);
+          report();
+        },onText:text=>{
+          firstText??=performance.now();
+          reply.textContent+=text;
+          chat.scrollTop=chat.scrollHeight;
+        },onSegment:()=>{segmentCount++;report();}});
+        if(result.remaining)await playText(result.remaining,signal,audio,()=>{segmentCount++;report();},()=>requests++);
+      }
       await audio.drain();
       signal.throwIfAborted();
       pending.finished=true;
@@ -321,7 +339,7 @@ export function mountRealtimeVoice({dialog,chat,selector,input,showDiagnostics=t
         speechEndToAudioMs:firstSpeech===undefined||!metrics?null:firstSpeech-metrics.speechEnd,
         gaps:gapCount,gapMs:Math.round(gapSeconds*1000),segments:segmentCount,requests
       }}));
-      if(result.limited)setStatus('listening','Reply reached the voice length limit. Ask me to continue.');
+      if(result?.limited)setStatus('listening','Reply reached the voice length limit. Ask me to continue.');
       else rest();
     }catch(error){
       if(!signal.aborted){

@@ -442,7 +442,7 @@ async function independentSearch(q,lang){
 }
 
 // Called only by the existing voice endpoint after its preview and quota checks.
-module.exports.openVoiceModel=async ({question,history},signal)=>{
+module.exports.openVoiceModel=async ({question,history,verifiedSiteMode=false},signal)=>{
  const {groqDeltas}=require('../lib/lina-realtime.cjs');
  const fresh=routeKind(question);
  if(['search','deals','weather'].includes(fresh)||requestedFootballClub(normalizeRoute(question))||mediaIntent(question)){
@@ -455,6 +455,7 @@ module.exports.openVoiceModel=async ({question,history},signal)=>{
   ...history,
   {role:'user',content:question},
  ];
+ if(verifiedSiteMode)messages[0].content+=' On Saudi Byte, Movies and Series are under Watch and Entertainment, Anime Information is separate, and PC builds is a real section. Family and Kids is not a separate section. Only the app can verify live catalogue or playback results and offer navigation. Do not invent listings, dates, availability, links, sections, or your model name. A catalogue listing alone never confirms playable video.';
  const url='https://api.groq.com/openai/v1/chat/completions';
  const ask= model=>fetch(url,{method:'POST',signal,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
   body:JSON.stringify({model,stream:true,messages,max_completion_tokens:850,temperature:.35,

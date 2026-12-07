@@ -33,7 +33,7 @@ module.exports=async(req,res)=>{
   const {warmKokoro,synthesizeKokoro}=await import('../scripts/kokoro-server.mjs');
   const {openVoiceModel}=require('./sb-ai-beta.js');
   return serveRealtimeVoice(res,input,{
-    openModel:openVoiceModel,
+    openModel:(turn,signal)=>openVoiceModel({...turn,verifiedSiteMode:true},signal),
     preparedReplies:true,
     audioWindowMs:36000,
     warm:()=>warmKokoro('af_heart','preview'),
