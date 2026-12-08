@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-isolated-design>
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -21,6 +21,7 @@
  <link rel="stylesheet" href="/nexus/lina-orb.css?v=lina-composer-01">
  <link rel="stylesheet" href="/nexus/sports-visual.css?v=1">
  <link rel="stylesheet" href="/nexus/intelligence.css?v=9">
+ <link rel="stylesheet" href="/nexus/design-preview.css">
  <script src="/nexus/nexus.js?v=intelligence-07" defer></script>
  <script type="module" src="/nexus/lina-orb.js?v=intelligence-05"></script>
  <script type="module" src="/nexus/lina-composer.js?v=14"></script>
@@ -158,6 +159,8 @@
    <a data-copy-en="Gaming" href="/#section=games"><svg aria-hidden="true"><use href="#i-game"/></svg>عالم الألعاب</a>
    <a data-copy-en="Technology" href="/#section=apps"><svg aria-hidden="true"><use href="#i-chip"/></svg>عالم التقنية</a>
    <a data-copy-en="Sports and entertainment" href="/#section=movies"><svg aria-hidden="true"><use href="#i-film"/></svg>الرياضة والترفيه</a>
+   <a data-copy-en="Anime" href="/#section=anime"><svg aria-hidden="true"><use href="#i-spark-menu"/></svg>الأنمي</a>
+   <a data-copy-en="Deals and freebies" href="/#section=deals"><svg aria-hidden="true"><use href="#i-tag"/></svg>العروض والمجانيات</a>
    <a data-copy-en="Tools center" href="/#tools" aria-haspopup="dialog" aria-controls="menu"><svg aria-hidden="true"><use href="#i-grid-menu"/></svg>مركز الأدوات</a>
   </nav>
   <section class="stage" aria-label="واجهة سعودي بايت">
@@ -170,6 +173,10 @@
     <div class="identity">
      <h1 aria-label="سعودي بايت"><svg class="hero-lockup" viewBox="0 0 540 194" width="540" height="194" aria-hidden="true" focusable="false"><defs><filter id="lockup-feather" x="-10%" y="-15%" width="120%" height="130%"><feGaussianBlur stdDeviation="2"/></filter><mask id="lockup-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="540" height="194"><g fill="white" filter="url(#lockup-feather)"><path d="M260 0H270L282 28 307 46 322 25 335 39 360 18 369 20 344 99 187 99 160 20 169 18 199 42 211 25 226 46 247 27Z"/><rect x="2" y="105" width="536" height="54" rx="3"/></g></mask></defs><image href="/nexus/reference-lockup.png" width="540" height="194" mask="url(#lockup-cut)"/></svg></h1>
      <p data-copy-en="Gaming, computers and tech in one place.">الألعاب والكمبيوتر والتقنية .. بمكان واحد.</p>
+     <div class="design-hero-actions">
+      <a class="design-primary" href="/#section=games" data-copy-en="Start now →">ابدأ الآن ←</a>
+      <a href="/#tools" aria-haspopup="dialog" aria-controls="menu" data-copy-en="Explore sections">استكشف الأقسام</a>
+     </div>
     </div>
    </div>
    <aside class="clean-sidebar">
@@ -190,6 +197,11 @@
       <a href="/ai" class="sbi-entry-link" data-copy-en="Choose an assistant">اختر المساعد</a>
      </div>
     </article>
+    <article class="surface design-store">
+     <h2 data-copy-en="Saudi Byte Smart Store">متجر سعودي بايت الذكي</h2>
+     <p data-copy-en="Browse current games and offers">تصفّح الألعاب والعروض الحالية</p>
+     <a href="/#section=deals" data-copy-en="Browse offers">تصفّح العروض</a>
+    </article>
    </aside>
   </section>
   <section class="modules" aria-label="أدوات NEXUS">
@@ -197,8 +209,13 @@
    <button type="button" data-panel="radar"><svg><use href="#i-radar"/></svg><span><strong data-copy-en="Global Radar">حالة خدمات الألعاب</strong><small data-copy-en="Global Radar · Check outages">GLOBAL RADAR · تحقق من الأعطال</small></span></button>
   </section>
   <section class="catalogues" aria-label="المحتوى">
-   <article class="surface catalogue" data-catalogue="cinema"><header><h2 data-copy-en="Films and Series"><svg><use href="#i-film"/></svg>أفلام ومسلسلات</h2><a data-copy-en="View all ›" href="/#section=movies">عرض الكل ‹</a></header><div class="posters" aria-live="off"><p>جارٍ طلب الكتالوج…</p></div></article>
-   <article class="surface catalogue" data-catalogue="games"><header><h2 data-copy-en="Free games and discounts"><svg><use href="#i-game"/></svg>عروض الألعاب المجانية والتخفيضات</h2><a data-copy-en="View all ›" href="/#section=deals">عرض الكل ‹</a></header><div class="posters" aria-live="off"><p>جارٍ طلب العروض…</p></div></article>
+   <article class="surface catalogue" data-catalogue="cinema"><header><h2 data-copy-en="Latest films and series"><svg><use href="#i-film"/></svg>أحدث الأفلام والمسلسلات</h2><a data-copy-en="View all ›" href="/#section=movies">عرض الكل ‹</a></header><div class="posters" aria-live="off"><p>جارٍ طلب الكتالوج…</p></div></article>
+   <article class="surface catalogue" data-catalogue="releases"><header><h2 data-copy-en="Latest games"><svg><use href="#i-game"/></svg>أحدث الألعاب</h2><a data-copy-en="View all ›" href="/#section=games">عرض الكل ‹</a></header><div class="posters" aria-live="off"><p>جارٍ طلب العروض…</p></div></article>
+  </section>
+  <section class="design-home-editorial" aria-label="الأخبار والمحتوى المميز والعروض">
+   <article class="surface catalogue design-news"><header><h2 data-copy-en="Top news">أبرز الأخبار</h2><a href="/#section=guides" data-copy-en="View all">عرض الكل</a></header><ul id="design-home-news"></ul></article>
+   <article class="surface catalogue design-feature" aria-labelledby="design-feature-heading"><header><h2 id="design-feature-heading" data-copy-en="Featured content">محتوى مميز</h2></header><div class="design-feature-copy"><strong data-copy-en="Gaming guides">شروحات الألعاب</strong><a href="/#section=guides" data-copy-en="Read the guides">اقرأ الشروحات</a></div></article>
+   <article class="surface catalogue" data-catalogue="games"><header><h2 data-copy-en="Featured offers">عروض حصرية</h2><a href="/#section=deals" data-copy-en="View offers">عرض العروض</a></header><div class="posters" aria-live="off"><p data-copy-en="Loading offers…">جارٍ طلب العروض…</p></div></article>
   </section>
  </main>
  <section id="nexus-section" hidden aria-labelledby="nexus-section-heading"><div class="nexus-section-bar"><h2 id="nexus-section-heading" tabindex="-1"></h2><button type="button" id="section-save" hidden data-copy-en="Save section">حفظ القسم</button><button type="button" id="section-filters" aria-expanded="false" aria-controls="nexus-content" hidden></button></div><nav id="nexus-category-nav" class="nexus-category-nav" aria-label="أقسام المجموعة" hidden></nav><nav id="nexus-tool-nav" class="nexus-tool-nav" aria-label="أدوات القسم" hidden></nav><iframe id="nexus-content" title="قسم سعودي بايت" allow="camera 'none'; microphone 'none'; display-capture 'none'; geolocation 'none'; fullscreen 'self' https://www.youtube.com https://www.youtube-nocookie.com" allowfullscreen></iframe></section>

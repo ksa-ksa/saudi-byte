@@ -46,7 +46,7 @@ syncWithSite();
 updateVoiceLanguageLabel();
 showComposer();
 
-const previewVoice=location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
+const previewVoice=document.documentElement.hasAttribute('data-isolated-design');
 const sectionCommands = new Map([
   ['official watch', '#section=movies'],
   ['watch library', '#section=movies'],

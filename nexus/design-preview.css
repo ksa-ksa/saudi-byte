@@ -1,0 +1,531 @@
+/* Layout for the four approved surfaces. The original assets, catalogue nodes and
+   assistant shell are supplied by their existing modules. */
+html[data-isolated-design] {
+  --design-border: #6e1720;
+  --design-panel: linear-gradient(155deg, #211014, #100a0b 62%, #19090c);
+  --design-highlight: linear-gradient(180deg, #ba0d1b, #710711);
+}
+
+#nexus-home {
+  display: grid;
+  margin-inline: auto;
+  max-width: 1760px;
+}
+
+#nexus-home[hidden] { display: none; }
+#nexus-home > .stage { grid-row: 1; }
+#nexus-home > .quick { grid-row: 2; }
+#nexus-home > .catalogues { grid-row: 3; }
+#nexus-home > .modules { grid-row: 4; }
+
+#nexus-home .quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1vw, 12px);
+}
+
+#nexus-home .quick a {
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px;
+  border-color: var(--design-border);
+  border-radius: 10px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#nexus-home .quick a svg {
+  width: clamp(23px, 3.15vw, 46px);
+  height: clamp(23px, 3.15vw, 46px);
+  color: #fff;
+  filter: drop-shadow(0 0 6px #ff1329);
+}
+
+.design-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-block-start: 10px;
+}
+.design-hero-actions a {
+  padding: 7px 12px;
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
+  border: 1px solid #b33b49;
+  background: #170c10;
+  border-radius: 8px;
+}
+.design-hero-actions .design-primary { background: var(--design-highlight); }
+#nexus-home a:focus-visible,
+.nexus-section-page :is(button, a, summary, input, select):focus-visible {
+  outline: 2px solid #ff8794;
+  outline-offset: 2px;
+}
+
+.nexus-section-page :is(#games, #apps) :is(.section-head, .games-head) {
+  min-height: clamp(94px, 10vw, 160px);
+  align-items: center;
+  background: radial-gradient(ellipse at 22% 100%, #6f0915, transparent 54%), var(--design-panel);
+}
+
+.nexus-section-page :is(#games, #apps) :is(.section-head, .games-head) h2,
+.inf-design-heading h2 {
+  margin: 0;
+  font-size: clamp(23px, 3vw, 42px);
+}
+
+.nexus-section-page :is(#games, #apps) :is(.games-search, .toolbar, .sb-filterbar, .sb-facets),
+.nexus-section-page :is(#gameGrid, #appGrid) > * {
+  border-color: var(--design-border);
+  background-color: #130d0f;
+}
+.nexus-section-page :is(#gameGrid, #appGrid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 10px;
+}
+.nexus-section-page :is(#gameGrid, #appGrid) > * { min-width: 0; overflow-wrap: anywhere; }
+
+.inf-design-heading {
+  grid-area: heading;
+  border: 1px solid var(--design-border);
+  border-radius: 10px;
+  padding: clamp(12px, 2vw, 25px);
+  background: radial-gradient(ellipse at 22% 100%, #6f0915, transparent 54%), var(--design-panel);
+}
+.inf-design-heading p { margin: 4px 0 0; }
+.inf-layout { min-width: 0; }
+.inf-design-side {
+  grid-area: categories;
+  border: 1px solid var(--design-border);
+  background: #10090a;
+  border-radius: 10px;
+  min-width: 0;
+  padding: 8px;
+}
+.inf-design-side details + details { margin-top: 6px; }
+.inf-design-side summary,
+.inf-design-side button {
+  padding: 8px;
+  cursor: pointer;
+  border: 1px solid var(--design-border);
+  border-radius: 7px;
+  background: var(--design-panel);
+  color: #fff;
+}
+.inf-design-side summary { font-weight: 750; }
+.inf-design-side button { width: 100%; margin-block-start: 6px; text-align: start; }
+.inf-design-side button[aria-pressed="true"] { background: var(--design-highlight); }
+.inf-design-side .inf-country-buttons { display: grid; gap: 0; padding-inline-start: 8px; }
+.inf-design-side + .inf-layout > .inf-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.inf-design-side + .inf-layout > .inf-nav > button {
+  background: var(--design-panel);
+  border-color: var(--design-border);
+}
+.inf-design-side + .inf-layout > .inf-nav > .current { background: var(--design-highlight); }
+
+@media (min-width: 761px) {
+  #nexus-home .quick { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #nexus-home .stage .sbi-home-entry:not([hidden]) { order: -1; }
+  .inf-design-grid {
+    display: grid;
+    grid-template-columns: minmax(145px, 19%) minmax(0, 1fr);
+    grid-template-areas: "categories heading" "categories content";
+    direction: ltr;
+    align-items: start;
+    gap: 10px;
+  }
+  .inf-layout { grid-area: content; }
+  html[dir="rtl"] .inf-design-grid > * { direction: rtl; }
+}
+@media (max-width: 760px) {
+  .inf-design-grid { display: grid; gap: 8px; grid-template-areas: "heading" "categories" "content"; }
+  .inf-layout { grid-area: content; }
+}
+@media (max-width: 400px) {
+  .design-hero-actions { gap: 5px; }
+  .design-hero-actions a { padding: 5px 7px; font-size: .78rem; }
+}
+
+.nexus-section-page #nx-news {
+  border-color: var(--design-border);
+  background: var(--design-panel);
+}
+.nexus-section-page #nx-news .nx-news-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 7px;
+}
+.nexus-section-page #nx-news .nx-news-grid a { min-width: 0; overflow-wrap: anywhere; }
+
+@media (min-width: 1025px) {
+  #nexus-home .stage {
+    grid-template-columns: minmax(0, 3.55fr) minmax(215px, 1fr);
+    gap: 12px;
+    padding-block: 8px 2px;
+  }
+  #nexus-home .stage .clean-hero {
+    border: 1px solid var(--design-border);
+    border-radius: 13px;
+    box-shadow: inset 0 -1px 13px #c60b252b, 0 0 13px #ff21341f;
+  }
+  #nexus-home .stage .clean-sidebar {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  #nexus-home .stage .clean-sidebar > :not([hidden]) { flex: 1; }
+  #nexus-home .stage .sbi-home-entry h2 { white-space: normal; }
+  #nexus-home .quick { margin-block: 8px; }
+  .nexus-section-page #apps #nx-news { order: -1; }
+  .nexus-section-page #apps > .section-head { order: -2; }
+}
+
+.design-hero-actions a { pointer-events: auto; }
+.nexus-section-page :is(#gamesTitle, #apps .section-head h2) { display: block; }
+.nexus-section-page #games .games-head { order: -5; }
+.nexus-section-page #games > .sb-category-line { order: -4; }
+.nexus-section-page #games > .games-search { order: -3; }
+.nexus-section-page #games > :is(.sb-filterbar, .sb-facets) { order: -2; }
+.nexus-section-page #games > :is(#gameGrid, #gamesStatus) { order: -1; }
+.nexus-section-page #games > .sb-trust-source { order: 2; }
+.nexus-section-page #games > .games-more-wrap { order: 1; }
+.nexus-section-page #games > #nx-game-discovery { order: 3; }
+
+@media (min-width: 1025px) {
+  html[data-isolated-design] .top {
+    grid-template-columns: minmax(132px, 18%) minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  html[data-isolated-design] .top .brand { grid-column: 1; justify-self: start; }
+  html[data-isolated-design] .top .primary { display: flex; grid-column: 2; gap: 0; }
+  html[data-isolated-design] .top .utilities { grid-column: 3; }
+  html[data-isolated-design] .top > .menu-trigger { display: none; }
+  html[data-isolated-design] .top .primary :is(a, button) { padding-inline: 7px; font-size: clamp(.76rem,1.1vw,.98rem); }
+  #nexus-home .stage { height: auto; align-items: stretch; }
+  #nexus-home .stage .clean-hero {
+    --art-height: clamp(215px, 20vw, 325px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  #nexus-home .stage .clean-hero .hero-art {
+    inset-inline-end: auto;
+    width: 73%;
+    mask-image: linear-gradient(90deg,#000 55%,transparent 100%);
+  }
+  #nexus-home .stage .clean-hero .identity {
+    grid-column: 2;
+    align-self: center;
+    padding: 10px 8px;
+  }
+  #nexus-home .stage .clean-hero .identity .hero-lockup { max-width: 98%; }
+  #nexus-home .stage .clean-hero .identity p { font-size: clamp(.74rem,1.1vw,1rem); }
+  #nexus-home .stage .clean-sidebar > :not([hidden]) {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 9px;
+    align-self: stretch;
+  }
+  #nexus-home .stage .home-sports .home-sports-filters { display: flex; flex-wrap: wrap; gap: 3px; }
+  #nexus-home .stage .home-sports button { min-height: 34px; padding: 4px; }
+}
+
+#nexus-home .stage .home-sports .home-sports-list {
+  min-height: 0;
+  max-height: 110px;
+  overflow-y: auto;
+}
+#nexus-home .stage .home-sports .speed-mini-actions {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 0;
+  gap: 4px;
+}
+#nexus-home .stage .home-sports .speed-mini-actions :is(a, button) {
+  min-height: 30px;
+  padding: 4px 7px;
+}
+@media (min-width: 1025px) {
+  #nexus-home .stage .clean-sidebar { gap: 8px; }
+  #nexus-home .stage .clean-sidebar > :not([hidden]) { flex: 0 0 auto; }
+  #nexus-home .stage .clean-sidebar .sbi-home-entry { min-height: 78px; }
+  #nexus-home .stage .home-sports .home-sports-list { max-height: 70px; }
+  #nexus-home .stage .home-sports { gap: 5px; }
+}
+
+/* Artwork is cropped from the four supplied reference images. Text, links and
+   data continue to come from the actual Saudi Byte interface. */
+:root {
+  --ref-black: #090606;
+  --ref-edge: #6c2026;
+  --ref-lit: #ce1324;
+  --ref-surface: linear-gradient(150deg,#1a0c0e 0%,#100a0a 65%,#22090e);
+}
+#nexus-home > .design-home-editorial { grid-row: 4; }
+#nexus-home > .modules { grid-row: 5; }
+#nexus-home .stage .clean-hero .hero-art::before {
+  position:absolute;
+  inset:0;
+  z-index:2;
+  content:"";
+  background: url("/nexus/design-art/home-scene.webp") center / cover no-repeat;
+}
+#nexus-home .clean-sidebar .design-store {
+  min-height: 90px;
+  border: 1px solid var(--ref-edge);
+  border-radius: 12px;
+  padding: 10px 12px 10px 68px;
+  background: url("/nexus/design-art/store-bag.webp") left bottom / auto 83% no-repeat,var(--ref-surface);
+  box-shadow: inset 0 1px 9px #c90e2440;
+}
+.design-store h2 { font-size: clamp(.86rem,1.35vw,1rem); margin: 0; }
+.design-store p { font-size: .77rem; color: #e1c7ca; margin: 3px 0; }
+.design-store a,.design-feature-copy a { color:#fff; text-underline-offset: .18em; }
+#nexus-home .design-home-editorial {
+  display:grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap:10px;
+  padding: 0 var(--edge) 14px;
+  direction:ltr;
+}
+html[dir="rtl"] .design-home-editorial > * { direction:rtl; }
+#nexus-home :is(.catalogue,.quick a) {
+  background:var(--ref-surface);
+  border:1px solid var(--ref-edge);
+  border-radius:10px;
+  box-shadow:inset 0 1px 11px #d0142033;
+}
+#nexus-home .design-home-editorial .catalogue header { margin-block-end:6px; }
+.design-news ul { list-style:none; padding:0; margin:0; display:grid; gap:4px; }
+.design-news li { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:7px; border:1px solid #402125; border-radius:6px; padding:4px 7px; font-size:.76rem; }
+.design-news li small { color:#ffd0d0; }
+.design-news a { color:#fff; min-width:0; overflow-wrap:anywhere; }
+.design-feature-copy {
+  min-height:92px;
+  display:grid;
+  place-content:center start;
+  gap:6px;
+  padding:10px 12px;
+  color:#fff;
+  background:linear-gradient(90deg,#14080938,#13070ced 73%),url("/nexus/design-art/featured-scene.webp") left center / auto 100% no-repeat,#16090c;
+  border:1px solid var(--ref-edge);
+  border-radius:8px;
+}
+#nexus-home .catalogue .poster { min-width:0; }
+#nexus-home .catalogue .poster :is(img,.art-empty) { aspect-ratio: 1.44; object-fit:cover; height:auto; width:100%; border-radius:6px; }
+#nexus-home .catalogue .posters { grid-auto-columns:minmax(0,1fr); }
+#nexus-home .catalogue[data-catalogue="releases"] .posters { grid-template-columns:repeat(5,minmax(0,1fr)); }
+
+#nexus-section:is([data-section="movies"],[data-section="games"],[data-section="apps"]) {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+#nexus-section[hidden] { display:none; }
+#nexus-section:is([data-section="movies"],[data-section="games"],[data-section="apps"]) iframe { order: -1; }
+#nexus-section:is([data-section="movies"],[data-section="games"],[data-section="apps"]) .nexus-section-bar { margin:0; min-height:38px; font-size:.85rem; }
+#nexus-section:is([data-section="movies"],[data-section="games"],[data-section="apps"]) .nexus-section-bar h2 { font-size:1rem; }
+#nexus-section[data-section="games"] .nexus-category-nav { background:var(--ref-surface); }
+
+html.nexus-section-page #games.page.show,
+html.nexus-section-page #apps.page.show { gap:8px; }
+html.nexus-section-page #games > .games-head,
+html.nexus-section-page #apps > .section-head,
+.inf-design-heading {
+  min-height:clamp(78px,8.7vw,128px);
+  border-radius:9px;
+  border:1px solid var(--ref-edge);
+  padding:10px 20px;
+  margin:0;
+  background-color:#100708;
+  background-repeat:no-repeat;
+  background-position:left center;
+  background-size:auto 102%;
+}
+html.nexus-section-page #games > .games-head {
+  background-image:linear-gradient(90deg,transparent 28%,#100708 73%),url("/nexus/design-art/games-header.webp");
+}
+html.nexus-section-page #apps > .section-head {
+  background-image:linear-gradient(90deg,transparent 29%,#100708 74%),url("/nexus/design-art/tech-header.webp");
+}
+html.nexus-section-page #games > .games-head > a { margin-inline-start:auto; }
+.design-game-genres {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(84px,1fr));
+  gap:6px;
+  order:-4;
+}
+.design-game-genres .design-game-genre,
+.design-tech-side :is(a,.btn) {
+  min-height:38px;
+  border:1px solid var(--ref-edge);
+  color:#fff;
+  background:var(--ref-surface);
+  border-radius:8px;
+}
+.design-game-genres [aria-pressed="true"],.design-tech-side [aria-pressed="true"] {
+  border-color:var(--ref-lit);
+  background:linear-gradient(#aa0716,#4d070c);
+  box-shadow:inset 0 0 12px #ff26354d;
+}
+.design-game-showcase {
+  order:-3;
+  display:grid;
+  grid-template-columns:minmax(218px,22%) minmax(0,1fr);
+  gap:9px;
+}
+.design-game-art,.design-game-filter,.design-tech-feature,.design-tech-side {
+  border:1px solid var(--ref-edge);
+  border-radius:10px;
+  padding:10px;
+  min-width:0;
+  background:var(--ref-surface);
+}
+.design-game-art {
+  grid-column:2; grid-row:1;
+  min-height:clamp(170px,18vw,264px);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:start;
+  gap:8px;
+  background:linear-gradient(90deg,#100707 3%,#110707c2 28%,transparent 74%),url("/nexus/design-art/games-feature.webp") right center / auto 100% no-repeat,#110707;
+  direction:ltr;
+  padding:clamp(12px,4vw,50px);
+}
+html[dir="rtl"] .design-game-art > * { direction:rtl; }
+.design-game-art h3,.design-tech-feature h3 { font-size:clamp(1.06rem,2.2vw,2rem); }
+.design-game-filter { grid-column:1; grid-row:1; display:grid; align-content:start; gap:6px; }
+.design-game-filter h3,.design-tech-side h3 { margin:0 0 5px; }
+html.nexus-section-page .page .design-game-filter :is(.games-search,.sb-filterbar,.sb-category-line) { margin:0; min-width:0; width:100%; }
+html.nexus-section-page .page .design-game-filter .games-search { display:grid!important; grid-template-columns:minmax(0,1fr) auto; gap:4px; }
+html.nexus-section-page .page .design-game-filter .games-search button { padding:5px 9px; }
+.design-game-filter :is(select,input) { width:100%; min-width:0; }
+.nexus-section-page #games .design-section-results { order:-1; margin:0; border-inline-start:3px solid var(--ref-lit); padding:3px 8px; }
+
+.design-tech-side { grid-area:side; }
+.design-tech-side :is(a,.btn) { width:100%; text-align:start; margin-block-end:5px; padding:5px 7px; overflow-wrap:anywhere; }
+.design-tech-topics { display:grid; gap:3px; }
+.design-tech-feature {
+  grid-area:feature;
+  min-height:clamp(160px,19vw,260px);
+  padding:clamp(12px,3vw,29px);
+  display:grid;
+  align-content:center;
+  justify-items:start;
+  gap:8px;
+  background:linear-gradient(90deg,#11090900 35%,#100707 66%),url("/nexus/design-art/tech-feature.webp") left center / auto 100% no-repeat,#110707;
+}
+.design-tech-feature > * { max-width:58%; }
+html[dir="ltr"] .design-tech-feature { background-position:right center; background-image:linear-gradient(270deg,transparent 35%,#100707 66%),url("/nexus/design-art/tech-feature.webp"); }
+
+.inf-design-heading {
+  background-image:linear-gradient(90deg,transparent 21%,#170708 60%,#34090d),url("/nexus/design-art/entertainment-header.webp");
+}
+.inf-design-heading h2 { font-weight:900; text-shadow:0 0 9px #d12427; }
+.inf-design-heading p { color:#f3e4e5; }
+.inf-layout .inf-masthead {
+  min-height:clamp(115px,13vw,200px);
+  display:grid;
+  align-content:center;
+  justify-items:end;
+  gap:5px;
+  background:linear-gradient(90deg,transparent 28%,#150607 65%,#25070a),url("/nexus/design-art/infinity.webp") left center / auto 100% no-repeat,#100606;
+  border-color:var(--ref-edge);
+  padding:clamp(12px,2.5vw,36px);
+  text-align:right;
+  direction:ltr;
+}
+.inf-layout .inf-brand { max-width:55%; min-width:0; }
+.inf-layout .inf-brand h2 { font:italic 900 clamp(1.14rem,3vw,2.9rem)/1.1 Arial,sans-serif; color:#fff; letter-spacing:-.04em; margin:0; }
+.inf-layout .inf-brand span { letter-spacing:.05em; color:#f3d6d8; }
+.inf-layout .inf-slogan { max-width:52%; margin:0; color:#f5dadd; text-align:right; }
+.inf-design-side + .inf-layout > .inf-nav > button { min-height:46px; font-weight:850; }
+.inf-layout .inf-vault-recent { margin-block:8px; }
+.inf-layout .inf-vault-recent h4 { border-inline-start:3px solid var(--ref-lit); padding-inline-start:8px; margin:0; }
+
+@media (min-width:1025px) {
+  #nexus-home .stage .clean-hero { --art-height: clamp(205px,18.65vw,285px); min-height:var(--art-height); }
+  #nexus-home .stage .clean-hero .hero-art { width:68%; }
+  #nexus-home .stage .clean-sidebar { gap:6px; }
+  #nexus-home .stage .clean-sidebar > :not([hidden]) { padding-block:6px; }
+  #nexus-home .stage .clean-sidebar .home-sports { gap:3px; }
+  #nexus-home .stage .clean-sidebar .home-sports-list { max-height:49px; }
+  #nexus-home .stage .clean-sidebar .speed-mini-actions :is(button,a) { font-size:.67rem; min-height:22px; padding:2px 5px; }
+  #nexus-home > .quick:has(+ .catalogues) { margin-block:5px; }
+  #nexus-home > .catalogues { padding-block:2px 8px; }
+  html.nexus-section-page #apps.page.show {
+    display:grid;
+    grid-template-columns:minmax(156px,17%) minmax(0,1fr) minmax(0,2fr);
+    grid-template-areas:"heading heading heading" "toolbar toolbar toolbar" "side news feature" "side discovery items";
+    direction:ltr;
+    align-items:start;
+  }
+  html.nexus-section-page #apps.page > :not([hidden]) { min-width:0; }
+  html[dir="rtl"].nexus-section-page #apps.page > * { direction:rtl; }
+  #apps > .section-head { grid-area:heading; }
+  #apps > .toolbar { grid-area:toolbar; }
+  #apps > #nx-news { grid-area:news; margin:0; }
+  #apps > #nx-app-discovery { grid-area:discovery; margin:0; }
+  #apps > #appGrid { grid-area:items; }
+  #apps .nx-news-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:760px) {
+  #nexus-home .design-home-editorial { grid-template-columns:minmax(0,1fr); }
+  .design-game-showcase { grid-template-columns:minmax(0,1fr); }
+  .design-game-art,.design-game-filter { grid-column:1; }
+  .design-game-filter { grid-row:2; }
+  .design-tech-topics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .inf-layout .inf-masthead { padding-inline:8px; }
+  .inf-layout .inf-slogan { display:none; }
+}
+
+html.nexus-section-page .content .page#games > .games-head,
+html.nexus-section-page .content .page#apps > .section-head {
+  min-height:clamp(78px,8vw,120px);
+  margin:0;
+  padding:10px 16px;
+  background-position:left center;
+  background-repeat:no-repeat;
+  background-size:auto 108%;
+}
+html.nexus-section-page .content .page#games > .games-head {
+  background-image:linear-gradient(90deg,transparent 22%,#100708 71%),url("/nexus/design-art/games-header.webp");
+}
+html.nexus-section-page .content .page#apps > .section-head {
+  background-image:linear-gradient(90deg,transparent 22%,#100708 73%),url("/nexus/design-art/tech-header.webp");
+}
+html[dir="ltr"].nexus-section-page .content .page#games > .games-head,
+html[dir="ltr"].nexus-section-page .content .page#apps > .section-head { background-position:right center; }
+.inf-layout > .inf-masthead {
+ display:flex;
+ flex-direction:column;
+ align-items:flex-end;
+ justify-content:center;
+ height:clamp(118px,12vw,210px);
+ min-height:0;
+}
+.inf-layout .inf-brand { width:auto; max-width:55%; text-align:right; }
+.inf-layout .inf-brand h2 { white-space:normal; }
+html[dir="rtl"] .inf-layout .inf-slogan { direction:rtl; }
+.inf-layout .inf-turkish-head > h3 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+@media (min-width:1025px) {
+  #nexus-home .stage { grid-template-columns:minmax(0,3.55fr) minmax(195px,1fr); }
+  #nexus-home .stage .clean-sidebar .design-store { min-height:72px; }
+  #nexus-home .stage .clean-sidebar .sbi-home-entry { min-height:65px; }
+  #nexus-home .stage .clean-sidebar .home-sports { padding:5px 8px; }
+  #nexus-home .stage .clean-sidebar .home-sports header svg { width:24px; height:24px; }
+  #nexus-home .stage .clean-sidebar .home-sports .speed-mini-status { margin:0; }
+  #nexus-home .stage .clean-sidebar .home-sports .home-sports-empty { padding:2px; }
+  #nexus-home .quick a { min-height:58px; font-size:clamp(.73rem,1.25vw,1rem); }
+}

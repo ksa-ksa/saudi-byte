@@ -32,7 +32,7 @@ if(lina){
   }
 }
 const primary = document.querySelector('.stage .omni .orb');
-const intelligencePreview=location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
+const intelligencePreview=document.documentElement.hasAttribute('data-isolated-design');
 if (primary && lina && !intelligencePreview) {
   const panel = document.createElement('nav');
   panel.id = 'lina-orb-actions';

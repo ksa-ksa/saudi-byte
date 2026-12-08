@@ -60,20 +60,10 @@ function dedupeModern(rows){
  }
  return {collections:[...works.values()].sort((a,b)=>(b.releaseYear||b.sampleEpisode?.releaseYear||studioYear(b.title))-(a.releaseYear||a.sampleEpisode?.releaseYear||studioYear(a.title))),duplicates};
 }
-async function readSnapshot(){try{const r=await json('https://fsctbkyzgckbuxejiaxe.supabase.co/rest/v1/sb99_preview_watch_snapshot?id=eq.additional&select=payload,refreshed_at',{apikey:"sb_publishable_XpTnggE5lZfaG334Il-eIg_utGn32dI"});const row=r[0];if(row?.payload?.version!==2||row.payload.policy!=='modern-2020'||!Array.isArray(row.payload.collections))return null;return row}catch{return null}}
 module.exports=async (req,res)=>{
  if(req.method!=='GET'){res.statusCode=405;return res.end()}
  const refresh=String(req.query?.refresh||'')==='1';
  res.setHeader('Content-Type','application/json; charset=utf-8');
- if(!refresh){
-  const stored=await readSnapshot();
-  if(stored){
-   const stale=!(Date.now()-Date.parse(stored.refreshed_at)<26*60*60*1000);
-   res.setHeader('Cache-Control','public, s-maxage=300');
-   return res.end(JSON.stringify({...stored.payload,storage:'supabase',
-    lastSuccessfulRefreshAt:stored.refreshed_at,stale,partial:stale||stored.payload.partial}));
-  }
- }
  const fetchSource=(key,fn)=>refresh?fn():cached(key,fn);
  const peerTubeResult=fetchSource('peertube',peertube);
  const jobs={

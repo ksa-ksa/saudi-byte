@@ -26,7 +26,7 @@ import {mountHomeSports} from './home-sports.js';
     if (className) value.className = className;
     return value;
   };
-  const heartPreview=location.hostname==='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
+  const heartPreview=document.documentElement.hasAttribute('data-isolated-design');
   const sectionURL = section => '/#section=' + encodeURIComponent(section);
   const contents=new Map([...sections,homeSection].map(([id,ar,en])=>[id,{ar,en}]));
   const link = (txt, href) => {
@@ -222,6 +222,7 @@ import {mountHomeSports} from './home-sports.js';
     return config.default;
   }
   function renderSectionNav(){
+    get('nexus-section').dataset.section=activeSection||'';
     const group=categoryGroups.find(g=>g.ids.some(([id])=>id===activeSection));
     const nav=get('nexus-category-nav'), tools=get('nexus-tool-nav');
     nav.replaceChildren();tools.replaceChildren();
@@ -461,7 +462,8 @@ import {mountHomeSports} from './home-sports.js';
     setLanguage(next);
   };
   setLanguage(language);
-  const redirectedSection=new URL(location.href).searchParams.get('nexus-section');
+  const landingSections=new Map([['/games','games'],['/tech','apps'],['/entertainment','movies']]);
+  const redirectedSection=landingSections.get(location.pathname)||new URL(location.href).searchParams.get('nexus-section');
   if(!location.hash&&contents.has(redirectedSection))replaceRoute(sectionURL(redirectedSection));
   syncSection();
   function show(id) {
@@ -914,6 +916,13 @@ import {mountHomeSports} from './home-sports.js';
     anime: ['/api/sb-anime-catalog',data => (data.data?.newest?.media||data.data?.trending?.media||[]).map(item => ({
       title:item.title?.english||item.title?.romaji,url:item.siteUrl,image:item.coverImage?.large||item.coverImage?.medium
     }))],
+    releases: ['/api/sb-steam-catalog?path=%2Fapi%2Ffeaturedcategories%2F&l=arabic',data=>(data.new_releases?.items||[])
+      .filter(item=>Number.isSafeInteger(Number(item.id))&&Number(item.id)>0)
+      .map(item=>({
+        title:item.name,
+        url:'https://store.steampowered.com/app/'+Number(item.id)+'/',
+        image:item.large_capsule_image||item.small_capsule_image
+      }))],
     cinema: ['/api/sb-cinema-catalog?type=movie',data=>data.items],
     games: ['/api/sb-steam-catalog?path=%2Fapi%2Ffeaturedcategories%2F&l=arabic',data=>(data.specials?.items||[]).filter(item=>Number(item.discount_percent)>0)
       .filter(item=>Number.isSafeInteger(Number(item.id))&&Number(item.id)>0)
@@ -959,7 +968,7 @@ import {mountHomeSports} from './home-sports.js';
       for(const item of rows)localSearchItems.set(item.url,{title:item.title,href:item.url});
       cleanUI?.localResults();
       if(!rows.length){
-        container.replaceChildren(node('p','لا توجد عناصر من المصدر الآن.'));
+        container.replaceChildren(node('p',say('لا توجد عناصر من المصدر الآن.','No items are available from this source.')));
         return;
       }
       const frame=node('div',null,'carousel-frame');
@@ -969,7 +978,7 @@ import {mountHomeSports} from './home-sports.js';
       previous.setAttribute('aria-label','العناصر السابقة');
       next.setAttribute('aria-label','العناصر التالية');
       let offset=0;
-      const pageSize=4;
+      const pageSize=card.dataset.catalogue==='releases'?5:4;
       function render() {
         const end=Math.min(rows.length,offset+pageSize);
         container.replaceChildren(...rows.slice(offset,end).map(poster));
@@ -981,7 +990,34 @@ import {mountHomeSports} from './home-sports.js';
       container.replaceWith(frame);
       frame.append(previous,container,next);
       render();
-    }).catch(()=>container.replaceChildren(node('p','المصدر غير متاح الآن. يمكنك فتح القسم.')));
+    }).catch(()=>container.replaceChildren(node('p',say('المصدر غير متاح الآن. يمكنك فتح القسم.','Source unavailable. You can still open the section.'))));
+  }
+  const homeNews=get('design-home-news');
+  if(homeNews){
+    const status=node('li',say('جارٍ جلب الأخبار…','Fetching news…'));
+    homeNews.append(status);
+    const drawNews=async()=>{
+      try{
+        const response=await fetch('/api/sb-ultimate-news',{signal:AbortSignal.timeout(9000)});
+        if(!response.ok)throw Error('news');
+        const payload=await response.json();
+        const headlines=(Array.isArray(payload.items)?payload.items:[]).slice(0,3).map(item=>{
+          const a=external(item);
+          if(!a)return null;
+          const row=node('li');
+          row.append(node('small',item.source),a);
+          return row;
+        }).filter(Boolean);
+        if(headlines.length)homeNews.replaceChildren(...headlines);
+        else status.textContent=say('لا تتوفر أخبار حاليًا.','No current headlines.');
+      }catch{status.textContent=say('تعذر تحميل الأخبار.','Headlines unavailable.');}
+    };
+    if('IntersectionObserver' in window){
+      const observer=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();void drawNews();}
+      },{rootMargin:'120px'});
+      observer.observe(homeNews);
+    }else void drawNews();
   }
   const catalogueCards = document.querySelectorAll('[data-catalogue]');
   if ('IntersectionObserver' in window) {
@@ -2213,5 +2249,3 @@ import {mountHomeSports} from './home-sports.js';
   mountHomeSports({get,node,say});
   openLinkedPanel();
 })();
-
-;(()=>{if(!location.hostname.startsWith('saudi-99-preview'))return;const key='sb-preview-presence-v1';let id;try{id=localStorage.getItem(key);if(!/^[0-9a-f-]{36}$/i.test(id||'')){id=crypto.randomUUID();localStorage.setItem(key,id)}}catch{return}const tick=()=>{if(document.visibilityState!=='visible')return;fetch('https://fsctbkyzgckbuxejiaxe.supabase.co/rest/v1/rpc/sb_preview_heartbeat',{method:'POST',headers:{apikey:'sb_publishable_XpTnggE5lZfaG334Il-eIg_utGn32dI','Content-Type':'application/json'},body:JSON.stringify({p_session:id}),cache:'no-store'}).catch(()=>{})};tick();setInterval(tick,30000);document.addEventListener('visibilitychange',tick)})();

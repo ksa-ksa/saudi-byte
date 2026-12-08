@@ -35,7 +35,7 @@ test('Office exports encode untrusted text and never turn a spreadsheet cell int
 
 test('the three routes are scoped to the preview and retain restrictive settings elsewhere',async()=>{
   const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
-  const allowed='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app';
+  const allowed='saudi-99-new-git-saudi-99-new-design-saudi-byte.vercel.app';
   for(const path of Object.keys(intelligenceRoutes)){
     const rewrite=config.rewrites.find(row=>row.source===path);
     assert.equal(rewrite.destination,'/');

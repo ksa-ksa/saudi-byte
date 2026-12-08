@@ -13,6 +13,35 @@ function localSearch(id){const host=$(id);if(!host)return;const wrap=node('div',
 const g=box('nx-game-discovery','اكتشف لعبتك القادمة','Find your next game','ابحث في Steam أو اختر أحد التصنيفات. افحص متطلبات كل لعبة قبل الشراء؛ التوافق ليس ضمانًا لعدد الإطارات.','Search Steam or choose a genre. Check the published requirements before buying; compatibility is not an FPS guarantee.');
 const gr=row();for(const [ar,eng,k] of [['ألعاب مجانية','Free games','free'],['الإصدارات القادمة','Upcoming releases','upcoming'],['ألعاب مخفضة','Discounted games','deals']]){const b=btn(ar,eng,()=>document.querySelector('#tabs button[data-p="'+k+'"]')?.click());gr.append(b)}
 gr.append(link('متطلبات التشغيل','Game requirements','/#section=health&tool=sb-compat'));g.append(gr);place('games',g);
+// The preview frames the existing filters and result grid without recreating search behavior.
+const games=$('games');
+if(games){
+ const genres=$('sb-genre-games'),search=games.querySelector('.games-search');
+ const hero=node('div',null,'design-game-showcase');
+ const story=node('section',null,'design-game-art');
+ story.append(bilingual('h3','مكتبة الألعاب','Game library'),bilingual('p','استكشف الألعاب من متجر Steam','Explore titles from the Steam catalogue'));
+ story.append(link('↗ متجر Steam','↗ Steam store','https://store.steampowered.com/search/?category1=998'));
+ const filter=node('section',null,'design-game-filter');
+ filter.append(bilingual('h3','البحث والتصفية','Search and filters'));
+ hero.append(story,filter);
+ search.before(hero);
+ filter.append(search,games.querySelector('.sb-filterbar'),games.querySelector('.sb-category-line'));
+ const strip=node('nav',null,'design-game-genres');
+ strip.setAttribute('aria-label','Game genres');
+ for(const option of genres.options){
+  const b=btn(option.dataset.ar||option.textContent,option.dataset.en||option.textContent,()=>{
+   genres.value=option.value;
+   genres.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  b.classList.add('design-game-genre');
+  b.dataset.genre=option.value;
+  strip.append(b);
+ }
+ const mark=()=>{for(const control of strip.children)control.setAttribute('aria-pressed',String(control.dataset.genre===genres.value));};
+ genres.addEventListener('change',mark);mark();
+ hero.before(strip);
+ $('gameGrid').before(bilingual('h3','أحدث الألعاب','Latest games','design-section-results'));
+}
 // Mod safety checklist. Sources remain in their own existing directory.
 const m=box('nx-mod-guide','دليل تركيب المودات','Mod installation guide','قبل تثبيت أي تعديل: تأكد من الإصدار الصحيح ولا تشغّل ملفات مجهولة.','Before installing a mod, confirm compatibility and do not run unknown files.');
 const checklist=[['تأكد من نسخة اللعبة ومتطلبات المود ومدير التعديلات.','Check the game version, mod requirements and mod manager.'],['خذ نسخة احتياطية من ملفات الحفظ والإعدادات.','Back up saves and settings.'],['نزّل من صفحة المشروع الأصلية واقرأ التعليقات والتحديثات.','Use the original project page and read release notes and comments.'],['ثبّت تعديلًا واحدًا كل مرة واختبر اللعبة.','Install one mod at a time and test the game.'],['راجع سياسة اللعب الجماعي ومكافحة الغش قبل التثبيت.','Check multiplayer and anti-cheat rules before installation.']];
@@ -52,6 +81,54 @@ const news=box('nx-news','أحدث الأخبار من مصادرها','Latest n
 const newsStatus=node('p',null,'note'),newsList=node('div',null,'nx-news-grid');newsStatus.setAttribute('role','status');let fetched=0,busy=false;
 async function loadNews(){if(busy)return;busy=true;newsStatus.textContent=t('جارٍ جلب الأخبار…','Fetching news…');try{const r=await fetch('/api/sb-ultimate-news',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data.items))throw Error();newsList.replaceChildren();for(const item of data.items){const u=new URL(item.url);if(u.protocol!=='https:'||!['blogs.windows.com','news.xbox.com'].includes(u.hostname))continue;const card=node('article',null,'nx-news-card'),title=node('a',item.title);title.href=u.href;title.target='_blank';title.rel='noopener noreferrer';card.append(node('small',item.source+' · '+new Date(item.date).toLocaleDateString(en()?'en-GB':'ar-SA-u-ca-gregory')),title);newsList.append(card)}newsStatus.textContent=newsList.children.length?t('آخر جلب: ','Last fetched: ')+new Date(data.fetchedAt).toLocaleString(en()?'en-SA':'ar-SA')+(data.unavailable?.length?t(' · بعض المصادر غير متاحة',' · Some sources unavailable'):''):t('لا توجد أخبار متاحة من المصادر الآن.','No source headlines available.');fetched=Date.now()}catch{newsStatus.textContent=t('تعذر تحديث الأخبار. افتح المصادر الرسمية أدناه.','News update failed. Open the official sources below.')}finally{busy=false}}
 const nr=row();nr.append(btn('تحديث الأخبار','Refresh news',loadNews),link('Windows Blog','Windows Blog','https://blogs.windows.com/windowsexperience/'),link('Xbox Wire','Xbox Wire','https://news.xbox.com/'),link('Steam News','Steam News','https://store.steampowered.com/news/'));news.append(nr,newsStatus,newsList);gu.after(news);place('guides',gu);gu.after(news);
-window.addEventListener('sb-page-opened',e=>{if(e.detail?.id==='guides'&&Date.now()-fetched>300000)loadNews()});if($('guides')?.classList.contains('show'))loadNews();
+const apps=$('apps');
+if(apps){
+ const heading=apps.querySelector('.section-head');
+ const side=node('nav',null,'design-tech-side');
+ side.setAttribute('aria-label','Technology sections');
+ side.append(bilingual('h3','أقسام التقنية','Technology sections'));
+ const category=$('sb-app-category');
+ const topics=node('div',null,'design-tech-topics');
+ const mark=()=>{for(const b of topics.children)b.setAttribute('aria-pressed',String(b.dataset.category===category.value));};
+ const renderTopics=()=>{
+  for(let i=labels.length-1;i>=0;i--){
+   if(topics.contains(labels[i][0]))labels.splice(i,1);
+  }
+  topics.replaceChildren();
+  for(const option of category.options){
+   const b=btn(option.dataset.ar||option.textContent,option.dataset.en||option.textContent,()=>{
+    category.value=option.value;
+    category.dispatchEvent(new Event('change',{bubbles:true}));
+    $('appGrid').scrollIntoView({block:'nearest'});
+   });
+   b.dataset.category=option.value;
+   topics.append(b);
+  }
+  mark();
+ };
+ category.addEventListener('change',mark);
+ new MutationObserver(renderTopics).observe(category,{childList:true});
+ renderTopics();
+ side.append(link('تجميعات الكمبيوتر','PC builds','/#section=lab'),link('الشروحات والأخبار','Guides and news','/#section=guides'),topics);
+ heading.after(side);
+ const feature=node('section',null,'design-tech-feature');
+ const lead=bilingual('h3','أخبار التقنية','Technology news');
+ const copy=bilingual('p','تابع أحدث الأخبار من مصادرها الرسمية','Read the latest news from official sources');
+ const action=link('اقرأ الأخبار','Read the news','/#section=guides');
+ feature.append(lead,copy,action);
+ side.after(feature);
+ const update=()=>{
+  const first=newsList.querySelector('a');
+  if(first){lead.textContent=first.textContent;action.href=first.href;action.target='_blank';}
+ };
+ new MutationObserver(update).observe(newsList,{childList:true});
+}
+function showNews(section){
+ if(section!=='guides'&&section!=='apps')return;
+ if(news.parentElement?.id!==section)place(section,news);
+ if(Date.now()-fetched>300000)loadNews();
+}
+window.addEventListener('sb-page-opened',e=>showNews(e.detail?.id));
+showNews(document.querySelector('.page.show')?.id);
 new MutationObserver(()=>{for(const [n,ar,eng] of labels){if(n.tagName==='LABEL'){if(n.firstChild?.nodeType===3)n.firstChild.nodeValue=t(ar,eng)}else n.textContent=t(ar,eng)}calculate();deals()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();

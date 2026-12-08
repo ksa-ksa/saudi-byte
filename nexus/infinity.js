@@ -15,7 +15,7 @@ const knownTypes=['movie','series','anime'];
 const reminderKey='release-reminders';let reminderShown=new Set();
 const titles=Object.fromEntries(entertainmentTabs.map(([id,ar,en])=>[id,[ar,en]]));
 titles.search=['نتائج البحث الموحد','Unified search results'];
-const countries=[['','كل الدول','All countries'],['SA','السعودية','Saudi Arabia'],['AE','الإمارات','UAE'],['KW','الكويت','Kuwait'],['EG','مصر','Egypt'],['TR','تركيا','Türkiye'],['KR','كوريا','Korea'],['US','أمريكا','USA'],['GB','بريطانيا','UK'],['JP','اليابان','Japan'],['IN','الهند','India']];
+const countries=[['','كل الدول','All countries'],['SA','السعودية','Saudi Arabia'],['AE','الإمارات','UAE'],['KW','الكويت','Kuwait'],['EG','مصر','Egypt'],['TR','تركيا','Türkiye'],['KR','كوريا','Korea'],['CN','الصين','China'],['TH','تايلاند','Thailand'],['US','أمريكا','USA'],['GB','بريطانيا','UK'],['JP','اليابان','Japan'],['IN','الهند','India']];
 const moods=[['','كل المزاج','Any mood'],['action','أكشن ومغامرات','Action & adventure'],['comedy','كوميديا','Comedy'],['horror','رعب وغموض','Horror & mystery'],['romance','رومانسية','Romance'],['scifi','خيال وفانتازيا','Sci-fi & fantasy'],['drama','دراما','Drama']];
 const genreAR={'Action':'أكشن','Adventure':'مغامرات','Action & Adventure':'أكشن ومغامرات','Comedy':'كوميديا','Drama':'دراما','Horror':'رعب','Mystery':'غموض','Thriller':'إثارة','Fantasy':'فانتازيا','Science fiction':'خيال علمي','Sci-Fi':'خيال علمي','Sci-fi & Fantasy':'خيال وفانتازيا','Romance':'رومانسية','Animation':'رسوم متحركة','Family':'عائلي','Crime':'جريمة','Documentary':'وثائقي','History':'تاريخ','Music':'موسيقى','Sports':'رياضة','Supernatural':'خوارق','Slice of Life':'حياة يومية','Psychological':'نفسي','Mecha':'ميكا','War':'حرب'};
 const genreText=v=>en()?v:genreAR[v]||v;
@@ -27,16 +27,24 @@ let prefs=read('prefs',{});if(!prefs||typeof prefs!=='object')prefs={};
 let mode='turkish',browse='trending',active='movies',selected=null,detailData=null,detailSeq=0,requestSeq=0,visibleCount=24,items=[],sources=[],errorSources=[],known=new Map(),cache=new Map(),activeController=null,spoilers=false;
 const config={q:'',mood:'',time:0,family:false,country:'',genre:'',order:'match'};
 const hub=n('section','infinity-hub');hub.id='infinity-hub';
-const reminders=n('div','inf-release-notices');reminders.id='inf-release-notices';reminders.hidden=true;reminders.setAttribute('role','status');const heading=n('div','inf-masthead'),brand=n('div','inf-brand');brand.append(n('small','','SAUDI BYTE / NEXUS'),n('h2','','INFINITY'),n('span','','ENTERTAINMENT'));heading.append(brand,n('p','inf-slogan'));
+const reminders=n('div','inf-release-notices');reminders.id='inf-release-notices';reminders.hidden=true;reminders.setAttribute('role','status');const heading=n('div','inf-masthead'),brand=n('div','inf-brand');brand.append(n('h2','','Infinity World Watch'),n('span','','Entertainment'));heading.append(brand,n('p','inf-slogan'));
 const nav=n('nav','inf-nav');nav.setAttribute('aria-label','Entertainment');
+const overview=n('header','inf-design-heading');
+const overviewTitle=n('h2'),overviewCopy=n('p');
+overview.append(overviewTitle,overviewCopy);
+const designSide=n('nav','inf-design-side');
+const designGrid=n('div','inf-design-grid'),layout=n('div','inf-layout');
+const controls=new Map();
+
 const featured=n('section','inf-feature');const picker=n('section','inf-picker'),filters=n('div','inf-filters'),resultBar=n('div','inf-result-bar'),status=n('p','inf-status'),grid=n('div','inf-grid'),more=button('',()=>{visibleCount+=24;drawGrid()},'inf-more'),details=n('section','inf-detail'),credit=n('p','inf-credit');details.hidden=true;details.tabIndex=-1;status.setAttribute('role','status');
-const turkishPanel=n('section','inf-turkish');turkishPanel.hidden=true;hub.append(heading,nav,reminders,featured,picker,filters,resultBar,status,details,grid,more,turkishPanel,credit);const officialCandidates=mountTurkish(turkishPanel,{n,t,button,picture,read,save});
+const turkishPanel=n('section','inf-turkish');turkishPanel.hidden=true;layout.append(nav,heading,reminders,featured,picker,filters,resultBar,status,details,grid,more,turkishPanel,credit);designGrid.append(overview,designSide,layout);hub.append(designGrid);const officialCandidates=mountTurkish(turkishPanel,{n,t,button,picture,read,save});
+turkishPanel.addEventListener('sb-watch-region-changed',updateDesignNav);
 const movieRoot=$('movies'),animeRoot=$('sb-anime-news'),tvRoot=$('tv');
 if(!movieRoot||!animeRoot||!tvRoot)throw Error('Infinity requires canonical sections');
 movieRoot.append(hub);
 const stopTrailer=()=>{const frame=details.querySelector('iframe');if(frame){frame.src='about:blank';frame.remove()}};
 function closeDetails(){detailSeq++;stopTrailer();selected=null;detailData=null;details.hidden=true;details.replaceChildren()}
-function navTo(v){
+function navTo(v,country=''){
  document.dispatchEvent(new Event('sb-infinity-watch-stop'));
  const section=['tv','anime'].includes(v)?v:'movies';
  if(active!==section&&window.parent!==window&&window.parent.location.origin===location.origin){
@@ -55,11 +63,62 @@ function navTo(v){
   if(active!=='anime')$('tabs')?.querySelector('button[data-p="anime"]')?.click();
   $('sb-aw-tab-news')?.click();
  }else if(active!=='movies')$('tabs')?.querySelector('button[data-p="movies"]')?.click();
- mode=v;config.genre='';config.country='';browse='trending';visibleCount=24;
+ mode=v;config.genre='';config.country=country;browse='trending';visibleCount=24;
  closeDetails();paint();load();
 }
+function updateDesignNav(){
+ overviewTitle.textContent=t('قسم الترفيه','Entertainment');
+ overviewCopy.textContent=t('عالم الأفلام والمسلسلات والأنمي في مكان واحد','Movies, series and anime in one place');
+ designSide.setAttribute('aria-label',t('تصنيفات الترفيه','Entertainment categories'));
+ if(!controls.size){
+  const add=(parent,key,ar,eng,view,region='')=>{
+   const control=button('',()=>{
+    navTo(view);
+    if(region)turkishPanel.dispatchEvent(new CustomEvent('sb-watch-region',{detail:{group:region}}));
+   });
+   controls.set(key,{control,ar,eng,view,region});
+   parent.append(control);
+  };
+  const group=(key,ar,eng)=>{
+   const panel=n('details');
+   const summary=n('summary');
+   controls.set(key,{control:summary,ar,eng});
+   panel.append(summary);
+   designSide.append(panel);
+   return panel;
+  };
+  add(group('all-group','الكل','All'),'all','الكتالوج الرسمي','Official catalogue','turkish','all');
+  const films=group('movie-group','أفلام','Movies');
+  add(films,'movie','جميع الأفلام','All movies','movie');
+  add(films,'official-movies','الأفلام الرسمية','Official films','turkish','movies');
+  add(films,'shorts','أفلام قصيرة','Short films','turkish','shorts');
+  const series=group('series-group','مسلسلات','Series');
+  add(series,'series','جميع المسلسلات','All series','series');
+  const countryList=n('div','inf-country-buttons');
+  series.append(countryList);
+  for(const [key,ar,eng] of [
+   ['turkish','تركية','Turkish'],['american','أمريكية','American'],['british','بريطانية','British'],
+   ['arabic','عربية وخليجية','Arabic & Gulf'],['korean','كورية','Korean'],['chinese','صينية','Chinese'],
+   ['japanese','يابانية','Japanese'],['thai','تايلاندية','Thai']
+  ])add(countryList,key,ar,eng,'turkish',key);
+  const animeGroup=group('anime-group','عالم الأنمي','Anime world');
+  add(animeGroup,'anime','معلومات الأنمي','Anime information','anime');
+  add(animeGroup,'anime-series','مسلسلات الأنمي','Anime series','turkish','anime-series');
+  add(animeGroup,'anime-movies','أفلام الأنمي الكاملة','Full anime movies','turkish','anime-movies');
+  add(animeGroup,'isekai','إيسيكاي','Isekai','turkish','isekai');
+  add(animeGroup,'donghua','دونغهوا · أنمي صيني','Donghua · Chinese animation','turkish','donghua');
+  const others=group('other-group','تصنيفات أخرى','Other categories');
+  add(others,'saved',...titles.saved,'saved');
+  add(others,'calendar',...titles.calendar,'calendar');
+ }
+ for(const {control,ar,eng,view,region} of controls.values()){
+  control.textContent=t(ar,eng);
+  if(view)control.setAttribute('aria-pressed',String(mode===view&&(!region||turkishPanel.dataset.watchRegion===region)));
+ }
+}
 function makeNav(root,which){
- if(!root.childElementCount)for(const [key] of entertainmentTabs){
+ const tabs=root===nav?entertainmentTabs.filter(([key])=>key==='turkish'||key==='tv'):entertainmentTabs;
+ if(!root.childElementCount)for(const [key] of tabs){
   const control=button('',()=>navTo(key));
   control.dataset.infView=key;
   root.append(control);
@@ -80,7 +139,7 @@ function remind(x){if(!x.next)return;let list=read(reminderKey,[]);if(!Array.isA
 function checkReminders(){if(document.hidden||!['movies','anime'].includes(active))return;const box=$('inf-release-notices');if(!box)return;let list=read(reminderKey,[]);if(!Array.isArray(list))list=[];const now=Date.now();for(const x of list){const date=Date.parse(x.next);if(!Number.isFinite(date)||date<now-86400000||date>now+86400000||reminderShown.has(x.id))continue;reminderShown.add(x.id);const row=n('div','inf-note',t('موعد قريب أو اليوم: ','Upcoming or today: ')+x.title+' · '+dates(x.next));box.append(row);}box.hidden=!box.children.length;}
 function downloadCalendar(x){const raw=calendar(x);if(!raw)return;const u=URL.createObjectURL(new Blob([raw],{type:'text/calendar;charset=utf-8'}));const a=n('a');a.href=u;a.download='infinity-'+x.id+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 function askLina(extra=''){const base=en()?'Recommend an entertainment title based on my preferences. Avoid spoilers. Do not claim streaming availability unless verified. ':'اقترحي عملًا ترفيهيًا يناسب تفضيلاتي بدون حرق، ولا تؤكدي توفر المشاهدة إلا بمصدر موثوق. ';const candidates=filtered().slice(0,8).map(x=>x.title+' ('+x.genres.join('/')+')').join('؛ ');const prompt=(base+t('النوع: ','Type: ')+t(...(titles[mode]||titles.movie))+' · '+t('المزاج: ','Mood: ')+t(...(moods.find(x=>x[0]===config.mood)||moods[0]).slice(1))+' · '+(config.time?t('حتى ','Up to ')+config.time+t(' دقيقة',' min'):'')+' · '+(config.family?t('تصنيف عائلي معروف فقط','Known family rating only'):'')+' · '+(config.q?t('الوصف: ','Description: ')+config.q:'')+' '+extra+' '+t('مرشحون من الكتالوج الحالي: ','Current catalog candidates: ')+candidates).slice(0,1400);window.dispatchEvent(new CustomEvent('sb-infinity-lina',{detail:{prompt}}))}
-function paint(){heading.querySelector('.inf-slogan').textContent=t('عالم كامل من الترفيه. اكتشف، اختر، وشاهد من المصدر الرسمي.','A universe of entertainment. Discover, choose, and watch through official sources.');makeNav(nav,mode);
+function paint(){heading.querySelector('.inf-slogan').textContent=t('عالم كامل من الترفيه. اكتشف، اختر، وشاهد من المصدر الرسمي.','A universe of entertainment. Discover, choose, and watch through official sources.');makeNav(nav,mode);updateDesignNav();
  picker.replaceChildren();const pHead=n('div','inf-picker-head');pHead.append(n('div','inf-ai-orb','L'),n('div','inf-picker-title',t('LINA · وش ودك تشوف؟','LINA · What should we watch?')),n('span','inf-chip',t('محرك توصيات محلي','Local recommendations')));picker.append(pHead,n('p','',t('اختر مزاجك ووقتك. التوصيات تعتمد على بيانات المكتبة، بدون اختلاق توفر أو نتائج.','Choose your mood and time. Recommendations use catalog data, not invented availability.')));
  const fields=n('div','inf-filters');fields.append(select(t('المزاج','Mood'),moods,config.mood,v=>{config.mood=v;prefs.mood=v;save('prefs',prefs);visibleCount=24;drawGrid();drawFeature()}),select(t('الوقت المتاح','Available time'),[['0','أي مدة','Any duration'],['30','30 دقيقة','30 min'],['60','ساعة','1 hour'],['90','90 دقيقة','90 min'],['120','ساعتان','2 hours'],['180','3 ساعات','3 hours']],config.time,v=>{config.time=Number(v);visibleCount=24;load()}));const fam=n('label','inf-check');const check=n('input');check.type='checkbox';check.checked=config.family;check.onchange=()=>{config.family=check.checked;visibleCount=24;load()};fam.append(check,n('span','',t('تصنيف عائلي معروف فقط','Known family rating only')));fields.append(fam);picker.append(fields);
  const actions=n('div','inf-actions');actions.append(button(t('اختاري لي يا لينا ✨','Let Lina choose ✨'),()=>askLina(),'inf-primary'),button(t('فاجئني','Surprise me'),()=>{const a=filtered();if(a.length)openDetails(a[Math.floor(Math.random()*Math.min(a.length,16))]);else status.textContent=t('لا توجد نتائج مطابقة، غيّر الفلاتر.','No matches; adjust filters.') }),button(t('مسح التفضيلات','Reset filters'),()=>{Object.assign(config,{q:'',mood:'',time:0,family:false,country:'',genre:'',order:'match'});browse='trending';closeDetails();paint();load()}));picker.append(actions);
@@ -201,4 +260,4 @@ setupTV();window.addEventListener('sb-entertainment-view',event=>{
 });window.addEventListener('sb-watch-mini-return',()=>{if(mode!=='turkish')navTo('turkish')});window.addEventListener('sb-page-opened',e=>openSection(e.detail?.id));window.addEventListener('sb-infinity-leave',()=>{stopPlayers();active='';activeController?.abort()});window.addEventListener('sb-infinity-enter',e=>{if(active!==e.detail?.id)openSection(e.detail?.id)});window.addEventListener('pagehide',stopPlayers);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayers()});$('sb-aw-tab-watch')?.addEventListener('click',()=>{stopTrailer()});
 new MutationObserver(()=>{makeNav(tvNav,'tv');if(['movies','anime'].includes(active)){paint();load()}else makeNav(tvNav,'tv')}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 config.mood=moods.some(x=>x[0]===prefs.mood)?prefs.mood:'';
-setInterval(checkReminders,60000);document.addEventListener('visibilitychange',checkReminders);checkReminders();document.documentElement.dataset.infinityReady='1';const initial=document.querySelector('.page.show')?.id;if(['movies','anime','tv'].includes(initial))openSection(initial);else{makeNav(nav,mode);makeNav(tvNav,'tv');paint()}
+setInterval(checkReminders,60000);document.addEventListener('visibilitychange',checkReminders);checkReminders();document.documentElement.dataset.infinityReady='1';const initial=document.querySelector('.page.show')?.id;if(['movies','anime','tv'].includes(initial))openSection(initial);else{makeNav(nav,mode);updateDesignNav();makeNav(tvNav,'tv');paint()}

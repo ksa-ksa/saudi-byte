@@ -116,7 +116,7 @@ async function knowledgeSearch(query){
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if(req.method==='POST'&&req.query?.kind==='intelligence-tool'){
-    if(process.env.VERCEL_ENV!=='preview'||req.headers.host!=='saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app')return res.status(404).json({error:'scope'});
+    if(!require('../lib/lina-realtime.cjs').permitsRealtime(req,process.env.VERCEL_ENV))return res.status(404).json({error:'scope'});
     if(req.headers.origin!=='https://'+req.headers.host||req.body?.consent!==true)return res.status(403).json({error:'consent'});
     if(!allowResearch(req))return res.status(429).json({error:'rate_limit'});
     const controller=new AbortController();
