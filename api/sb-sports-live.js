@@ -101,7 +101,7 @@ async function sportHistory(region,requestedDate){
 }
 
 function previewSports(region,requestedDate,result){
- if(result.available||result.reason!=='not-configured')return result;
+ if(result.available||!(result.reason==='not-configured'||region==='saudi'&&result.reason==='league-unavailable'))return result;
  const data=require('../lib/isolated-preview-snapshot.cjs').isolatedSnapshot();
  const stored=region?data?.sports?.[region]:data?.sports?.today;
  if(!stored)return result;

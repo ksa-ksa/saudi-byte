@@ -79,8 +79,22 @@ const guides=[
 for(const [ar,eng,steps,stepsEn,url] of guides){const item=node('details'),title=bilingual('summary',ar,eng),ol=node('ol');steps.forEach((x,i)=>ol.append(bilingual('li',x,stepsEn[i])));item.append(title,ol,link('المصدر أو الأداة','Source or tool',url));gu.append(item)}
 const news=box('nx-news','أحدث الأخبار من مصادرها','Latest news from sources','عناوين مباشرة من المدونات الرسمية عند توفرها، بلغتها الأصلية. افتح المصدر لقراءة الخبر كاملاً.','Live headlines from official blogs when available, in their original language. Open the source to read the full story.');
 const newsStatus=node('p',null,'note'),newsList=node('div',null,'nx-news-grid');newsStatus.setAttribute('role','status');let fetched=0,busy=false,latestNews=[];
-async function loadNews(){if(busy)return;busy=true;newsStatus.textContent=t('جارٍ جلب الأخبار…','Fetching news…');try{const r=await fetch('/api/sb-ultimate-news',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data.items))throw Error();latestNews=[];newsList.replaceChildren();for(const item of data.items){const u=new URL(item.url);if(u.protocol!=='https:'||!['blogs.windows.com','news.xbox.com'].includes(u.hostname))continue;const card=node('article',null,'nx-news-card'),title=node('a',item.title);title.href=u.href;title.target='_blank';title.rel='noopener noreferrer';latestNews.push({...item,url:u.href});card.append(node('small',item.source+' · '+new Date(item.date).toLocaleDateString(en()?'en-GB':'ar-SA-u-ca-gregory')),title);newsList.append(card)}newsStatus.textContent=newsList.children.length?t('آخر جلب: ','Last fetched: ')+new Date(data.fetchedAt).toLocaleString(en()?'en-SA':'ar-SA')+(data.unavailable?.length?t(' · بعض المصادر غير متاحة',' · Some sources unavailable'):''):t('لا توجد أخبار متاحة من المصادر الآن.','No source headlines available.');fetched=Date.now()}catch{newsStatus.textContent=t('تعذر تحديث الأخبار. افتح المصادر الرسمية أدناه.','News update failed. Open the official sources below.')}finally{busy=false}}
-const nr=row();nr.append(btn('تحديث الأخبار','Refresh news',loadNews),link('Windows Blog','Windows Blog','https://blogs.windows.com/windowsexperience/'),link('Xbox Wire','Xbox Wire','https://news.xbox.com/'),link('Steam News','Steam News','https://store.steampowered.com/news/'));news.append(nr,newsStatus,newsList);gu.after(news);place('guides',gu);gu.after(news);
+async function loadNews(){if(busy)return;busy=true;newsStatus.textContent=t('جارٍ جلب الأخبار…','Fetching news…');try{const r=await fetch('/api/sb-ultimate-news',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data.items))throw Error();latestNews=[];newsList.replaceChildren();for(const item of data.items){const u=new URL(item.url);if(u.protocol!=='https:'||!['blogs.windows.com','news.xbox.com'].includes(u.hostname))continue;const card=node('article',null,'nx-news-card'),title=node('a',item.title);title.href=u.href;title.target='_blank';title.rel='noopener noreferrer';latestNews.push({...item,url:u.href});if(item.image){
+ const image=node('img',null,'design-news-thumb');
+ image.alt='';
+ image.width=88;
+ image.height=56;
+ image.loading='lazy';
+ image.decoding='async';
+ image.referrerPolicy='no-referrer';
+ image.onerror=()=>image.remove();
+ image.src=item.image;
+ card.append(image);
+}
+const copy=node('div',null,'design-news-copy');
+copy.append(title,node('small',item.source+' · '+new Date(item.date).toLocaleDateString(en()?'en-GB':'ar-SA-u-ca-gregory')));
+card.append(copy);newsList.append(card)}newsStatus.textContent=newsList.children.length?t('آخر جلب: ','Last fetched: ')+new Date(data.fetchedAt).toLocaleString(en()?'en-SA':'ar-SA')+(data.unavailable?.length?t(' · بعض المصادر غير متاحة',' · Some sources unavailable'):''):t('لا توجد أخبار متاحة من المصادر الآن.','No source headlines available.');fetched=Date.now()}catch{newsStatus.textContent=t('تعذر تحديث الأخبار. افتح المصادر الرسمية أدناه.','News update failed. Open the official sources below.')}finally{busy=false}}
+const nr=row();nr.append(btn('تحديث الأخبار','Refresh news',loadNews),link('Windows Blog','Windows Blog','https://blogs.windows.com/windowsexperience/'),link('Xbox Wire','Xbox Wire','https://news.xbox.com/'),link('Steam News','Steam News','https://store.steampowered.com/news/'));news.append(newsList,nr,newsStatus);gu.after(news);place('guides',gu);gu.after(news);
 const apps=$('apps');
 if(apps){
  const heading=apps.querySelector('.section-head');

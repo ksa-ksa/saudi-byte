@@ -11,3 +11,12 @@ export function featuredPriority(x,favorites=[]){const major=new Set([2,3,4,5,9,
 
 const excludedCountries=new Set(['united arab emirates','qatar','kuwait','bahrain','oman','iraq','egypt','morocco','algeria','tunisia','libya','sudan','jordan','lebanon','palestine','syria','yemen','mauritania','somalia','djibouti','comoros','united arab emirates','uae']);
 export function sportsRegion(x){const c=String(x.country||'').toLowerCase().replace(/-/g,' ').trim();if(c==='saudi arabia'||c==='saudi'||c==='sa'||c==='السعودية'||/saudi pro league|roshn/i.test(x.league||''))return 'saudi';return excludedCountries.has(c)?'excluded':'world'}
+
+const riyadhDate = new Intl.DateTimeFormat('en-CA',{
+ timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'
+});
+export function riyadhMatchDay(value=new Date()){
+ if(!Number.isFinite(value.getTime()))return '';
+ const parts=Object.fromEntries(riyadhDate.formatToParts(value).map(({type,value})=>[type,value]));
+ return [parts.year,parts.month,parts.day].join('-');
+}
