@@ -240,14 +240,12 @@ export function mountSpace({say,opening,body,panel,conversationList,openConversa
    const metadata=storageKeys.reduce((total,key)=>{
     try{return total+new Blob([localStorage.getItem(key)||'']).size;}catch{return total;}
    },0);
-   const budget=el('progress');budget.max=libraryLimits.bytes;budget.value=bytes;
-   budget.setAttribute('aria-label',say('استخدام مساحة الملفات','File space used'));
    storage.replaceChildren(el('h2',say('التخزين المحلي','Local storage')),el('p',say('المحفوظات: ','Saved data: ')+size(bytes+metadata)),
-    el('p',say('الملفات: ','Files: ')+size(bytes)+' / '+size(libraryLimits.bytes)+' · '+files.length+' / '+libraryLimits.count),budget,
     el('p',say('يُحفظ ما تختاره على هذا المتصفح فقط. مسح بيانات الموقع يحذف النسخ المحلية.','Items you choose to save stay in this browser. Clearing site data deletes local copies.')));
-   const estimate=await navigator.storage?.estimate?.().catch(()=>null);
-   if(version===epoch&&Number.isFinite(estimate?.quota)&&Number.isFinite(estimate?.usage)){
-    storage.append(el('p',say('المتبقي للموقع حسب تقدير المتصفح: ','Estimated browser space remaining for this site: ')+size(Math.max(0,estimate.quota-estimate.usage))));
+   if(bytes>=libraryLimits.bytes||files.length>=libraryLimits.count){
+    const warning=el('p',say('بلغت مساحة الملفات المحلية حدها. احذف بعض الملفات قبل إضافة ملفات جديدة.','Local file storage is full. Remove some files before adding new ones.'));
+    warning.setAttribute('role','status');
+    storage.append(warning);
    }
   }
   find.oninput=sort.onchange=render;
