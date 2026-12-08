@@ -599,3 +599,7 @@ html[dir="rtl"] .inf-layout .inf-slogan { direction:rtl; }
   html.nexus-section-page #apps .nx-news-grid { margin-block:5px; }
   html.nexus-section-page #apps .design-tech-feature { min-height:clamp(155px,17vw,229px); }
 }
+
+#nexus-home .stage .clean-sidebar .home-sports-list { max-height: 112px; }
+#nexus-home .home-match .team-crest { width:22px; height:22px; }
+#nexus-home .home-match { padding:5px 7px; gap:3px; }
