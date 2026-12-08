@@ -46,22 +46,24 @@ if(games){
  function selectSlide(index){
   slide=(index+featured.length)%featured.length;
   const entry=featured[slide],href='https://store.steampowered.com/app/'+entry.id+'/';
+  const images=[entry.image,'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+entry.id+'/header.jpg','https://cdn.cloudflare.steamstatic.com/steam/apps/'+entry.id+'/header.jpg'].filter(Boolean);
   art.hidden=false;
-  art.onerror=()=>{
-   art.onerror=()=>{art.hidden=true};
-   art.src='https://cdn.cloudflare.steamstatic.com/steam/apps/'+entry.id+'/header.jpg';
+  const nextImage=()=>{
+   const src=images.shift();
+   if(src)art.src=src;else art.hidden=true;
   };
-  art.src='https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+entry.id+'/header.jpg';
+  art.onerror=nextImage;nextImage();
   name.textContent=entry.name;
-  details.href=entry.detail||href+'#about_this_game';
+  details.href=entry.detail||href+'#game_area_description';
   steam.href=href;
   [...indicators.children].forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===slide)));
  }
  function dots(){
-  indicators.replaceChildren(...featured.map((entry,i)=>{
+  for(let i=indicators.children.length;i<featured.length;i++){
+   const entry=featured[i];
    const dot=node('button');dot.type='button';dot.setAttribute('aria-label',entry.name);
-   dot.onclick=()=>selectSlide(i);return dot;
-  }));
+   dot.onclick=()=>selectSlide(i);indicators.append(dot);
+  }
  }
  const previous=btn('السابق','Previous',()=>selectSlide(slide-1));
  const next=btn('التالي','Next',()=>selectSlide(slide+1));
@@ -85,11 +87,28 @@ if(games){
    if(!response.ok)return;
    const data=await response.json();
    const latest=[...(data.new_releases?.items||[]),...(data.specials?.items||[])];
+   const candidates=new Map();
    for(const item of latest){
     const id=Number(item.id);
-    if(Number.isSafeInteger(id)&&id>0&&typeof item.name==='string'&&item.name.trim()&&!featured.some(x=>x.id===id))featured.push({id,name:item.name.trim()});
-    if(featured.length>=6)break;
+    if(!Number.isSafeInteger(id)||id<1||typeof item.name!=='string'||!item.name.trim()||featured.some(x=>x.id===id)||candidates.has(id))continue;
+    const image=[item.large_capsule_image,item.small_capsule_image].find(value=>{
+     try{
+      const u=new URL(value);
+      return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&
+       /(?:^|\.)steamstatic\.com$/.test(u.hostname)&&u.pathname.includes('/apps/'+id+'/');
+     }catch{return false;}
+    });
+    if(image)candidates.set(id,{id,name:item.name.trim(),image});
+    if(candidates.size>=3)break;
    }
+   const loaded=await Promise.all([...candidates.values()].map(entry=>new Promise(resolve=>{
+    const preview=new Image(),timeout=setTimeout(()=>resolve(null),5500);
+    const finish=result=>{clearTimeout(timeout);resolve(result);};
+    preview.onload=()=>finish(preview.naturalWidth>0?entry:null);
+    preview.onerror=()=>finish(null);
+    preview.src=entry.image;
+   })));
+   featured.push(...loaded.filter(Boolean));
    dots();[...indicators.children].forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===slide)));
   }catch{}
  }
