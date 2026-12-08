@@ -33,11 +33,23 @@ const overview=n('header','inf-design-heading');
 const overviewTitle=n('h2'),overviewCopy=n('p');
 overview.append(overviewTitle,overviewCopy);
 const designSide=n('nav','inf-design-side');
+const designDrawer=n('details','inf-categories-drawer');
+const drawerLabel=n('summary');
+const compactCategories=matchMedia('(max-width:760px)');
+designDrawer.open=!compactCategories.matches;
+compactCategories.addEventListener('change',e=>{designDrawer.open=!e.matches;});
+designDrawer.append(drawerLabel,designSide);
+const categoryIcons={'all-group':'▦','movie-group':'◉','series-group':'▣','anime-group':'✦','other-group':'▱',turkish:'🇹🇷',american:'🇺🇸',british:'🇬🇧',arabic:'🇸🇦',korean:'🇰🇷',chinese:'🇨🇳',japanese:'🇯🇵',thai:'🇹🇭'};
+function iconLabel(control,icon,label){
+ const mark=n('span','design-label-icon',icon);
+ mark.setAttribute('aria-hidden','true');
+ control.replaceChildren(mark,n('span','',label));
+}
 const designGrid=n('div','inf-design-grid'),layout=n('div','inf-layout');
 const controls=new Map();
 
 const featured=n('section','inf-feature');const picker=n('section','inf-picker'),filters=n('div','inf-filters'),resultBar=n('div','inf-result-bar'),status=n('p','inf-status'),grid=n('div','inf-grid'),more=button('',()=>{visibleCount+=24;drawGrid()},'inf-more'),details=n('section','inf-detail'),credit=n('p','inf-credit');details.hidden=true;details.tabIndex=-1;status.setAttribute('role','status');
-const turkishPanel=n('section','inf-turkish');turkishPanel.hidden=true;layout.append(nav,heading,reminders,featured,picker,filters,resultBar,status,details,grid,more,turkishPanel,credit);designGrid.append(overview,designSide,layout);hub.append(designGrid);const officialCandidates=mountTurkish(turkishPanel,{n,t,button,picture,read,save});
+const turkishPanel=n('section','inf-turkish');turkishPanel.hidden=true;layout.append(nav,heading,reminders,featured,picker,filters,resultBar,status,details,grid,more,turkishPanel,credit);designGrid.append(overview,designDrawer,layout);hub.append(designGrid);const officialCandidates=mountTurkish(turkishPanel,{n,t,button,picture,read,save});
 turkishPanel.addEventListener('sb-watch-region-changed',updateDesignNav);
 const movieRoot=$('movies'),animeRoot=$('sb-anime-news'),tvRoot=$('tv');
 if(!movieRoot||!animeRoot||!tvRoot)throw Error('Infinity requires canonical sections');
@@ -69,7 +81,8 @@ function navTo(v,country=''){
 function updateDesignNav(){
  overviewTitle.textContent=t('قسم الترفيه','Entertainment');
  overviewCopy.textContent=t('عالم الأفلام والمسلسلات والأنمي في مكان واحد','Movies, series and anime in one place');
- designSide.setAttribute('aria-label',t('تصنيفات الترفيه','Entertainment categories'));
+ drawerLabel.textContent=t('تصنيفات الترفيه','Entertainment categories');
+ designSide.setAttribute('aria-label',drawerLabel.textContent);
  if(!controls.size){
   const add=(parent,key,ar,eng,view,region='')=>{
    const control=button('',()=>{
@@ -111,8 +124,9 @@ function updateDesignNav(){
   add(others,'saved',...titles.saved,'saved');
   add(others,'calendar',...titles.calendar,'calendar');
  }
- for(const {control,ar,eng,view,region} of controls.values()){
-  control.textContent=t(ar,eng);
+ for(const [key,{control,ar,eng,view,region}] of controls){
+  if(categoryIcons[key])iconLabel(control,categoryIcons[key],t(ar,eng));
+  else control.textContent=t(ar,eng);
   if(view)control.setAttribute('aria-pressed',String(mode===view&&(!region||turkishPanel.dataset.watchRegion===region)));
  }
 }
@@ -125,7 +139,8 @@ function makeNav(root,which){
  }
  for(const control of root.children){
   const key=control.dataset.infView;
-  control.textContent=t(...titles[key]);
+  if(key==='turkish'||key==='tv')iconLabel(control,key==='turkish'?'♛':'◉',t(...titles[key]));
+  else control.textContent=t(...titles[key]);
   control.classList.toggle('current',key===which);
   control.setAttribute('aria-pressed',String(key===which));
  }
@@ -222,6 +237,15 @@ function installChannels(rows){
   if(v.id===activeId){selectedChannel=c;c.classList.add('active');c.setAttribute('aria-pressed','true')}
  }
 }
+const tvOfficial=link('', 'https://aloula.sba.sa/');
+tvOfficial.classList.add('inf-tv-official');
+tvBox.append(tvOfficial);
+function updateOfficialTVLink(){
+ tvOfficial.textContent=t('البث الرسمي على منصة الأولى','Official live TV on Aloula');
+ tvOfficial.hidden=liveState!=='unavailable'&&liveState!=='cached';
+}
+new MutationObserver(updateOfficialTVLink).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+updateOfficialTVLink();
 const cacheKey='tv-last-source-check';
 let lastAttempt=0;
 const previous=read(cacheKey,null);
@@ -245,7 +269,7 @@ async function loadChannels(force=false){
    installChannels(incoming);
   }
  }catch{liveState=channels.length?'cached':'unavailable'}
- finally{liveLoading=false;render()}
+ finally{liveLoading=false;render();updateOfficialTVLink()}
 }
 tvRoot.addEventListener('sb-tv-unavailable',event=>{if(event.detail?.id)failedIds.add(event.detail.id);for(const c of channels){if(failedIds.has(c.dataset.youtubeLive))c.dataset.tvUnavailable='1';if(c.dataset.tvUnavailable==='1')failedIds.add(c.dataset.youtubeLive);}selectedChannel=null;render()});tvSearch.addEventListener('input',render);actions.append(favBtn,stop,full);tvBox.append(tvSearch,groups,count,movieNote);list.before(tvBox);player.parentElement?.parentElement?.append(actions,guide);render();window.addEventListener('sb-page-opened',e=>{if(e.detail?.id==='tv')loadChannels()});window.addEventListener('sb-infinity-enter',e=>{if(e.detail?.id==='tv')loadChannels()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tvRoot.classList.contains('show'))loadChannels()});setInterval(()=>{if(!document.hidden&&tvRoot.classList.contains('show'))loadChannels()},60000);if(tvRoot.classList.contains('show'))loadChannels();new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})}
 

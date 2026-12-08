@@ -996,7 +996,7 @@ import {mountHomeSports} from './home-sports.js';
       for(const item of rows)localSearchItems.set(item.url,{title:item.title,href:item.url});
       cleanUI?.localResults();
       if(!rows.length){
-        container.replaceChildren(node('p',say('لا توجد عناصر من المصدر الآن.','No items are available from this source.')));
+        container.replaceChildren(node('p',say('لا توجد عناصر حاليًا.','No items available.'),'design-source-note'));
         return;
       }
       const frame=node('div',null,'carousel-frame');
@@ -1018,7 +1018,7 @@ import {mountHomeSports} from './home-sports.js';
       container.replaceWith(frame);
       frame.append(previous,container,next);
       render();
-    }).catch(()=>container.replaceChildren(node('p',say('المصدر غير متاح الآن. يمكنك فتح القسم.','Source unavailable. You can still open the section.'))));
+    }).catch(()=>container.replaceChildren(node('p',say('المصدر غير متاح حاليًا.','Source currently unavailable.'),'design-source-note')));
   }
   const homeNews=get('design-home-news');
   if(homeNews){
@@ -1033,7 +1033,20 @@ import {mountHomeSports} from './home-sports.js';
           const a=external(item);
           if(!a)return null;
           const row=node('li');
-          row.append(node('small',item.source),a);
+          const copy=node('div',null,'design-news-copy');
+          copy.append(a,node('small',item.source));
+          row.append(copy);
+          const articleImage=external({url:item.image,title:item.title});
+          if(articleImage){
+            const img=node('img',null,'design-news-thumb');
+            img.alt='';
+            img.loading='lazy';
+            img.decoding='async';
+            img.referrerPolicy='no-referrer';
+            img.onerror=()=>img.remove();
+            img.src=articleImage.href;
+            row.append(img);
+          }
           return row;
         }).filter(Boolean);
         if(headlines.length)homeNews.replaceChildren(...headlines);

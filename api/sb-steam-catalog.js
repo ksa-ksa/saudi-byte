@@ -30,6 +30,7 @@ module.exports = async function handler(req, res) {
     for (const [key, value] of Object.entries({term, query:term, start, count, category1:'998', infinite:'1', ignore_preferences:'1', json:'1', tags, filter, specials, maxprice})) {
       if (value !== undefined) url.searchParams.set(key, value);
     }
+    if (!term.trim() && !filter && !specials && !maxprice) url.searchParams.set('sort_by', 'Released_DESC');
   }
 
   try {

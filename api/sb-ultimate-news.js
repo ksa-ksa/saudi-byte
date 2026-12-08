@@ -8,8 +8,9 @@ function value(item,tag){const re=new RegExp('<'+tag+'(?:\\s[^>]*)?>([\\s\\S]*?)
 function articleImage(item,feed){
  const encoded=value(item,'content:encoded')||value(item,'description');
  const media=/<media:(?:thumbnail|content)\b[^>]*?\burl=["']([^"']+)["']/i.exec(item)?.[1];
+ const enclosure=/<enclosure\b[^>]*?\burl=["']([^"']+)["']/i.exec(item)?.[1];
  const image=/<img\b[^>]*?\bsrc=["']([^"']+)["']/i.exec(encoded)?.[1];
- for(const candidate of [media,image]){
+ for(const candidate of [media,enclosure,image]){
   if(!candidate)continue;
   try{
    const url=new URL(decode(candidate));

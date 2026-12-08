@@ -19,8 +19,17 @@ if(games){
  const genres=$('sb-genre-games'),search=games.querySelector('.games-search');
  const hero=node('div',null,'design-game-showcase');
  const story=node('section',null,'design-game-art');
- story.append(bilingual('h3','مكتبة الألعاب','Game library'),bilingual('p','استكشف الألعاب من متجر Steam','Explore titles from the Steam catalogue'));
- story.append(link('↗ متجر Steam','↗ Steam store','https://store.steampowered.com/search/?category1=998'));
+ const legacyTitle=$('gamesTitle');
+ if(legacyTitle){
+  legacyTitle.hidden=true;
+  legacyTitle.after(bilingual('h2','قسم الألعاب','Games','design-games-title'));
+ }
+
+ story.append(bilingual('span','لعبة مميزة','Featured game','design-feature-badge'),node('h3','ELDEN RING'),node('p','Shadow of the Erdtree'));
+ story.append(bilingual('p','توسعة تتطلب اللعبة الأساسية.','Requires the base game.','design-feature-note'));
+ const storyActions=row();
+ storyActions.append(link('عرض التفاصيل','View details','https://en.bandainamcoent.eu/elden-ring/elden-ring/dlc'),link('صفحة Steam','Steam store page','https://store.steampowered.com/app/2778580/'));
+ story.append(storyActions);
  const filter=node('section',null,'design-game-filter');
  filter.append(bilingual('h3','البحث والتصفية','Search and filters'));
  hero.append(story,filter);
@@ -34,13 +43,23 @@ if(games){
    genres.dispatchEvent(new Event('change',{bubbles:true}));
   });
   b.classList.add('design-game-genre');
+  b.dataset.icon=({'':'▦','19':'⚔','492':'♜','4182':'⚑','699':'◉','3859':'⊕','122':'♟','1685':'⌖','4085':'◇'})[option.value]||'◈';
   b.dataset.genre=option.value;
   strip.append(b);
  }
  const mark=()=>{for(const control of strip.children)control.setAttribute('aria-pressed',String(control.dataset.genre===genres.value));};
  genres.addEventListener('change',mark);mark();
  hero.before(strip);
- $('gameGrid').before(bilingual('h3','أحدث الألعاب','Latest games','design-section-results'));
+ const resultsTitle=bilingual('h3','أحدث الألعاب','Latest games','design-section-results');
+ $('gameGrid').before(resultsTitle);
+ function markResults(){
+  const label=labels.find(([element])=>element===resultsTitle);
+  const searching=Boolean($('gameSearch').value.trim()||genres.value);
+  label[1]=searching?'نتائج الألعاب':'أحدث الألعاب';
+  label[2]=searching?'Game results':'Latest games';
+  resultsTitle.textContent=t(label[1],label[2]);
+ }
+ new MutationObserver(markResults).observe($('gameGrid'),{childList:true});
 }
 // Mod safety checklist. Sources remain in their own existing directory.
 const m=box('nx-mod-guide','دليل تركيب المودات','Mod installation guide','قبل تثبيت أي تعديل: تأكد من الإصدار الصحيح ولا تشغّل ملفات مجهولة.','Before installing a mod, confirm compatibility and do not run unknown files.');
@@ -100,7 +119,12 @@ if(apps){
  const heading=apps.querySelector('.section-head');
  const side=node('nav',null,'design-tech-side');
  side.setAttribute('aria-label','Technology sections');
- side.append(bilingual('h3','أقسام التقنية','Technology sections'));
+ const drawer=node('details',null,'design-tech-drawer');
+ const drawerLabel=bilingual('summary','أقسام التقنية','Technology sections');
+ const compact=matchMedia('(max-width:1024px)');
+ drawer.open=!compact.matches;
+ compact.addEventListener('change',e=>{drawer.open=!e.matches;});
+ drawer.append(drawerLabel);
  const category=$('sb-app-category');
  const topics=node('div',null,'design-tech-topics');
  const mark=()=>{for(const b of topics.children)b.setAttribute('aria-pressed',String(b.dataset.category===category.value));};
@@ -116,6 +140,7 @@ if(apps){
     $('appGrid').scrollIntoView({block:'nearest'});
    });
    b.dataset.category=option.value;
+   b.dataset.icon=({'الكل':'▦','الحماية والأمان':'◇','الأدوات المساعدة':'⚙','المكتب والإنتاجية':'▤','الوسائط والترفيه':'▷'})[option.value]||'◈';
    topics.append(b);
   }
   mark();
@@ -123,7 +148,8 @@ if(apps){
  category.addEventListener('change',mark);
  new MutationObserver(renderTopics).observe(category,{childList:true});
  renderTopics();
- side.append(link('تجميعات الكمبيوتر','PC builds','/#section=lab'),link('الشروحات والأخبار','Guides and news','/#section=guides'),topics);
+ drawer.append(link('تجميعات الكمبيوتر','PC builds','/#section=lab'),link('صحة الجهاز','PC health','/#section=health'),link('الشروحات والأخبار','Guides and news','/#section=guides'),topics);
+ side.append(drawer);
  heading.after(side);
  const feature=node('section',null,'design-tech-feature');
  const lead=bilingual('h3','أخبار التقنية','Technology news');
@@ -135,11 +161,18 @@ if(apps){
  feature.append(image,lead,copy,action);
  side.after(feature);
  const update=()=>{
-  const first=latestNews[0];
+  const first=latestNews.find(item=>item.image)||latestNews[0];
   if(!first)return;
   const label=labels.find(([element])=>element===lead);
   if(label){label[1]=first.title;label[2]=first.title;}
   lead.textContent=first.title;
+  const source=labels.find(([element])=>element===copy);
+  const publishDate=new Date(first.date);
+  if(source){
+   source[1]=first.source+' · '+publishDate.toLocaleDateString('ar-SA-u-ca-gregory');
+   source[2]=first.source+' · '+publishDate.toLocaleDateString('en-GB');
+   copy.textContent=t(source[1],source[2]);
+  }
   action.href=first.url;
   action.target='_blank';
   image.hidden=true;

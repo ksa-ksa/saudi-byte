@@ -122,15 +122,15 @@ html[data-isolated-design] {
 .inf-design-side button { width: 100%; margin-block-start: 6px; text-align: start; }
 .inf-design-side button[aria-pressed="true"] { background: var(--design-highlight); }
 .inf-design-side .inf-country-buttons { display: grid; gap: 0; padding-inline-start: 8px; }
-.inf-design-side + .inf-layout > .inf-nav {
+.inf-layout > .inf-nav {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.inf-design-side + .inf-layout > .inf-nav > button {
+.inf-layout > .inf-nav > button {
   background: var(--design-panel);
   border-color: var(--design-border);
 }
-.inf-design-side + .inf-layout > .inf-nav > .current { background: var(--design-highlight); }
+.inf-layout > .inf-nav > .current { background: var(--design-highlight); }
 
 @media (min-width: 761px) {
   #nexus-home .quick { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -450,7 +450,7 @@ html[dir="ltr"] .design-tech-feature { background-position:right center; backgro
 .inf-layout .inf-brand h2 { font:italic 900 clamp(1.14rem,3vw,2.9rem)/1.1 Arial,sans-serif; color:#fff; letter-spacing:-.04em; margin:0; }
 .inf-layout .inf-brand span { letter-spacing:.05em; color:#f3d6d8; }
 .inf-layout .inf-slogan { max-width:52%; margin:0; color:#f5dadd; text-align:right; }
-.inf-design-side + .inf-layout > .inf-nav > button { min-height:46px; font-weight:850; }
+.inf-layout > .inf-nav > button { min-height:46px; font-weight:850; }
 .inf-layout .inf-vault-recent { margin-block:8px; }
 .inf-layout .inf-vault-recent h4 { border-inline-start:3px solid var(--ref-lit); padding-inline-start:8px; margin:0; }
 
@@ -708,3 +708,140 @@ html[data-isolated-design] #nexus-section { overflow-anchor: none; }
 }
 .design-news-copy { min-width: 0; }
 .design-news-copy small { display: block; margin-block-start: 3px; }
+
+/* Match the reference proportions without widening the data cards on small screens. */
+#nexus-home .quick a {
+  min-height: 0;
+  grid-template-rows: max-content max-content;
+  align-content: center;
+  gap: 2px;
+}
+#nexus-home .quick .design-tile-art {
+  width: min(100%, 126px);
+  height: clamp(38px,4.6vw,58px);
+  object-fit: cover;
+}
+#nexus-home .catalogue:has(.design-source-note) {
+  min-height: 0;
+  align-content: start;
+}
+#nexus-home .catalogue .posters:has(.design-source-note) {
+  display: block;
+  min-height: 0;
+}
+.design-source-note { margin: 6px 0 0; font-size: .78rem; color: #d4c7c7; }
+.design-news li { display: flex; align-items: center; justify-content: space-between; }
+.design-news li .design-news-thumb { width: 48px; height: 28px; }
+#nexus-home .home-sports-official { color: #f8e4e4; font-size: .72rem; padding: 3px 4px; }
+
+@media (min-width:1025px) {
+  #nexus-home {
+    grid-template-rows: clamp(205px,18.65vw,280px) auto auto auto auto;
+    row-gap: 5px;
+  }
+  #nexus-home > .quick { align-self: start; margin-block: 0; }
+  #nexus-home .stage .clean-sidebar > :not([hidden]) { flex: 0 0 auto; }
+  #nexus-home .home-sports header { margin-block: 0; }
+  #nexus-home .stage .home-sports :is(.speed-mini-actions a,.speed-mini-actions button) { min-height: 20px; padding-block: 2px; }
+  #nexus-home .quick a { height: clamp(66px,6.55vw,98px); }
+  #nexus-home .stage .clean-sidebar .design-store { padding-block: 4px; }
+  #nexus-home .stage .clean-sidebar .sbi-home-entry { min-height: 59px; }
+  #nexus-home .stage .home-sports .home-sports-list { max-height: 70px; }
+  #nexus-home > .catalogues {
+    direction: ltr;
+    grid-template-columns: minmax(0,.98fr) minmax(0,1.02fr);
+  }
+  #nexus-home > .catalogues [data-catalogue="releases"] { grid-column: 1; grid-row: 1; }
+  #nexus-home > .catalogues [data-catalogue="cinema"] { grid-column: 2; grid-row: 1; }
+  html[dir="rtl"] #nexus-home > .catalogues > * { direction: rtl; }
+  #nexus-home .design-home-editorial { grid-template-columns: 1.04fr 1.12fr 1fr; }
+}
+@media (min-width:761px) and (max-width:1024px) {
+  #nexus-home > .stage > .clean-sidebar { direction: ltr; align-items: stretch; }
+  #nexus-home > .stage > .clean-sidebar .sbi-home-entry { order: -1; }
+  html[dir="rtl"] #nexus-home > .stage > .clean-sidebar > * { direction: rtl; }
+  #nexus-home .stage .clean-sidebar .design-store {
+    background-size: auto 54%, auto;
+    padding-inline-end: 51px;
+  }
+}
+@media (max-width:760px) {
+  #nexus-home .stage .clean-sidebar .home-sports { padding: 6px 8px; gap: 3px; }
+  #nexus-home .stage .clean-sidebar .home-sports-list {
+    max-height: 68px;
+    scroll-snap-type: y proximity;
+  }
+  #nexus-home .home-match { scroll-snap-align: start; padding-block: 3px; }
+  #nexus-home .home-match .team-crest { width: 18px; height: 18px; }
+  #nexus-home .stage .home-sports :is(.home-sports-filters,.speed-mini-actions) { gap: 4px; margin: 0; }
+  #nexus-home .stage .home-sports :is(.home-sports-filters button,.speed-mini-actions a) {
+    min-height: 28px;
+    padding-block: 3px;
+  }
+  #nexus-home .stage .home-sports .speed-mini-status { font-size: .68rem; }
+}
+
+.design-game-genres button[data-icon]::before,
+.design-tech-topics button[data-icon]::before {
+  content: attr(data-icon);
+  display: inline-block;
+  color: #ff9099;
+  margin-inline-end: .45em;
+  font-size: 1.2em;
+  line-height: 1;
+  text-shadow: 0 0 6px #a30922;
+}
+.design-feature-badge {
+  color: #fff;
+  font-size: .75rem;
+  background: var(--design-highlight);
+  padding: 4px 9px;
+  border: 1px solid var(--ref-edge);
+  border-radius: 20px;
+}
+.nexus-section-page .design-game-art { padding-block: 13px; gap: 5px; }
+.design-game-art h3 { font-family: Georgia,serif; letter-spacing: .035em; color: #f9e6c2; }
+.design-game-art .design-feature-note { inline-size: min(28ch,54%); margin: 0; }
+.design-game-art .nx-ultimate-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.nexus-section-page #games #gameGrid:empty { min-height: 0; }
+@media (max-width:760px) {
+  html.nexus-section-page .content .page#games > .games-head {
+    min-height: 65px;
+    background-size: auto 100%;
+    padding: 5px 10px;
+  }
+  #games .design-game-art { padding-inline: 11px; min-height: 148px; }
+}
+.design-tech-drawer > summary {
+  cursor: pointer; font-weight: 800; color: #fff; padding: 5px 2px 8px;
+}
+.design-tech-drawer .design-tech-topics { margin-top: 5px; }
+@media (max-width:1024px) {
+  .design-tech-drawer[open] .design-tech-topics { max-height: 230px; overflow: auto; }
+}
+
+.inf-categories-drawer { grid-area: categories; min-width: 0; }
+.inf-design-heading h2 { font-size: clamp(26px,3.5vw,56px); line-height: 1.12; }
+.inf-categories-drawer > summary {
+  cursor: pointer; font-weight: 800; padding: 9px 11px;
+  color: #fff; border: 1px solid var(--ref-edge);
+  background: var(--ref-surface); border-radius: 8px;
+}
+.inf-categories-drawer[open] > summary { margin-block-end: 6px; }
+@media (min-width:761px) {
+  .inf-categories-drawer > summary { display: none; }
+  .inf-design-heading { min-height: clamp(92px,9vw,155px); }
+}
+.inf-design-side :is(summary, button) .design-label-icon,
+.inf-layout .inf-nav .design-label-icon {
+  padding-inline-end: .45em;
+  color: #ff8492;
+}
+.inf-layout .inf-nav > button { gap: 4px; }
+.inf-layout .inf-nav > .current { box-shadow: inset 0 0 13px #ed2b3944; }
+.inf-layout .inf-turkish-head { display: grid; gap: 6px; }
+.inf-layout .inf-turkish-head input[type="search"] { width: 100%; max-width: none; }
+.inf-vault-card .inf-placeholder { background: #1d0d10; }
+.inf-tv-official:not([hidden]) { justify-self: start; }
+.nexus-section-page #games .games-head #gamesTitle[hidden] { display: none!important; }
+.nexus-section-page #games .games-head .design-games-title { display: block; }
