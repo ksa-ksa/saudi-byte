@@ -170,7 +170,22 @@ html,body{max-width:100%;overflow-x:clip}
 </style>
 <style id="sb-live-sync-css">.sb-live-sync{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0;padding:8px 10px;border:1px solid #333;border-radius:8px;color:#aaa;font-size:.78rem}.sb-live-sync output{flex:1 1 170px}.sb-live-sync button{flex:none}</style>
 <link rel="stylesheet" href="/assets/sb-opt-v3/ui.css">
-<link rel="stylesheet" href="/assets/premiere/premiere.css"><script defer src="/assets/premiere/premiere.js?v=2"></script><link rel="stylesheet" href="/assets/trust-v3/trust.css"><link rel="stylesheet" href="/assets/sb-signature.css?v=4"><script defer src="/assets/sb-signature.js?v=5"></script><link rel="stylesheet" href="/assets/sb-smart-experience.css?v=4"></head>
+<link rel="stylesheet" href="/assets/premiere/premiere.css"><script defer src="/assets/premiere/premiere.js?v=2"></script><link rel="stylesheet" href="/assets/trust-v3/trust.css"><link rel="stylesheet" href="/assets/sb-signature.css?v=4"><script defer src="/assets/sb-signature.js?v=5"></script><link rel="stylesheet" href="/assets/sb-smart-experience.css?v=4"><style id="sb-new-design-foundation">
+/* Isolated visual foundation; existing content, artwork and event handlers remain intact. */
+:root{--bg:#070607;--panel:#100a0b;--panel2:#160c0e;--line:#3a151b;--red:#e50914;--red2:#ff3545}
+body{background-color:#070607}
+.topbar{background:#090608f5;border-bottom:1px solid #68151f;box-shadow:0 3px 20px #e5091414}
+#home .hero{border:1px solid #9b202c;border-radius:12px;box-shadow:0 0 24px #e5091426,inset 0 0 24px #e509141a}
+#home .hero-copy h1{color:#fff;text-shadow:0 2px 14px #000}
+#home .hero-copy h1 span{color:#ff3545}
+#home .sb-mobile-tile,#home .sb-mobile-feature,#home .sb-promo,#home .sb-premiere-bar button{border:1px solid #662029;border-radius:10px;box-shadow:inset 0 0 18px #a50d181c,0 3px 12px #0005}
+#home .sb-mobile-tile:hover,#home .sb-mobile-feature:hover{border-color:#f32b3b}
+#home button:focus-visible,.topbar button:focus-visible,.topbar a:focus-visible{outline:2px solid #ff7580;outline-offset:3px}
+@media(min-width:1025px){#home .hero{margin-bottom:12px}#home .sb-mobile-grid,#home .sb-mobile-feature-grid{gap:9px}}
+@media(max-width:1024px){#home .hero{border-radius:10px}#home .sb-mobile-tile,#home .sb-mobile-feature{min-width:0}}
+@media(prefers-reduced-motion:reduce){#home .hero,#home .sb-mobile-tile,#home .sb-mobile-feature{animation:none;transition:none}}
+</style>
+</head>
 <body><div id="sb-section-load-status" role="status" aria-live="polite" hidden></div>
 <div class="shell">
 <aside class="sidebar">
