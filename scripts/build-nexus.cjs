@@ -20,7 +20,7 @@ fs.rmSync(artifacts,{recursive:true,force:true});
 fs.mkdirSync(path.join(artifacts,'extension'),{recursive:true});
 fs.cpSync(path.join(root,'nexus','design-art'),path.join(artifacts,'design-art'),{recursive:true});
 for(const asset of ['eclipse.webp','eclipse-mobile.webp','sb.svg','nexus.css','omni.css','lina-orb.css','intelligence.css','intelligence-message.mjs','intelligence-lina.webp','intelligence-majed.webp','intelligence-sb.webp','lina-orb.js','lina-composer.js','lina-realtime.mjs','lina-site.mjs','public-sections.mjs','omni-voice.js','omni-pcm.js','section.css','reference-layout.css','design-preview.css','reference-brand.png','reference-lockup.png','reference-warrior.png','reference-scene.webp','reference-scene-mobile.webp','cairo-arabic.woff2','cairo-OFL.txt','brand-reference.svg','crown-reference.svg','hero-reference-wide.svg','hero-reference-mobile.svg','hero-full-body.svg','hero-cinematic-wide.svg','hero-cinematic-mobile.svg'])fs.copyFileSync(path.join(root,'nexus',asset),path.join(artifacts,asset));
-for(const asset of ['sports.html','sports.css','sports-visual.css'])fs.copyFileSync(path.join(root,'nexus',asset),path.join(artifacts,asset));
+for(const asset of ['store.html','store.css','store.js','sports.html','sports.css','sports-visual.css'])fs.copyFileSync(path.join(root,'nexus',asset),path.join(artifacts,asset));
 buildSync({entryPoints:[path.join(root,'nexus','sports.js')],outfile:path.join(artifacts,'sports.js'),bundle:true,minify:true,target:'es2022'});
 execFileSync(process.execPath,['--check',path.join(artifacts,'sports.js')]);
 execFileSync(process.execPath,['--check',path.join(root,'api','sb-sports-live.js')]);

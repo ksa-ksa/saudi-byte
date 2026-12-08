@@ -995,3 +995,54 @@ html[dir="rtl"] #nexus-home .home-sports-nav button { transform: scaleX(-1); }
   #nexus-home .stage .clean-sidebar { min-height: 0; }
   #nexus-home .stage .clean-sidebar .design-store { flex: 1 0 auto; align-content: center; }
 }
+
+.nexus-section-page #games .design-game-shortcuts {
+ order:-5;
+ display:grid;
+ grid-template-columns:repeat(5,minmax(0,1fr));
+ gap:6px;
+}
+.design-game-shortcut { display:grid; position:relative; }
+.design-game-shortcut svg {
+ position:absolute;
+ inset-inline-start:8px;
+ inset-block-start:50%;
+ transform:translateY(-50%);
+ width:20px;height:20px;fill:none;stroke:#ff8794;stroke-width:1.6;pointer-events:none;
+}
+.design-game-shortcut :is(a,button) { width:100%;min-height:39px;padding:5px 7px;padding-inline-start:34px;white-space:normal; }
+.nexus-section-page #games .games-head { order:-6; }
+.nexus-section-page #games .design-game-art { position:relative;isolation:isolate;overflow:hidden;background:#100707; }
+.design-game-art .design-game-slide-art {
+ position:absolute;inset:0 0 0 auto;width:75%;height:100%;object-fit:cover;z-index:-2;
+ mask-image:linear-gradient(90deg,transparent 3%,#000 57%);
+ animation:design-game-appear .3s ease-out;
+}
+@keyframes design-game-appear { from {opacity:.55} to {opacity:1} }
+.design-game-art h3 { max-width:70%;text-shadow:0 2px 4px #000;overflow-wrap:anywhere; }
+.design-game-slide-controls,.design-game-slide-dots { display:flex;align-items:center;gap:5px;flex-wrap:wrap; }
+.design-game-slide-controls button { min-height:30px;padding:3px 7px; }
+.design-game-slide-dots button { min-height:24px;width:22px;padding:0;background:transparent;border:0;cursor:pointer; }
+.design-game-slide-dots button::before { content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#dfb9bd; }
+.design-game-slide-dots button[aria-pressed="true"]::before { background:#ff4051;box-shadow:0 0 8px #e50914; }
+.design-picks { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px; }
+.design-picks :is(a,button) { display:flex;align-items:center;gap:8px;padding:7px;text-align:start;background:var(--ref-surface);border:1px solid var(--ref-edge);border-radius:8px;color:#fff;text-decoration:none;min-width:0;font:inherit;cursor:pointer; }
+.design-picks [hidden] { display:none; }
+.design-picks svg { width:21px;height:21px;flex:none;stroke:#ff8492; }
+.design-picks span { display:grid;min-width:0; }
+.design-picks small { color:#eab6bd; }
+.design-picks strong { font-size:.82rem;overflow-wrap:anywhere; }
+#nexus-home .clean-sidebar .design-store h2 a { font-size:inherit; }
+#nexus-home .stage .home-sports header h2 { font-size:1.13rem; }
+#nexus-home .stage .home-sports header svg { width:39px;height:39px; }
+#nexus-home .stage .home-sports .home-match-teams .team-crest { width:42px;height:42px; }
+#nexus-home .stage .home-sports .home-match-teams { font-size:.95rem; }
+#nexus-home .stage .home-sports .home-match-score { font-size:clamp(1.45rem,2.1vw,1.85rem); }
+#nexus-home .stage .home-sports .home-match-time { font-size:1.05rem; }
+@media(max-width:760px) {
+ .nexus-section-page #games .design-game-shortcuts { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .design-game-shortcut svg { width:16px;height:16px;inset-inline-start:6px; }
+ .design-game-shortcut :is(a,button) { padding-inline-start:26px;font-size:.75rem; }
+ .design-game-art h3 { max-width:80%; }
+}
+@media(prefers-reduced-motion:reduce) { .design-game-art .design-game-slide-art { animation:none; } }

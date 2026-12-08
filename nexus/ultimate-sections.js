@@ -9,10 +9,6 @@ function box(id,ar,eng,desc,de){const p=node('section',null,'nx-ultimate-panel')
 function place(id,p){const page=$(id);if(!page)return;const head=page.querySelector('.section-head,.games-head');if(head)head.after(p);else page.prepend(p)}
 function row(){return node('div',null,'nx-ultimate-actions')}
 function localSearch(id){const host=$(id);if(!host)return;const wrap=node('div',null,'nx-ultimate-search'),label=bilingual('label','بحث في النتائج المعروضة','Search loaded results'),input=node('input');input.type='search';input.maxLength=100;label.append(input);wrap.append(label);const update=()=>{const q=input.value.trim().toLocaleLowerCase();for(const c of host.querySelectorAll(':scope > .card, :scope > article, :scope > [data-discount]'))c.classList.toggle('nx-ultimate-excluded',!!q&&!c.textContent.toLocaleLowerCase().includes(q))};input.oninput=update;new MutationObserver(update).observe(host,{childList:true});host.before(wrap)}
-// Games: reuse the existing requirements tool and official catalog rather than another checker.
-const g=box('nx-game-discovery','اكتشف لعبتك القادمة','Find your next game','ابحث في Steam أو اختر أحد التصنيفات. افحص متطلبات كل لعبة قبل الشراء؛ التوافق ليس ضمانًا لعدد الإطارات.','Search Steam or choose a genre. Check the published requirements before buying; compatibility is not an FPS guarantee.');
-const gr=row();for(const [ar,eng,k] of [['ألعاب مجانية','Free games','free'],['الإصدارات القادمة','Upcoming releases','upcoming'],['ألعاب مخفضة','Discounted games','deals']]){const b=btn(ar,eng,()=>document.querySelector('#tabs button[data-p="'+k+'"]')?.click());gr.append(b)}
-gr.append(link('متطلبات التشغيل','Game requirements','/#section=health&tool=sb-compat'));g.append(gr);place('games',g);
 // The preview frames the existing filters and result grid without recreating search behavior.
 const games=$('games');
 if(games){
@@ -25,11 +21,81 @@ if(games){
   legacyTitle.after(bilingual('h2','قسم الألعاب','Games','design-games-title'));
  }
 
- story.append(bilingual('span','لعبة مميزة','Featured game','design-feature-badge'),node('h3','ELDEN RING'),node('p','Shadow of the Erdtree'));
- story.append(bilingual('p','توسعة تتطلب اللعبة الأساسية.','Requires the base game.','design-feature-note'));
- const storyActions=row();
- storyActions.append(link('عرض التفاصيل','View details','https://en.bandainamcoent.eu/elden-ring/elden-ring/dlc'),link('صفحة Steam','Steam store page','https://store.steampowered.com/app/2778580/'));
- story.append(storyActions);
+ const featured=[
+  {id:2778580,name:'ELDEN RING: Shadow of the Erdtree',detail:'https://en.bandainamcoent.eu/elden-ring/elden-ring/dlc'},
+  {id:620,name:'Portal 2',detail:'https://www.thinkwithportals.com/'},
+  {id:1145360,name:'Hades',detail:'https://www.supergiantgames.com/games/hades/'}
+ ];
+ const art=node('img',null,'design-game-slide-art');
+ art.alt='';art.decoding='async';
+ const name=node('h3');
+ const details=link('عرض التفاصيل','View details','#');
+ const steam=link('صفحة Steam','Steam store page','#');
+ const actions=row();actions.append(details,steam);
+ const controls=node('div',null,'design-game-slide-controls');
+ const indicators=node('div',null,'design-game-slide-dots');
+ let slide=0,manualPause=false,hovered=false;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const pause=btn('إيقاف التبديل','Pause rotation',()=>{manualPause=!manualPause;drawPause()});
+ function drawPause(){
+  const copy=labels.find(([element])=>element===pause);
+  copy[1]=manualPause?'تشغيل التبديل':'إيقاف التبديل';
+  copy[2]=manualPause?'Resume rotation':'Pause rotation';
+  pause.textContent=t(copy[1],copy[2]);
+ }
+ function selectSlide(index){
+  slide=(index+featured.length)%featured.length;
+  const entry=featured[slide],href='https://store.steampowered.com/app/'+entry.id+'/';
+  art.hidden=false;
+  art.onerror=()=>{
+   art.onerror=()=>{art.hidden=true};
+   art.src='https://cdn.cloudflare.steamstatic.com/steam/apps/'+entry.id+'/header.jpg';
+  };
+  art.src='https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+entry.id+'/header.jpg';
+  name.textContent=entry.name;
+  details.href=entry.detail||href+'#about_this_game';
+  steam.href=href;
+  [...indicators.children].forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===slide)));
+ }
+ function dots(){
+  indicators.replaceChildren(...featured.map((entry,i)=>{
+   const dot=node('button');dot.type='button';dot.setAttribute('aria-label',entry.name);
+   dot.onclick=()=>selectSlide(i);return dot;
+  }));
+ }
+ const previous=btn('السابق','Previous',()=>selectSlide(slide-1));
+ const next=btn('التالي','Next',()=>selectSlide(slide+1));
+ controls.append(previous,indicators,next,pause);
+ story.append(art,bilingual('span','لعبة مميزة','Featured game','design-feature-badge'),name,actions,controls);
+ dots();selectSlide(0);
+ story.addEventListener('pointerenter',()=>{hovered=true});
+ story.addEventListener('pointerleave',()=>{hovered=false});
+ story.addEventListener('keydown',event=>{
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();selectSlide(slide+(event.key==='ArrowRight'?1:-1));}
+ });
+ setInterval(()=>{
+  if(!document.hidden&&games.classList.contains('show')&&!manualPause&&!hovered&&!story.contains(document.activeElement)&&!reduced.matches)selectSlide(slide+1);
+ },10000);
+ let gotFeatured=false;
+ async function updateFeatured(){
+  if(gotFeatured||!games.classList.contains('show'))return;
+  gotFeatured=true;
+  try{
+   const response=await fetch('/api/sb-steam-catalog?path=%2Fapi%2Ffeaturedcategories%2F&l=english',{signal:AbortSignal.timeout(7500)});
+   if(!response.ok)return;
+   const data=await response.json();
+   const latest=[...(data.new_releases?.items||[]),...(data.specials?.items||[])];
+   for(const item of latest){
+    const id=Number(item.id);
+    if(Number.isSafeInteger(id)&&id>0&&typeof item.name==='string'&&item.name.trim()&&!featured.some(x=>x.id===id))featured.push({id,name:item.name.trim()});
+    if(featured.length>=6)break;
+   }
+   dots();[...indicators.children].forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===slide)));
+  }catch{}
+ }
+ window.addEventListener('sb-page-opened',updateFeatured);
+ window.addEventListener('sb-infinity-enter',updateFeatured);
+ updateFeatured();
  const filter=node('section',null,'design-game-filter');
  filter.append(bilingual('h3','البحث والتصفية','Search and filters'));
  hero.append(story,filter);
@@ -49,6 +115,33 @@ if(games){
  }
  const mark=()=>{for(const control of strip.children)control.setAttribute('aria-pressed',String(control.dataset.genre===genres.value));};
  genres.addEventListener('change',mark);mark();
+ const shortcuts=node('nav',null,'design-game-shortcuts');
+ shortcuts.setAttribute('aria-label',t('اختصارات الألعاب','Game shortcuts'));
+ for(const [ar,eng,id,icon] of [
+  ['مكتبة الألعاب','Game library','games','game'],['ورشة المودات','Mod workshop','mods','layers'],
+  ['المودات الرائجة','Trending mods','trending','spark-menu'],['الإصدارات القادمة','Upcoming releases','upcoming','clock-menu'],
+  ['العروض','Deals','deals','tag'],['الألعاب المجانية','Free games','free','tag'],
+  ['توافق جهازك مع الألعاب','Game compatibility','compat','chip'],['تشخيص الأعطال','Crash diagnosis','blackbox','box'],
+  ['حالة السيرفرات','Server status','radar','radar']
+ ]){
+  const href=id==='compat'?'/#section=health&tool=sb-compat':'/#section='+id;
+  const control=['games','blackbox','radar'].includes(id)?btn(ar,eng,()=>{
+   if(id==='games'){
+    $('gameGrid').scrollIntoView({block:'start'});
+    return;
+   }
+   window.dispatchEvent(new CustomEvent('sb-game-tool',{detail:id}));
+  }):link(ar,eng,href);
+  if(control.tagName==='A')control.removeAttribute('target');
+  const symbol=window.parent.document.getElementById('i-'+icon);
+  if(symbol){
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('aria-hidden','true');svg.setAttribute('viewBox',symbol.getAttribute('viewBox')||'0 0 24 24');
+   svg.append(...[...symbol.childNodes].map(child=>document.importNode(child,true)));
+   const item=node('span',null,'design-game-shortcut');item.append(svg,control);shortcuts.append(item);
+  }else shortcuts.append(control);
+ }
+ hero.before(shortcuts);
  hero.before(strip);
  const resultsTitle=bilingual('h3','أحدث الألعاب','Latest games','design-section-results');
  $('gameGrid').before(resultsTitle);

@@ -567,6 +567,16 @@
   "ignoreCommand": "sh scripts/vercel-build-gate.sh",
   "rewrites": [
     {
+      "source": "/store",
+      "destination": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+        }
+      ]
+    },
+    {
       "source": "/ai",
       "destination": "/",
       "has": [

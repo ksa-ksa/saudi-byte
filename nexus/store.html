@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex,nofollow">
+ <title>متجر سعودي بايت الذكي</title>
+ <link rel="stylesheet" href="/nexus/store.css">
+ <script type="module" src="/nexus/store.js"></script>
+</head>
+<body>
+ <main>
+  <header class="store-header">
+   <img src="/nexus/sb.svg" alt="Saudi Byte" width="66" height="34">
+   <div><h1 data-en="Saudi Byte Smart Store">متجر سعودي بايت الذكي</h1>
+   <p data-en="Find products, compare available prices and complete your purchase at the retailer.">ابحث عن المنتجات، قارن الأسعار المتاحة، وأكمل الشراء لدى المتجر.</p></div>
+  </header>
+  <nav class="store-sections" id="store-sections" aria-label="أقسام المتجر"></nav>
+  <section class="store-panel" aria-labelledby="filters-heading">
+   <h2 id="filters-heading" data-en="Find a product">ابحث عن منتج</h2>
+   <div class="store-filters">
+    <label><span data-en="Search">البحث</span><input id="store-search" type="search" maxlength="100" placeholder="اسم المنتج أو المتجر"></label>
+    <label><span data-en="Category">الفئة</span><select id="store-category"></select></label>
+    <label><span data-en="Retailer">المتجر</span><select id="store-retailer"></select></label>
+    <label><span data-en="Product type">نوع المنتج</span><select id="store-type"></select></label>
+    <label><span data-en="Minimum price (SAR)">أقل سعر (ر.س.)</span><input id="store-min" type="number" min="0" inputmode="decimal"></label>
+    <label><span data-en="Maximum price (SAR)">أعلى سعر (ر.س.)</span><input id="store-max" type="number" min="0" inputmode="decimal"></label>
+   </div>
+  </section>
+  <section class="store-panel" aria-labelledby="products-heading">
+   <div class="store-toolbar">
+    <h2 id="products-heading" data-en="Products and offers">المنتجات والعروض</h2>
+    <div id="store-actions"></div>
+   </div>
+   <p id="store-status" role="status"></p>
+   <div id="store-products" class="store-grid"></div>
+  </section>
+  <section class="store-panel" id="store-compare" hidden aria-labelledby="compare-heading">
+   <h2 id="compare-heading" data-en="Compare selected products">مقارنة المنتجات المحددة</h2>
+   <p class="store-note" id="compare-note"></p>
+   <div id="compare-products" class="store-grid"></div>
+  </section>
+  <footer data-en="Displayed prices depend on the retailer and can change. Saved products and tracked offers stay in this browser. Purchases take place on the retailer’s site.">الأسعار المعروضة من المتاجر وقد تتغير. تُحفظ المنتجات والعروض المتابَعة في هذا المتصفح. يتم الشراء من موقع المتجر الخارجي.</footer>
+ </main>
+</body>
+</html>

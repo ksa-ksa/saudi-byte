@@ -117,6 +117,7 @@ import {mountHomeSports} from './home-sports.js';
   let language='ar', frameReady=false, activeSection='';
   const say=(ar,en)=>language==='en'?en:ar;
   const standalonePages=new Map([
+    ['/nexus/store.html',['store','متجر سعودي بايت الذكي','Saudi Byte Smart Store']],
     ['/nexus/sports.html',['sports','مباريات كرة القدم','Football matches']],
     ['/nexus/speed-pro.html',['speed','سرعة الاتصال','Connection speed']],
     ['/nexus/toolbox.html',['toolbox','صندوق الأدوات','Toolbox']],
@@ -165,19 +166,24 @@ import {mountHomeSports} from './home-sports.js';
       link.relList.add('noopener','noreferrer');
       return;
     }
-    if(heartPreview&&intelligencePath()&&url.origin===location.origin&&
+    if(heartPreview&&(intelligencePath()||location.pathname==='/store')&&url.origin===location.origin&&
       /^#(?:section=|page=|home$)/.test(url.hash)){
       event.preventDefault();
       navigateIntelligence('/'+url.hash);
       return;
     }
-    if(heartPreview&&url.origin===location.origin&&(intelligencePath(url.pathname)||intelligencePath()&&url.pathname==='/')){
+    if(heartPreview&&url.origin===location.origin&&(intelligencePath(url.pathname)||(intelligencePath()||location.pathname==='/store')&&url.pathname==='/')){
       event.preventDefault();
       navigateIntelligence(url);
       return;
     }
     if(url.origin===location.origin&&url.pathname==='/'&&
       contents.has(new URLSearchParams(url.hash.slice(1)).get('section'))){
+      event.preventDefault();
+      navigateIntelligence(url);
+      return;
+    }
+    if(heartPreview&&url.origin===location.origin&&url.pathname==='/store'&&!url.hash){
       event.preventDefault();
       navigateIntelligence(url);
       return;
@@ -233,7 +239,7 @@ import {mountHomeSports} from './home-sports.js';
     const group=categoryGroups.find(g=>g.ids.some(([id])=>id===activeSection));
     const nav=get('nexus-category-nav'), tools=get('nexus-tool-nav');
     nav.replaceChildren();tools.replaceChildren();
-    nav.hidden=!group||group.ids.length<2;
+    nav.hidden=!group||group.ids.length<2||activeSection==='games';
     tools.hidden=!toolGroups[activeSection];
     nav.setAttribute('aria-label',say('أقسام المجموعة','Category sections'));
     tools.setAttribute('aria-label',say('أدوات القسم','Section tools'));
@@ -248,7 +254,6 @@ import {mountHomeSports} from './home-sports.js';
     }
     if(['movies','anime','tv'].includes(activeSection)){const sports=link('','/nexus/sports.html');sports.className='nexus-section-tab';sports.append(menuIcon('i-game'),node('span',say('مباريات كرة القدم','Football matches')));nav.append(sports);}
     const contextual={
-      games:[['i-chip','توافق جهازك مع الألعاب','Game compatibility','/#section=health&tool=sb-compat'],['i-box','تشخيص الأعطال','Crash diagnosis','#blackbox'],['i-radar','حالة السيرفرات','Game server status','#radar']],
       apps:[['i-box','تشخيص أخطاء البرامج','App error diagnosis','#blackbox'],['i-pulse','فحص النظام والتحديثات','System and updates','/#section=health&tool=sb-protection-health']],
       guides:[['i-box','مركز تشخيص الأعطال','Crash diagnosis','#blackbox']]
     }[activeSection];
@@ -273,6 +278,24 @@ import {mountHomeSports} from './home-sports.js';
       select.value=id;
       select.dispatchEvent(new child.defaultView.Event('change',{bubbles:true}));
     }
+  }
+  function applySectionContent(child){
+    if(child?.querySelector('.page.show')?.id!==activeSection)return;
+    const entertainmentView=new URLSearchParams(location.hash.slice(1)).get('view');
+    if(activeSection==='movies'&&entertainmentTabs.some(([id])=>id===entertainmentView)){
+      frame.contentWindow?.dispatchEvent(new CustomEvent('sb-entertainment-view',{detail:{view:entertainmentView}}));
+    }
+    const sectionParams=new URLSearchParams(location.hash.slice(1));
+    const title=sectionParams.get('title');
+    if(activeSection==='movies'&&title&&title.length<=130){
+      frame.contentWindow?.dispatchEvent(new CustomEvent('sb-watch-open-title',{detail:{title}}));
+    }
+    const game=sectionParams.get('game');
+    const gameSearch=activeSection==='games'&&game?.length<=100?child?.getElementById('gameSearch'):null;
+    if(gameSearch&&gameSearch.value!==game){gameSearch.value=game;child.getElementById('gameSearchBtn')?.click();}
+    const program=sectionParams.get('program');
+    const input=activeSection==='apps'&&program?.length<=100?child?.getElementById('q'):null;
+    if(input){input.value=program;input.dispatchEvent(new Event('input',{bubbles:true}));}
   }
   function paintPrimaryNav(){
     const group=categoryGroups.find(g=>g.ids.some(([id])=>id===activeSection));
@@ -309,7 +332,7 @@ import {mountHomeSports} from './home-sports.js';
     const slug=params.get('section');
     const speed=slug==='health'&&params.get('tool')==='sb-speed';
     if(speed&&navigateStandalone(new URL('/nexus/speed-pro.html',location.origin)))return;
-    const page=heartPreview&&[...standalonePages].find(([,entry])=>entry[0]===params.get('page'));
+    const page=heartPreview&&[...standalonePages].find(([,entry])=>entry[0]===(location.pathname==='/store'?'store':params.get('page')));
     if(standaloneFrame)standaloneFrame.hidden=!page;
     frame.hidden=Boolean(page);
     if(heartPreview&&get('lina').dataset.realtimeSession==='active'&&get('lina').open&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
@@ -331,18 +354,33 @@ import {mountHomeSports} from './home-sports.js';
       get('section-save').hidden=true;
       get('section-filters').hidden=true;
       heading.textContent=say(page[1][1],page[1][2]);
+      const storePage=page[1][0]==='store';
       if(!standaloneFrame){
         standaloneFrame=document.createElement('iframe');
         standaloneFrame.id='nexus-standalone';
         standaloneFrame.setAttribute('allow',"camera 'none'; microphone 'none'; display-capture 'none'; geolocation 'none'");
         standaloneFrame.addEventListener('load',()=>{
-          standaloneFrame.contentDocument?.addEventListener('click',preserveVoiceNavigation);
+          const child=standaloneFrame.contentDocument;
+          child?.addEventListener('click',preserveVoiceNavigation);
+          if(standaloneFrame.dataset.page==='store'&&child){
+            const main=child.querySelector('main');
+            const resize=()=>{if(main&&standaloneFrame.dataset.page==='store')standaloneFrame.style.height=Math.ceil(main.getBoundingClientRect().height+24)+'px';};
+            standaloneFrame.storeResize?.disconnect();
+            standaloneFrame.storeResize=new ResizeObserver(resize);
+            if(main)standaloneFrame.storeResize.observe(main);
+            resize();
+          }
         });
         shell.append(standaloneFrame);
       }
+      standaloneFrame.dataset.page=page[1][0];
+      if(!storePage){standaloneFrame.storeResize?.disconnect();standaloneFrame.style.height='';}
       standaloneFrame.title=heading.textContent;
-      const src=page[0];
-      if(standaloneFrame.getAttribute('src')!==src)standaloneFrame.src=src;
+      const src=page[0]+(storePage?'?lang='+language+(new URLSearchParams(location.search).has('product')?'&product='+encodeURIComponent(new URLSearchParams(location.search).get('product')):''):'');
+      if(standaloneFrame.getAttribute('src')!==src){
+        standaloneFrame.src=src;
+        window.scrollTo(0,0);
+      }
       get('menu').close();
       return;
     }
@@ -369,15 +407,9 @@ import {mountHomeSports} from './home-sports.js';
     if(child?.querySelector('.page.show')?.id===activeSection)frame.contentWindow?.dispatchEvent(new CustomEvent('sb-infinity-enter',{detail:{id:activeSection}}));
     if(child?.querySelector('.page.show')?.id!==activeSection)child?.querySelector('#tabs button[data-p="'+activeSection+'"]:not([data-sb-lab-shortcut])')?.click();
     applySectionTool(child);
-    const entertainmentView=new URLSearchParams(location.hash.slice(1)).get('view');
-    if(activeSection==='movies'&&entertainmentTabs.some(([id])=>id===entertainmentView)){
-      frame.contentWindow?.dispatchEvent(new CustomEvent('sb-entertainment-view',{detail:{view:entertainmentView}}));
-    }
+    applySectionContent(child);
     get('menu').close();
     document.querySelectorAll('dialog[open]:not(#lina)').forEach(dialog=>dialog.close());
-    const program=new URLSearchParams(location.hash.slice(1)).get('program');
-    const input=activeSection==='apps'&&program?.length<=100?child?.getElementById('q'):null;
-    if(input){input.value=program;input.dispatchEvent(new Event('input',{bubbles:true}));}
     sectionsView.refresh({reset:previous!==activeSection});
     if(sectionScrollPending===activeSection&&child?.querySelector('.page.show')?.id===activeSection){
       sectionScrollPending='';
@@ -392,11 +424,16 @@ import {mountHomeSports} from './home-sports.js';
     localizeMessageControls(document);
     frameLanguage();
     sectionsView.refresh();
+    frame.contentWindow.addEventListener('sb-game-tool',event=>{
+      if(activeSection==='games'&&['blackbox','radar'].includes(event.detail))show(event.detail);
+    });
     frame.contentWindow.addEventListener('sb-infinity-lina',event=>{const prompt=event.detail?.prompt;if(typeof prompt!=='string'||!prompt.trim()||prompt.length>1500)return;openAssistantEntry();get('chat-input').value=prompt;get('chat-input').focus();});
     frame.contentWindow.addEventListener('sb-page-opened',event=>{
       const slug=event.detail?.id;
       if(!activeSection||!contents.has(slug))return;
       if(activeSection===slug){
+        applySectionTool(child);
+        applySectionContent(child);
         if(sectionScrollPending===slug){
           sectionScrollPending='';
           sectionsView.resetScroll();
@@ -1060,6 +1097,16 @@ import {mountHomeSports} from './home-sports.js';
       },{rootMargin:'120px'});
       observer.observe(homeNews);
     }else void drawNews();
+  }
+  const pick=get('design-pick-offer');
+  if(pick){
+    request(endpoints.games[0],AbortSignal.timeout(10000)).then(data=>{
+      const offer=(data.specials?.items||[]).slice(6).find(item=>item.currency==='SAR'&&Number(item.discount_percent)>0&&Number.isSafeInteger(Number(item.id))&&Number(item.id)>0);
+      if(!offer?.name)return;
+      pick.href='/store?product=steam-'+Number(offer.id);
+      pick.querySelector('strong').textContent=String(offer.name);
+      pick.hidden=false;
+    }).catch(()=>{});
   }
   const catalogueCards = document.querySelectorAll('[data-catalogue]');
   if ('IntersectionObserver' in window) {
