@@ -64,6 +64,14 @@ module.exports=async (req,res)=>{
  if(req.method!=='GET'){res.statusCode=405;return res.end()}
  const refresh=String(req.query?.refresh||'')==='1';
  res.setHeader('Content-Type','application/json; charset=utf-8');
+ const snapshot=require('../lib/isolated-preview-snapshot.cjs').isolatedSnapshot();
+ const published=snapshot?.watch;
+ if(published&&Array.isArray(published.collections)){
+  res.setHeader('Cache-Control','public, s-maxage=300');
+  return res.end(JSON.stringify({...published,storage:'isolated-snapshot',snapshotExportedAt:snapshot.exportedAt,
+   stale:published.stale||Date.now()-Date.parse(published.lastSuccessfulRefreshAt)>26*60*60*1000}));
+ }
+
  const fetchSource=(key,fn)=>refresh?fn():cached(key,fn);
  const peerTubeResult=fetchSource('peertube',peertube);
  const jobs={

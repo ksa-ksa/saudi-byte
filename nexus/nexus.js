@@ -192,7 +192,7 @@ import {mountHomeSports} from './home-sports.js';
   document.addEventListener('lina-open-page',event=>{
     event.detail.handled=navigateStandalone(new URL(event.detail.path,location.origin));
   });
-  const sectionsView=sectionView({frame,heading,filters:get('section-filters'),language:()=>language});
+  const sectionsView=sectionView({frame,filters:get('section-filters'),language:()=>language});
   try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
   const categoryGroups=[
     {ar:'الألعاب والمودات',en:'Games and mods',ids:[['games','i-game','مكتبة الألعاب','Game library'],['mods','i-layers','ورشة المودات','Mod workshop'],['trending','i-spark-menu','المودات الرائجة','Trending mods'],['upcoming','i-clock-menu','الإصدارات القادمة','Upcoming games'],['deals','i-tag','العروض','Deals'],['free','i-tag','الألعاب المجانية','Free games']]},
@@ -353,6 +353,7 @@ import {mountHomeSports} from './home-sports.js';
     if(cleanUI&&voiceOn&&get('lina').classList.contains('lina-live')&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
     heading.textContent=contents.get(activeSection)[language];
     if(!frame.hasAttribute('src'))frame.src='/nexus/content.html?sb-section='+activeSection;
+    if(previous!==activeSection)sectionsView.resetScroll();
     if(!frameReady)return;
     const child=frame.contentDocument;
     if(child?.querySelector('.page.show')?.id===activeSection)frame.contentWindow?.dispatchEvent(new CustomEvent('sb-infinity-enter',{detail:{id:activeSection}}));
@@ -368,7 +369,7 @@ import {mountHomeSports} from './home-sports.js';
     const input=activeSection==='apps'&&program?.length<=100?child?.getElementById('q'):null;
     if(input){input.value=program;input.dispatchEvent(new Event('input',{bubbles:true}));}
     sectionsView.refresh({reset:previous!==activeSection});
-    if(previous!==activeSection)sectionsView.jump();
+    if(previous!==activeSection)sectionsView.resetScroll();
     heading.focus({preventScroll:true});
   }
   frame.addEventListener('load',()=>{
@@ -392,7 +393,7 @@ import {mountHomeSports} from './home-sports.js';
       myByte?.remember(heading.textContent,sectionURL(slug));myByte?.render();
       renderSectionNav();
       sectionsView.refresh({reset:true});
-      sectionsView.jump();
+      sectionsView.resetScroll();
     });
     child.addEventListener('change',event=>{
       const config=toolGroups[activeSection];
@@ -426,6 +427,7 @@ import {mountHomeSports} from './home-sports.js';
       }
     });
     syncSection();
+    if(activeSection)sectionsView.resetScroll();
   });
   function openLinkedPanel(){const id=location.hash.slice(1);if(id==='tools')show('tools');else if(id==='lina')openAssistantEntry();else if(['radar','menu','search','tasks','blackbox','my-byte'].includes(id))show(id);}
   function syncBrowserRoute(){
@@ -434,6 +436,13 @@ import {mountHomeSports} from './home-sports.js';
     }
     syncSection();openLinkedPanel();
   }
+  if('scrollRestoration' in history)history.scrollRestoration='manual';
+  document.querySelector('.top .primary')?.addEventListener('click',event=>{
+    const a=event.target.closest('a[href]');
+    if(!a||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const slug=new URLSearchParams(a.hash.slice(1)).get('section');
+    if(slug&&slug===activeSection)sectionsView.resetScroll();
+  });
   window.addEventListener('hashchange',syncBrowserRoute);
   if(heartPreview)window.addEventListener('popstate',syncBrowserRoute);
   function setLanguage(next){

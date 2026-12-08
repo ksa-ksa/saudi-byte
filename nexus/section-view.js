@@ -1,5 +1,5 @@
 // Keep existing catalogue and tool scripts in their own DOM while the Nexus page owns navigation and scrolling.
-export function sectionView({frame,heading,filters,language}){
+export function sectionView({frame,filters,language}){
   let doc, observer, changes, scheduled=0, filtersOpen=false;
   const mobile=matchMedia('(max-width:760px)');
   const filterTargets=[
@@ -64,5 +64,9 @@ export function sectionView({frame,heading,filters,language}){
   window.addEventListener('resize',schedule,{passive:true});
   window.addEventListener('scroll',setViewport,{passive:true});
   window.visualViewport?.addEventListener('resize',schedule,{passive:true});
-  return {connect,refresh,jump:()=>heading.scrollIntoView({block:'start',behavior:'instant'})};
+  function resetScroll(){
+    doc?.defaultView?.scrollTo({top:0,left:0,behavior:'instant'});
+    window.scrollTo({top:0,left:0,behavior:'instant'});
+  }
+  return {connect,refresh,resetScroll};
 }

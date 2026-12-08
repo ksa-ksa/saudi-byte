@@ -100,4 +100,22 @@ async function sportHistory(region,requestedDate){
  })().finally(()=>historyPending.delete(cacheKey));historyPending.set(cacheKey,task);return task;
 }
 
-module.exports=async(req,res)=>{if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed'});}const q=req.query||{},region=q.history,date=q.date;if(Object.keys(q).some(k=>!['history','date'].includes(k))||region!==undefined&&!['saudi','world'].includes(region)||date!==undefined&&(region!=='world'||typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<previousDay(day(),30)||date>=day()||!Number.isFinite(Date.parse(date))||new Date(Date.parse(date)).toISOString().slice(0,10)!==date))return res.status(400).json({error:'Invalid query'});const result=region?await sportHistory(region,date):await getToday();res.setHeader('Cache-Control',result.available?(region?'public, s-maxage=21600, stale-while-revalidate=600':'public, s-maxage=1800, stale-while-revalidate=60'):'public, s-maxage=300');return res.status(200).json(result);};module.exports.normalize=normalize;module.exports.details=details;module.exports.normalizeSport=normalizeSport;
+function previewSports(region,requestedDate,result){
+ if(result.available||result.reason!=='not-configured')return result;
+ const data=require('../lib/isolated-preview-snapshot.cjs').isolatedSnapshot();
+ const stored=region?data?.sports?.[region]:data?.sports?.today;
+ if(!stored)return result;
+ const currentDate=day();
+ if(!region&&stored.date!==currentDate)return {...result,reason:'snapshot-date-mismatch'};
+ if(region==='world'&&stored.date!==(requestedDate||previousDay(currentDate)))return result;
+ if(region==='saudi'&&!stored.available){
+  const world=data.sports.world;
+  const items=(world?.items||[]).filter(match=>match.state==='finished'&&/^saudi[ -]arabia$/i.test(match.country));
+  if(!items.length)return {...result,reason:stored.reason||result.reason};
+  return {...world,items,history:'saudi',partial:true,stale:true,snapshot:true,
+   reason:stored.reason,snapshotExportedAt:data.exportedAt};
+ }
+ return stored.available?{...stored,stale:true,snapshot:true,snapshotExportedAt:data.exportedAt}:result;
+}
+
+module.exports=async(req,res)=>{if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed'});}const q=req.query||{},region=q.history,date=q.date;if(Object.keys(q).some(k=>!['history','date'].includes(k))||region!==undefined&&!['saudi','world'].includes(region)||date!==undefined&&(region!=='world'||typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<previousDay(day(),30)||date>=day()||!Number.isFinite(Date.parse(date))||new Date(Date.parse(date)).toISOString().slice(0,10)!==date))return res.status(400).json({error:'Invalid query'});const liveResult=region?await sportHistory(region,date):await getToday();const result=previewSports(region,date,liveResult);res.setHeader('Cache-Control',result.available?(region?'public, s-maxage=21600, stale-while-revalidate=600':'public, s-maxage=1800, stale-while-revalidate=60'):'public, s-maxage=300');return res.status(200).json(result);};module.exports.normalize=normalize;module.exports.details=details;module.exports.normalizeSport=normalizeSport;

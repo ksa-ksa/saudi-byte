@@ -279,7 +279,17 @@ module.exports = async function screenings(req, res) {
   if (cursor && (!id || !cursorId(cursor))) return res.status(400).json({ error: 'cursor' });
   const work = id && programme.find(item => item.key === id && !item.film);
   if (id && !work) return res.status(404).json({ error: 'work' });
-  if (!process.env.SB_YOUTUBE_API_KEY) return res.status(503).json({ status: 'unavailable', reason: 'youtube-configuration' });
+  if (!process.env.SB_YOUTUBE_API_KEY) {
+    const snapshot=require('../lib/isolated-preview-snapshot.cjs').isolatedSnapshot();
+    const archive=snapshot?.watch?.screeningVault;
+    if(archive&&Date.parse(archive.validUntil)>Date.now()){
+      const source={status:'connected',partial:true,storage:'isolated-snapshot',snapshotExportedAt:snapshot.exportedAt};
+      if(!id&&Array.isArray(archive.collections))return res.status(200).json({...source,collections:archive.collections,updatedAt:snapshot.watch.updatedAt});
+      const entries=!cursor&&Object.hasOwn(archive.episodes||{},id)?archive.episodes[id]:null;
+      if(Array.isArray(entries))return res.status(200).json({...source,episodes:entries,next:''});
+    }
+    return res.status(503).json({ status: 'unavailable', reason: 'youtube-configuration' });
+  }
   let confirmedAnchor;
   try {
     const result = work

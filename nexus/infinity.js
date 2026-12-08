@@ -27,7 +27,7 @@ let prefs=read('prefs',{});if(!prefs||typeof prefs!=='object')prefs={};
 let mode='turkish',browse='trending',active='movies',selected=null,detailData=null,detailSeq=0,requestSeq=0,visibleCount=24,items=[],sources=[],errorSources=[],known=new Map(),cache=new Map(),activeController=null,spoilers=false;
 const config={q:'',mood:'',time:0,family:false,country:'',genre:'',order:'match'};
 const hub=n('section','infinity-hub');hub.id='infinity-hub';
-const reminders=n('div','inf-release-notices');reminders.id='inf-release-notices';reminders.hidden=true;reminders.setAttribute('role','status');const heading=n('div','inf-masthead'),brand=n('div','inf-brand');brand.append(n('h2','','Infinity World Watch'),n('span','','Entertainment'));heading.append(brand,n('p','inf-slogan'));
+const reminders=n('div','inf-release-notices');reminders.id='inf-release-notices';reminders.hidden=true;reminders.setAttribute('role','status');const heading=n('div','inf-masthead'),brand=n('div','inf-brand');brand.append(n('h2','','Infinity World Watch'),n('span','','Entertainment'));const brandLogo=n('img','inf-brand-logo');brandLogo.src='/nexus/design-art/infinity-lockup.webp';brandLogo.alt='';brandLogo.width=423;brandLogo.height=138;brand.append(brandLogo);heading.append(brand,n('p','inf-slogan'));
 const nav=n('nav','inf-nav');nav.setAttribute('aria-label','Entertainment');
 const overview=n('header','inf-design-heading');
 const overviewTitle=n('h2'),overviewCopy=n('p');

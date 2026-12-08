@@ -110,7 +110,20 @@ async function liveChannels(){const d=await get('videos',{part:'snippet,status,c
 const foundByName=new Set(direct.map(x=>x.name));const searchPublishers=[...news,...saudi.values()].filter(x=>!foundByName.has(x.name));searchPublishers.push(...publishers.filter(p=>p.group==='movies'&&['Movie Central','FilmRise Movies'].includes(p.name)));const results=await allSettledLimit(searchPublishers,6,async p=>{const r=await get('search',{part:'snippet',channelId:p.id,eventType:'live',type:'video',videoEmbeddable:'true',maxResults:'10'});const ids=(r.items||[]).map(x=>x.id?.videoId).filter(videoId);if(!ids.length)return [];const detail=await get('videos',{part:'snippet,status,contentDetails,liveStreamingDetails',id:ids.join(',')});return (detail.items||[]).filter(v=>v.snippet?.channelId===p.id&&isLive(v)&&(p.group!=='movies'||/(?:movie|film|cinema)/i.test(v.snippet?.title||'')&&!clips.test(v.snippet?.title||''))).map(video=>({...p,video}))});const merged=[...direct,...results.filter(x=>x.status==='fulfilled').flatMap(x=>x.value)];if(!merged.length&&results.every(x=>x.status==='rejected'))throw Error(results[0]?.reason||'source-unavailable');const unique=new Map();for(const x of merged){const v=x.video,g=x.group==='movies'?'films':x.group,k=g==='films'?v.id:x.name;if(unique.has(k))continue;unique.set(k,{id:v.id,title:clean(v.snippet.title),publisher:x.name,group:g,thumbnail:clean(v.snippet.thumbnails?.medium?.url,400),channelId:v.snippet.channelId})}return {channels:[...unique.values()],partial:results.some(x=>x.status==='rejected')}}
 function response(res,ttl,status,payload){res.setHeader('Cache-Control',ttl?'public, s-maxage='+ttl+', stale-while-revalidate=120':'no-store');return res.status(200).json({status,...payload})}
 module.exports=async(req,res)=>{if(req.method!=='GET')return res.status(405).json({error:'method'});const q=req.query||{},mode=q.mode||'catalog',group=q.group||'turkish',id=q.id,cursor=q.cursor||'',refresh=q.refresh==='1';if(Object.keys(q).some(k=>!['mode','group','id','cursor','refresh'].includes(k))||!['catalog','episodes','live'].includes(mode)||mode==='catalog'&&(!groups.includes(group)||id||cursor)||mode==='episodes'&&(!playlistId(id)||cursor&&!pageId(cursor)||q.group&&!groups.includes(q.group))||mode==='live'&&(id||cursor||q.group)||refresh&&mode!=='catalog')return res.status(400).json({error:'invalid query'});
-const fallback=reason=>response(res,300,'unavailable',{collections:[],episodes:[],channels:[],reason});
-if(mode==='catalog'&&!refresh)return fallback('snapshot-not-connected');
+const isolated=require('../lib/isolated-preview-snapshot.cjs').isolatedSnapshot();
+const saved=Object.hasOwn(isolated?.groups||{},group)?isolated.groups[group]:null;
+const snapshotFields={storage:'isolated-snapshot',snapshotExportedAt:isolated?.exportedAt,partial:true};
+const fallback=reason=>{
+ if(mode==='catalog'&&Array.isArray(saved?.collections)){
+  return response(res,300,'connected',{...saved,...snapshotFields,reason});
+ }
+ if(mode==='episodes'&&saved&&!cursor){
+  const collection=saved.collections?.find(entry=>entry.id===id);
+  if(collection?.sampleEpisodes?.length)return response(res,300,'connected',{...snapshotFields,collection,episodes:collection.sampleEpisodes,next:'',reason});
+ }
+ return response(res,300,'unavailable',{collections:[],episodes:[],channels:[],reason});
+};
+if(mode==='catalog'&&!refresh&&saved)return fallback('isolated-snapshot');
+if(mode==='catalog'&&!refresh&&!saved&&!key())return fallback('snapshot-not-connected');
 if(!key())return fallback('not-configured');try{const ttl=mode==='live'?six:six;const k=[mode,group,id||'',cursor].join(':');const data=await cached(k,ttl,()=>budget.run({remaining:mode==='catalog'?80:mode==='live'?1200:12},()=>mode==='live'?liveChannels():mode==='episodes'?episodePage(id,cursor,q.group):catalogue(group)));const payload={...data.value,updatedAt:new Date(data.at).toISOString(),refreshHours:6};return response(res,Math.floor(ttl/1000),'connected',payload)}catch(e){return fallback(['quotaExceeded','dailyLimitExceeded','keyInvalid','accessNotConfigured','publisher-not-allowed','playlist-not-found','budget-exhausted'].includes(e.message)?e.message:'source-unavailable')}};
 module.exports.eligible=eligible;module.exports.fullTitle=fullTitle;module.exports.episodeTitle=episodeTitle;module.exports.isLive=isLive;module.exports.epNum=epNum;

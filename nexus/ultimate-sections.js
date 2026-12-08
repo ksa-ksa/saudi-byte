@@ -78,8 +78,8 @@ const guides=[
 ['تحميل البرامج بأمان','Download software safely',['ابدأ من الموقع الرسمي للناشر.','لا تعطّل الحماية لتشغيل ملف مجهول.','راجع رابط التنزيل وسمعة المصدر قبل التثبيت.'],['Start from the publisher website.','Do not disable protection for unknown files.','Check the download URL and publisher reputation.'],'/nexus/toolbox.html#link']];
 for(const [ar,eng,steps,stepsEn,url] of guides){const item=node('details'),title=bilingual('summary',ar,eng),ol=node('ol');steps.forEach((x,i)=>ol.append(bilingual('li',x,stepsEn[i])));item.append(title,ol,link('المصدر أو الأداة','Source or tool',url));gu.append(item)}
 const news=box('nx-news','أحدث الأخبار من مصادرها','Latest news from sources','عناوين مباشرة من المدونات الرسمية عند توفرها، بلغتها الأصلية. افتح المصدر لقراءة الخبر كاملاً.','Live headlines from official blogs when available, in their original language. Open the source to read the full story.');
-const newsStatus=node('p',null,'note'),newsList=node('div',null,'nx-news-grid');newsStatus.setAttribute('role','status');let fetched=0,busy=false;
-async function loadNews(){if(busy)return;busy=true;newsStatus.textContent=t('جارٍ جلب الأخبار…','Fetching news…');try{const r=await fetch('/api/sb-ultimate-news',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data.items))throw Error();newsList.replaceChildren();for(const item of data.items){const u=new URL(item.url);if(u.protocol!=='https:'||!['blogs.windows.com','news.xbox.com'].includes(u.hostname))continue;const card=node('article',null,'nx-news-card'),title=node('a',item.title);title.href=u.href;title.target='_blank';title.rel='noopener noreferrer';card.append(node('small',item.source+' · '+new Date(item.date).toLocaleDateString(en()?'en-GB':'ar-SA-u-ca-gregory')),title);newsList.append(card)}newsStatus.textContent=newsList.children.length?t('آخر جلب: ','Last fetched: ')+new Date(data.fetchedAt).toLocaleString(en()?'en-SA':'ar-SA')+(data.unavailable?.length?t(' · بعض المصادر غير متاحة',' · Some sources unavailable'):''):t('لا توجد أخبار متاحة من المصادر الآن.','No source headlines available.');fetched=Date.now()}catch{newsStatus.textContent=t('تعذر تحديث الأخبار. افتح المصادر الرسمية أدناه.','News update failed. Open the official sources below.')}finally{busy=false}}
+const newsStatus=node('p',null,'note'),newsList=node('div',null,'nx-news-grid');newsStatus.setAttribute('role','status');let fetched=0,busy=false,latestNews=[];
+async function loadNews(){if(busy)return;busy=true;newsStatus.textContent=t('جارٍ جلب الأخبار…','Fetching news…');try{const r=await fetch('/api/sb-ultimate-news',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data.items))throw Error();latestNews=[];newsList.replaceChildren();for(const item of data.items){const u=new URL(item.url);if(u.protocol!=='https:'||!['blogs.windows.com','news.xbox.com'].includes(u.hostname))continue;const card=node('article',null,'nx-news-card'),title=node('a',item.title);title.href=u.href;title.target='_blank';title.rel='noopener noreferrer';latestNews.push({...item,url:u.href});card.append(node('small',item.source+' · '+new Date(item.date).toLocaleDateString(en()?'en-GB':'ar-SA-u-ca-gregory')),title);newsList.append(card)}newsStatus.textContent=newsList.children.length?t('آخر جلب: ','Last fetched: ')+new Date(data.fetchedAt).toLocaleString(en()?'en-SA':'ar-SA')+(data.unavailable?.length?t(' · بعض المصادر غير متاحة',' · Some sources unavailable'):''):t('لا توجد أخبار متاحة من المصادر الآن.','No source headlines available.');fetched=Date.now()}catch{newsStatus.textContent=t('تعذر تحديث الأخبار. افتح المصادر الرسمية أدناه.','News update failed. Open the official sources below.')}finally{busy=false}}
 const nr=row();nr.append(btn('تحديث الأخبار','Refresh news',loadNews),link('Windows Blog','Windows Blog','https://blogs.windows.com/windowsexperience/'),link('Xbox Wire','Xbox Wire','https://news.xbox.com/'),link('Steam News','Steam News','https://store.steampowered.com/news/'));news.append(nr,newsStatus,newsList);gu.after(news);place('guides',gu);gu.after(news);
 const apps=$('apps');
 if(apps){
@@ -115,11 +115,25 @@ if(apps){
  const lead=bilingual('h3','أخبار التقنية','Technology news');
  const copy=bilingual('p','تابع أحدث الأخبار من مصادرها الرسمية','Read the latest news from official sources');
  const action=link('اقرأ الأخبار','Read the news','/#section=guides');
- feature.append(lead,copy,action);
+ const image=node('img',null,'design-news-art');
+ image.alt='';image.hidden=true;image.referrerPolicy='no-referrer';
+ image.onerror=()=>{image.hidden=true;feature.classList.remove('has-image');};
+ feature.append(image,lead,copy,action);
  side.after(feature);
  const update=()=>{
-  const first=newsList.querySelector('a');
-  if(first){lead.textContent=first.textContent;action.href=first.href;action.target='_blank';}
+  const first=latestNews[0];
+  if(!first)return;
+  const label=labels.find(([element])=>element===lead);
+  if(label){label[1]=first.title;label[2]=first.title;}
+  lead.textContent=first.title;
+  action.href=first.url;
+  action.target='_blank';
+  image.hidden=true;
+  feature.classList.remove('has-image');
+  if(first.image){
+   image.onload=()=>{image.hidden=false;feature.classList.add('has-image');};
+   image.src=first.image;
+  }else image.removeAttribute('src');
  };
  new MutationObserver(update).observe(newsList,{childList:true});
 }
