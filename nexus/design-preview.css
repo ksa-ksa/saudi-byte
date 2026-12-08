@@ -574,7 +574,14 @@ html[dir="rtl"] .inf-layout .inf-slogan { direction:rtl; }
 @media(min-width:1025px) {
   html.nexus-section-page #apps.page.show { grid-template-columns:minmax(145px,17%) minmax(0,1fr) minmax(0,2.14fr); }
   html.nexus-section-page #apps .design-tech-topics { max-height:480px; overflow:auto; }
-  html.nexus-section-page #apps .nx-news-grid { margin-block:5px; }
+  html.nexus-section-page #apps :is(#nx-news,.design-tech-feature) {
+    align-self: stretch;
+  }
+  html.nexus-section-page #apps .nx-news-grid {
+    margin-block: 5px;
+    max-block-size: clamp(159px,16vw,218px);
+    overflow-y: auto;
+  }
   html.nexus-section-page #apps .design-tech-feature { min-height:clamp(155px,17vw,229px); }
 }
 
@@ -781,13 +788,31 @@ html[data-isolated-design] #nexus-section { overflow-anchor: none; }
 .nexus-section-page #games #gameGrid:empty { min-height: 0; }
 @media (max-width:760px) {
   html.nexus-section-page .content .page#games > .games-head {
-    min-height: 56px;
-    background-size: auto 130%;
-    background-position: left 52%;
+    min-height: 48px;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 5px;
+    background-size: 100% 100%, auto 114%;
+    background-position: center, left 47%;
+    background-image: linear-gradient(90deg,transparent 32%,#100708 78%),url("/nexus/design-art/games-header.webp");
     padding: 3px 8px;
   }
-  #games .design-game-art { padding: 7px 9px; min-height: 126px; }
-  #games .games-head p { font-size: .72rem; line-height: 1.3; }
+  html.nexus-section-page .content .page#games > .games-head > div {
+    flex: 1 1 auto;
+  }
+  html.nexus-section-page .content .page#games > .games-head > a {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 4px 7px;
+    font-size: .7rem;
+  }
+  html[dir="ltr"].nexus-section-page .content .page#games > .games-head {
+    background-position: center, right 47%;
+    background-image: linear-gradient(270deg,transparent 32%,#100708 78%),url("/nexus/design-art/games-header.webp");
+  }
+  #games .design-game-art { padding: 7px 9px; min-height: 114px; }
+  #games .games-head .design-games-title { margin-block: 0; line-height: 1.1; }
+  #games .games-head p { margin-block: 2px 0; font-size: .72rem; line-height: 1.25; }
 }
 .design-tech-drawer > summary {
   cursor: pointer; font-weight: 800; color: #fff; padding: 5px 2px 8px;
@@ -855,9 +880,31 @@ html[data-isolated-design] #nexus-section { overflow-anchor: none; }
 @media (min-width: 761px) and (max-width: 1024px) {
   #nexus-home > .stage > .clean-hero { min-height: 205px; }
   #nexus-home > .stage > .clean-sidebar {
-    grid-template-columns: minmax(0,1fr) minmax(0,1.36fr) minmax(0,1fr);
+    grid-template-columns: minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);
     margin-inline: 0;
-    align-items: start;
+    align-items: stretch;
+  }
+  #nexus-home .stage .clean-sidebar :is(.sbi-home-entry,.design-store) {
+    align-content: center;
+  }
+  #nexus-home .stage .clean-sidebar .home-sports {
+    padding-block: 5px;
+    gap: 3px;
+  }
+  #nexus-home .stage .home-sports :is(.home-sports-filters,.speed-mini-actions) {
+    gap: 3px;
+    margin: 0;
+  }
+  #nexus-home .stage .home-sports :is(.home-sports-filters button,.speed-mini-actions a) {
+    min-height: 27px;
+    padding-block: 3px;
+    font-size: .72rem;
+  }
+  #nexus-home .stage .clean-sidebar .home-sports-list {
+    max-height: 50px;
+  }
+  #nexus-home .stage .clean-sidebar .design-store {
+    background-size: auto 48%,auto;
   }
 }
 @media (max-width: 760px) {

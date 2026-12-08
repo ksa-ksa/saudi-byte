@@ -83,10 +83,11 @@ async function sportHistory(region,requestedDate){
    if(!saudiLeagueId||now-saudiLeagueAt>86400000){
     const j=await sportJSON('leagues',key);
     const groups=Array.isArray(j.data)?j.data:[];
-    const group=groups.find(g=>String(g.geo).toUpperCase()==='SA'||/^(saudi arabia|saudi-arabia)$/i.test(String(g.country)));
-    const l=group?.leagues?.find(l=>/saudi pro league|roshn|saudi professional league/i.test(String(l.name)));
-    if(!Number.isInteger(l?.id)||l.id<1)throw Error('league-unavailable');
-    saudiLeagueId=l.id;saudiLeagueAt=now;
+    const l=groups.filter(g=>String(g.geo).toUpperCase()==='SA'||/^saudi[ -]arabia$/i.test(String(g.country).trim()))
+      .flatMap(g=>Array.isArray(g.leagues)?g.leagues:[])
+      .find(l=>/saudi pro league|roshn|saudi professional league/i.test(String(l?.name))&&Number.isSafeInteger(Number(l?.id))&&Number(l.id)>0);
+    if(!l)throw Error('league-unavailable');
+    saudiLeagueId=Number(l.id);saudiLeagueAt=now;
    }
    const j=await sportJSON('leagues/'+saudiLeagueId,key);
    if(!Array.isArray(j.recent_results))throw Error('upstream-response');
