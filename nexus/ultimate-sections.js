@@ -85,7 +85,39 @@ sort.onchange=deals;if(dg)new MutationObserver(deals).observe(dg,{childList:true
 // Use the same local filtering UI for catalogues that do not have their own search.
 for(const id of ['modGrid','themeGrid','freeGrid','upcomingGrid','guidesGrid','trendingGrid'])localSearch(id);
 // Load off-screen catalogue imagery lazily and replace failed images with a clear fallback.
-for(const id of ['appGrid','gameGrid','modGrid','movieGrid','themeGrid','freeGrid','dealsGrid','upcomingGrid','guidesGrid','trendingGrid','saAnimeGrid']){const root=$(id);if(!root)continue;const decorate=()=>{for(const img of root.querySelectorAll('img:not([data-nx-ready])')){img.dataset.nxReady='1';img.loading='lazy';img.decoding='async';const fail=()=>{setTimeout(()=>{if(!img.isConnected||!img.complete||img.naturalWidth>0||img.dataset.nxFailed)return;img.dataset.nxFailed='1';const replacement=node('span',t('الصورة غير متاحة','Image unavailable'),'nx-image-fallback');img.replaceWith(replacement)},250)};img.addEventListener('error',fail);if(img.complete&&img.naturalWidth===0&&img.getAttribute('src'))fail()}};new MutationObserver(decorate).observe(root,{childList:true,subtree:true});decorate()}
+for(const id of ['appGrid','modGrid','movieGrid','themeGrid','freeGrid','dealsGrid','upcomingGrid','guidesGrid','trendingGrid','saAnimeGrid']){const root=$(id);if(!root)continue;const decorate=()=>{for(const img of root.querySelectorAll('img:not([data-nx-ready])')){img.dataset.nxReady='1';img.loading='lazy';img.decoding='async';const fail=()=>{setTimeout(()=>{if(!img.isConnected||!img.complete||img.naturalWidth>0||img.dataset.nxFailed)return;img.dataset.nxFailed='1';const replacement=node('span',t('الصورة غير متاحة','Image unavailable'),'nx-image-fallback');img.replaceWith(replacement)},250)};img.addEventListener('error',fail);if(img.complete&&img.naturalWidth===0&&img.getAttribute('src'))fail()}};new MutationObserver(decorate).observe(root,{childList:true,subtree:true});decorate()}
+
+// Steam search can omit its image or return a retired capsule URL.
+const steamGrid=$('gameGrid');
+if(steamGrid){
+ const repairSteamArt=()=>{
+  for(const card of steamGrid.querySelectorAll('.game-card[data-sb-steam-id]:not([data-nx-art])')){
+   card.dataset.nxArt='1';
+   const steamId=card.dataset.sbSteamId;
+   if(!/^[1-9][0-9]{0,9}$/.test(steamId))continue;
+   const original=card.querySelector('img.gimg');
+   const art=original||node('img',null,'gimg');
+   art.removeAttribute('data-sb-image-fallback');
+   art.alt='';
+   art.loading='lazy';
+   art.decoding='async';
+   const candidates=[
+    'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+steamId+'/header.jpg',
+    'https://cdn.cloudflare.steamstatic.com/steam/apps/'+steamId+'/header.jpg'
+   ].filter(url=>url!==art.getAttribute('src'));
+   const next=()=>{
+    const source=candidates.shift();
+    if(source){art.hidden=false;art.src=source;}
+    else art.replaceWith(bilingual('span','الصورة غير متاحة','Image unavailable','nx-image-fallback'));
+   };
+   art.addEventListener('error',next);
+   if(!original)card.prepend(art);
+   if(!art.getAttribute('src')||(art.complete&&!art.naturalWidth))next();
+  }
+ };
+ new MutationObserver(repairSteamArt).observe(steamGrid,{childList:true});
+ repairSteamArt();
+}
 
 const free=box('nx-free-note','الألعاب المجانية والعروض المؤقتة','Free games and temporary offers','هذه قائمة نتائج Steam المجانية؛ قد تتضمن تجارب أو عروضًا مؤقتة. راجع صفحة اللعبة لمعرفة هل هي مجانية دائمًا أو لمدة محدودة. لا نعتبر سعر الصفر وحده دليلًا على الملكية الدائمة.','Steam free results may include trials or temporary promotions. Check the store for permanent versus limited access. Zero price alone does not prove permanent ownership.');place('free',free);
 // Practical editorial guides and official news sources.

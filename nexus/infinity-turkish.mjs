@@ -31,7 +31,9 @@ export function mountTurkish(root,{n,t,button,picture,read,save}){
     const [licensed,screened]=await Promise.allSettled([getJSON('/api/sb-watch-sources'+(force?'?view='+(Math.floor(Date.now()/60000)):'')),getJSON('/api/sb-screenings')]);
     if(licensed.status==='fulfilled'){
      const d=licensed.value;
-     if(d.posterReview?.approved && Array.isArray(d.posterReview.blocked))posterReview=d.posterReview;
+     if(d.posterReview?.approved && Array.isArray(d.posterReview.blocked)){
+      posterReview={approved:{...defaultPosterReview.approved,...d.posterReview.approved},blocked:[...defaultPosterReview.blocked,...d.posterReview.blocked]};
+     }
      const incoming=(d.collections||[]).filter(x=>x.individual?extraSrc(x.sampleEpisode||{}):Array.isArray(x.embeddedEpisodes)&&x.embeddedEpisodes.some(extraSrc));
      externalRows=d.policy==='modern-2020'?incoming:d.partial?[...new Map([...externalRows,...incoming].map(x=>[x.id,x])).values()]:incoming;
      externalStatus=d.providers||{};
@@ -202,7 +204,8 @@ export function mountTurkish(root,{n,t,button,picture,read,save}){
   const key=work.screening?'screening:'+work.screening:work.id;
   const sourceKey=work.id;
   const approved=posterReview.approved;
-  const candidate=Object.hasOwn(approved,key)?approved[key]:Object.hasOwn(approved,sourceKey)?approved[sourceKey]:null;
+  const choices=[key,sourceKey].filter(value=>Object.hasOwn(approved,value)).map(value=>approved[value]);
+  const candidate=choices.find(url=>url&&!blockedWatchImage(url)&&!blockedWatchImage(url,posterReview.blocked));
   const blocked=blockedWatchImage(candidate)||blockedWatchImage(candidate,posterReview.blocked);
   if(typeof candidate!=='string'||blocked||!/^https:\/\/(?:image\.tmdb\.org|i\.ytimg\.com|thumb\.wikimedia\.org)\//.test(candidate)){
    fallback();

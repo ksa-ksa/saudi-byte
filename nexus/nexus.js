@@ -949,7 +949,8 @@ import {mountHomeSports} from './home-sports.js';
       .map(item=>({
         title:item.name,
         url:'https://store.steampowered.com/app/'+Number(item.id)+'/',
-        image:item.large_capsule_image||item.small_capsule_image
+        image:item.large_capsule_image||item.small_capsule_image,
+        fallback:'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+Number(item.id)+'/header.jpg'
       }))],
     cinema: ['/api/sb-cinema-catalog?type=movie',data=>data.items],
     games: ['/api/sb-steam-catalog?path=%2Fapi%2Ffeaturedcategories%2F&l=arabic',data=>(data.specials?.items||[]).filter(item=>Number(item.discount_percent)>0)

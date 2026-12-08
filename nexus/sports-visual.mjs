@@ -20,3 +20,12 @@ export function riyadhMatchDay(value=new Date()){
  const parts=Object.fromEntries(riyadhDate.formatToParts(value).map(({type,value})=>[type,value]));
  return [parts.year,parts.month,parts.day].join('-');
 }
+
+// A saved score can report the state at fetch time, but must not present a live badge.
+export function matchPresentation(row, data, say){
+ const saved=data?.snapshot||data?.stale;
+ if(saved&&row.state==='live')return {state:'is-saved',label:say('كانت جارية وقت الجلب','In play when fetched')};
+ if(saved&&row.state==='scheduled'&&Date.parse(row.date)<=Date.now())return {state:'is-saved',label:say('الموعد المحفوظ','Saved kickoff')};
+ const minute=row.state==='live'&&Number.isInteger(row.minute)?" · "+row.minute+"'":'';
+ return {state:stateClass(row),label:statusLabel(row,say)+minute};
+}
