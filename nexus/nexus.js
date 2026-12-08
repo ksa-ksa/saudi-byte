@@ -176,6 +176,12 @@ import {mountHomeSports} from './home-sports.js';
       navigateIntelligence(url);
       return;
     }
+    if(url.origin===location.origin&&url.pathname==='/'&&
+      contents.has(new URLSearchParams(url.hash.slice(1)).get('section'))){
+      event.preventDefault();
+      navigateIntelligence(url);
+      return;
+    }
     if(navigateStandalone(url)){
       event.preventDefault();
       return;
@@ -193,6 +199,7 @@ import {mountHomeSports} from './home-sports.js';
     event.detail.handled=navigateStandalone(new URL(event.detail.path,location.origin));
   });
   const sectionsView=sectionView({frame,filters:get('section-filters'),language:()=>language});
+  let sectionScrollPending='';
   try{if(localStorage.getItem('directory_lang')==='en')language='en';}catch{}
   const categoryGroups=[
     {ar:'الألعاب والمودات',en:'Games and mods',ids:[['games','i-game','مكتبة الألعاب','Game library'],['mods','i-layers','ورشة المودات','Mod workshop'],['trending','i-spark-menu','المودات الرائجة','Trending mods'],['upcoming','i-clock-menu','الإصدارات القادمة','Upcoming games'],['deals','i-tag','العروض','Deals'],['free','i-tag','الألعاب المجانية','Free games']]},
@@ -353,7 +360,10 @@ import {mountHomeSports} from './home-sports.js';
     if(cleanUI&&voiceOn&&get('lina').classList.contains('lina-live')&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
     heading.textContent=contents.get(activeSection)[language];
     if(!frame.hasAttribute('src'))frame.src='/nexus/content.html?sb-section='+activeSection;
-    if(previous!==activeSection)sectionsView.resetScroll();
+    if(previous!==activeSection){
+      sectionScrollPending=activeSection;
+      sectionsView.resetScroll();
+    }
     if(!frameReady)return;
     const child=frame.contentDocument;
     if(child?.querySelector('.page.show')?.id===activeSection)frame.contentWindow?.dispatchEvent(new CustomEvent('sb-infinity-enter',{detail:{id:activeSection}}));
@@ -369,8 +379,10 @@ import {mountHomeSports} from './home-sports.js';
     const input=activeSection==='apps'&&program?.length<=100?child?.getElementById('q'):null;
     if(input){input.value=program;input.dispatchEvent(new Event('input',{bubbles:true}));}
     sectionsView.refresh({reset:previous!==activeSection});
-    if(previous!==activeSection)sectionsView.resetScroll();
-    heading.focus({preventScroll:true});
+    if(sectionScrollPending===activeSection&&child?.querySelector('.page.show')?.id===activeSection){
+      sectionScrollPending='';
+      sectionsView.resetScroll();
+    }
   }
   frame.addEventListener('load',()=>{
     const child=frame.contentDocument;
@@ -383,7 +395,14 @@ import {mountHomeSports} from './home-sports.js';
     frame.contentWindow.addEventListener('sb-infinity-lina',event=>{const prompt=event.detail?.prompt;if(typeof prompt!=='string'||!prompt.trim()||prompt.length>1500)return;openAssistantEntry();get('chat-input').value=prompt;get('chat-input').focus();});
     frame.contentWindow.addEventListener('sb-page-opened',event=>{
       const slug=event.detail?.id;
-      if(!activeSection||!contents.has(slug)||activeSection===slug)return;
+      if(!activeSection||!contents.has(slug))return;
+      if(activeSection===slug){
+        if(sectionScrollPending===slug){
+          sectionScrollPending='';
+          sectionsView.resetScroll();
+        }
+        return;
+      }
       if(slug==='home'){location.hash='';return;}
       activeSection=slug;
       paintMenuCurrent(activeSection);
