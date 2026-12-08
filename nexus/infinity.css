@@ -45,3 +45,8 @@ html.inf-watch-mini-home .inf-watch-mini{visibility:visible}
 
 #tv-player {background:#0b0b0d}
 #tv-player[src="about:blank"] {visibility:hidden}
+
+#tv .inf-channel-title { display: grid; gap: 4px; text-align: start; }
+#tv .inf-channel-state { font-size: .7rem; color: #ebc5cc; }
+#tv .inf-tv-thumb { display: grid; position: relative; place-items: center; overflow: hidden; padding: 3px; font-size: .68rem; font-weight: 800; text-align: center; white-space: normal; }
+#tv .inf-tv-thumb img { position: absolute; inset: 0; }

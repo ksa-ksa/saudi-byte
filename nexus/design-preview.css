@@ -944,3 +944,54 @@ html[data-isolated-design] #nexus-section { overflow-anchor: none; }
   #nexus-home .stage .clean-sidebar .home-match { padding-block: 3px; }
   #nexus-home .stage .clean-sidebar .design-store h2 { line-height: 1.18; }
 }
+
+/* Keep one complete fixture in view and page through the selected feed. */
+#nexus-home .stage .clean-sidebar .home-sports {
+  display: grid;
+  grid-template: "title" auto "filters" auto "matches" auto
+    "pager" auto "stamp" auto "links" auto / 1fr;
+  gap: 5px;
+  align-content: start;
+}
+#nexus-home .stage .home-sports header { grid-area: title; }
+#nexus-home .stage .home-sports header h2 { font-size: 1rem; }
+#nexus-home .stage .home-sports header svg { width: 33px; height: 33px; padding: 3px; flex: none; }
+#nexus-home .stage .home-sports .speed-mini-actions:first-of-type { grid-area: filters; }
+#nexus-home .stage .home-sports .speed-mini-actions:last-child { grid-area: links; }
+#nexus-home .stage .home-sports .home-sports-list {
+  grid-area: matches;
+  max-height: none;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+#nexus-home .stage .home-sports .home-match { padding: 6px 4px; }
+#nexus-home .stage .home-sports .home-match-teams { gap: 4px; font-size: clamp(.8rem,1vw,.95rem); }
+#nexus-home .stage .home-sports .home-match-teams .team-crest { width: 35px; height: 35px; }
+#nexus-home .stage .home-sports .home-match-score { font-size: clamp(1.25rem,1.8vw,1.75rem); font-weight: 900; color: #fff; }
+#nexus-home .stage .home-sports .home-match-time { font-size: .95rem; font-weight: 800; color: #fff; }
+#nexus-home .stage .home-sports .sb-match-state { font-size: .73rem; }
+#nexus-home .stage .home-sports .home-sports-nav {
+  grid-area: pager;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: .73rem;
+}
+#nexus-home .stage .home-sports .home-sports-nav[hidden] { display: none; }
+#nexus-home .stage .home-sports .home-sports-nav button {
+  inline-size: 34px;
+  min-block-size: 28px;
+  padding: 0;
+  font-size: 1.15rem;
+}
+#nexus-home .stage .home-sports .home-sports-nav button[aria-disabled="true"] { opacity: .48; cursor: default; }
+html[dir="rtl"] #nexus-home .home-sports-nav button { transform: scaleX(-1); }
+#nexus-home .stage .home-sports .speed-mini-status { grid-area: stamp; min-height: 0; margin: 0; font-size: .65rem; }
+#nexus-home .stage .home-sports .speed-mini-actions button { min-height: 30px; font-size: .74rem; }
+#nexus-home .stage .home-sports .speed-mini-actions button[aria-pressed="true"] { background: #831622; color: #fff; border-color: #e85364; }
+@media (min-width:1025px) {
+  #nexus-home { grid-template-rows: auto auto auto auto auto; }
+  #nexus-home .stage .clean-sidebar { min-height: 0; }
+  #nexus-home .stage .clean-sidebar .design-store { flex: 1 0 auto; align-content: center; }
+}
