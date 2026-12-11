@@ -20,7 +20,7 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
  const options=[['','كل القنوات','All channels'],['arabic','أخبار عربية','Arabic news'],['world','أخبار عالمية','World news'],['saudi','السعودية','Saudi Arabia'],['mbc','MBC','MBC'],['bein','beIN SPORTS','beIN SPORTS'],['films','أفلام مباشرة','Live movies'],['general','قنوات عربية عامة','General Arabic'],['sports','رياضة','Sports'],['business','اقتصاد','Business'],['documentary','وثائقيات','Documentary'],['culture','ثقافة','Culture'],['kids','أطفال','Kids'],['religious','دينية','Religious']];
  const mbcNames=['MBC 1','MBC 1 USA [Geo-blocked]','MBC 2','MBC 3','MBC 4','MBC 5','MBC Bollywood','MBC Drama','MBC Drama USA','MBC FM','MBC Iraq','MBC Masr Drama','MBC Masr USA'];
  const mbc=mbcNames.map(name=>({key:name==='MBC 1'?'MBC1':name==='MBC 2'?'MBC2':name,group:'mbc',ar:name,en:name}));
- const bein=['beIN Sports English 1','beIN Sports English 2','beIN Sports English 3','beIN SPORTS XTRA'].map(name=>({key:name,group:'bein',ar:name,en:name,...(name==='beIN SPORTS XTRA'?{video:'QXw3ryva6MI'}:{})}));
+ const bein=['beIN Sports English 1','beIN Sports English 2','beIN Sports English 3','beIN SPORTS XTRA','beIN SPORTS XTRA en Español'].map(name=>({key:name,group:'bein',ar:name,en:name,...(name==='beIN SPORTS XTRA'?{video:'QXw3ryva6MI'}:name==='beIN SPORTS XTRA en Español'?{video:'OwgsfrOXsQo'}:{})}));
  const canonical = value => (value || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
  const entries=()=>{
   const rows=[...approved,...mbc,...bein].map(row=>({...row}));
