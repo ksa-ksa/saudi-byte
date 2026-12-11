@@ -223,7 +223,7 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
    const badge=selected&&playing?t('يعمل الآن','Playing'):selected&&status==='loading'?t('جارٍ التشغيل…','Starting…'):failure?t('تعذّر التشغيل','Playback failed'):available?'':t('غير متاح داخل الموقع','Unavailable in site');
    copy.append(n('strong','',label(row)));
    if(badge)copy.append(n('small','inf-channel-state',badge));
-   if(!available&&(row.group==='mbc'||row.group==='bein'))card.title=t('لا يتوفر بث مباشر معتمد للتضمين؛ استخدم منصة الناشر الرسمية.','No approved embedded stream is available; use the official provider.');
+   if(!available&&(row.group==='mbc'||row.group==='bein'))card.title=t('لا يتوفر رابط بث مباشر لهذه القناة في الملف.','No direct stream URL for this channel in the supplied file.');
    card.append(thumb,copy);list.append(card);
   }
   if(!visible.length)list.append(n('p','inf-note',t('لا توجد قنوات مطابقة.','No matching channels.')));
@@ -250,9 +250,7 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
  }
  search.type='search';search.addEventListener('input',render);
  actions.append(favoriteButton,muteButton,stopButton,fullButton);
- const mbcOfficial=link(t('منصة شاهد الرسمية','Official Shahid platform'),'https://shahid.mbc.net/ar/livestream');
- const beinOfficial=link(t('منصة beIN الرسمية','Official beIN platform'),'https://www.bein.com/');
- tools.append(search,filters,count,note,official,mbcOfficial,beinOfficial);list.before(tools);
+ tools.append(search,filters,count,note,official);list.before(tools);
  root.querySelector('#tv-layout')?.before(favoritePanel);
  if(!read('tv-favorites-migrated',false)){
   let legacy=[];try{legacy=JSON.parse(localStorage.getItem('sb3-tv-saved')||'[]')}catch{}

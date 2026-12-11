@@ -180,5 +180,47 @@
     "en": "beIN SPORTS XTRA",
     "group": "bein",
     "source": "https://amg01334-beinsportsllc-beinxtra-localnow-kcy6r.amagi.tv/playlist.m3u8"
+  },
+  {
+    "key": "MBC1.ae",
+    "ar": "MBC 1",
+    "en": "MBC 1",
+    "group": "mbc",
+    "source": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1/15cf99af5de54063fdabfefe66adc075/index.m3u8"
+  },
+  {
+    "key": "MBC3.ae",
+    "ar": "MBC 3",
+    "en": "MBC 3",
+    "group": "mbc",
+    "source": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-3-usa/5d58265a862a476dc7f97694addb5ded/index.m3u8"
+  },
+  {
+    "key": "MBC4.ae",
+    "ar": "MBC 4",
+    "en": "MBC 4",
+    "group": "mbc",
+    "source": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-4/24f134f1cd63db9346439e96b86ca6ed/index.m3u8"
+  },
+  {
+    "key": "MBC5.ae",
+    "ar": "MBC 5",
+    "en": "MBC 5",
+    "group": "mbc",
+    "source": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab26cb13e9b/index.m3u8"
+  },
+  {
+    "key": "MBCBollywood.ae",
+    "ar": "MBC Bollywood",
+    "en": "MBC Bollywood",
+    "group": "mbc",
+    "source": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-bollywood/546eb40d7dcf9a209255dd2496903764/index.m3u8"
+  },
+  {
+    "key": "MBCDrama.ae",
+    "ar": "MBC Drama",
+    "en": "MBC Drama",
+    "group": "mbc",
+    "source": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-drama/2c28a458e2f3253e678b07ac7d13fe71/index.m3u8"
   }
 ]
