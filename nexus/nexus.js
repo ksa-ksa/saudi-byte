@@ -4,11 +4,10 @@ import {storeSpaceBlob} from './intelligence-space.mjs';
 
 import {intelligenceRoutes,mountIntelligence} from './intelligence.js';
 import {createImageWorkflow} from './intelligence-image.mjs';
-import {appendMessage,labelPlayback,localizeMessageControls,messageIcon} from './intelligence-message.mjs';
+import {appendMessage,localizeMessageControls,messageIcon} from './intelligence-message.mjs';
 import {answerLinaSite,renderLinaSiteControls} from './lina-site.mjs';
 import {publicSections as sections,homeSection} from './public-sections.mjs';
 import {entertainmentTabs} from './entertainment-navigation.mjs';
-import {createVoiceTransport,paintWavPlayback} from './omni-voice.js';
 import {attachOmniTools} from './omni-tools.js';
 import {cleanTurns,conversationArchive,taskHistory} from './omni-history.js';
 import {translated,staticTranslations} from './omni-language.js';
@@ -55,7 +54,7 @@ import {mountHomeSports} from './home-sports.js';
   const menuGroups=[
     {ar:'الألعاب والمودات',en:'Games and mods',icon:'i-game',items:[['games','i-game'],['mods','i-layers'],['trending','i-spark-menu'],['upcoming','i-clock-menu'],['deals','i-tag'],['free','i-tag']]},
     {ar:'التقنية والكمبيوتر',en:'Technology',icon:'i-chip',items:[['apps','i-layers'],['lab','i-chip'],['themes','i-gpu'],['guides','i-book']]},
-    {ar:'الرياضة والترفيه',en:'Sports and entertainment',icon:'i-film',items:[['movies','i-film'],['anime','i-spark-menu'],['tv','i-tv-menu'],['sports','i-game','مباريات كرة القدم','Football matches','/nexus/sports.html']]},
+    {ar:'التلفزيون المباشر',en:'Live TV',icon:'i-tv-menu',items:[['movies','i-film'],['anime','i-spark-menu'],['tv','i-tv-menu'],['sports','i-game','مباريات كرة القدم','Football matches','/nexus/sports.html']]},
     {ar:'مركز الأدوات',en:'Tools center',icon:'i-grid-menu',key:'tools',items:[
       ['my-byte','i-clock-menu','مساحتي والمفضلة','My Byte and favorites'],
       ['service-home','i-home','تطبيق الموقع للمتصفح','Web app',sectionURL('home')],
@@ -66,7 +65,7 @@ import {mountHomeSports} from './home-sports.js';
       ['toolbox','i-grid-menu','أدوات سعودي بايت','Saudi Byte Toolbox','/nexus/toolbox.html'],
       ['blackbox','i-box','مركز تشخيص الأعطال','Crash diagnosis center'],
       ['radar','i-radar','GLOBAL RADAR','GLOBAL RADAR'],
-      ['lina','i-mic','لينا OMNI','Lina OMNI'],
+      ['lina','i-message','لينا','Lina'],
       ['workbench','i-code-menu','محرر الأكواد والملفات','Code and file editor'],
       ['omni-tools','i-grid-menu','أدوات لينا ومساحة العمل','Lina tools and workspace']
     ]}
@@ -125,15 +124,12 @@ import {mountHomeSports} from './home-sports.js';
     ['/privacy.html',['privacy','الخصوصية','Privacy']]
   ]);
   let intelligence;
-  const testVoice=heartPreview&&new URLSearchParams(location.search).get('linaVoiceTest')==='1';
   function replaceRoute(route){
     const url=new URL(route,location.origin);
-    if(testVoice)url.searchParams.set('linaVoiceTest','1');
     history.replaceState(null,'',url);
   }
   function navigateIntelligence(route){
     const url=new URL(route,location.origin);
-    if(testVoice)url.searchParams.set('linaVoiceTest','1');
     if(url.href!==location.href)history.pushState(null,'',url);
     syncSection();
     openLinkedPanel();
@@ -151,21 +147,15 @@ import {mountHomeSports} from './home-sports.js';
       return true;
     }
     if(!heartPreview||!page||url.origin!==location.origin||url.search||(url.hash&&!tool)||
-      get('lina').dataset.realtimeSession!=='active')return false;
+      !intelligencePath())return false;
     navigateIntelligence('/#page='+page[0]+(tool?'&tool='+tool:''));
     return true;
   }
-  function preserveVoiceNavigation(event){
+  function navigateSiteLink(event){
     const link=event.target.closest('a[href]');
     if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||
       !link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
     const url=new URL(link.href,location.href);
-    if(heartPreview&&get('lina').dataset.realtimeSession==='active'&&
-      url.protocol==='https:'&&url.origin!==location.origin){
-      link.target='_blank';
-      link.relList.add('noopener','noreferrer');
-      return;
-    }
     if(heartPreview&&(intelligencePath()||location.pathname==='/store')&&url.origin===location.origin&&
       /^#(?:section=|page=|home$)/.test(url.hash)){
       event.preventDefault();
@@ -195,12 +185,12 @@ import {mountHomeSports} from './home-sports.js';
     const fromStandalone=standaloneFrame&&event.currentTarget===standaloneFrame.contentDocument;
     const requested=url.searchParams.get('sb-section');
     if(url.origin===location.origin&&url.pathname==='/'&&(fromStandalone||
-      (get('lina').dataset.realtimeSession==='active'&&contents.has(requested)))){
+      (intelligencePath()&&contents.has(requested)))){
       event.preventDefault();
       location.hash=requested&&contents.has(requested)?sectionURL(requested).split('#')[1]:url.hash;
     }
   }
-  document.addEventListener('click',preserveVoiceNavigation);
+  document.addEventListener('click',navigateSiteLink);
   document.addEventListener('lina-open-page',event=>{
     event.detail.handled=navigateStandalone(new URL(event.detail.path,location.origin));
   });
@@ -210,7 +200,7 @@ import {mountHomeSports} from './home-sports.js';
   const categoryGroups=[
     {ar:'الألعاب والمودات',en:'Games and mods',ids:[['games','i-game','مكتبة الألعاب','Game library'],['mods','i-layers','ورشة المودات','Mod workshop'],['trending','i-spark-menu','المودات الرائجة','Trending mods'],['upcoming','i-clock-menu','الإصدارات القادمة','Upcoming games'],['deals','i-tag','العروض','Deals'],['free','i-tag','الألعاب المجانية','Free games']]},
     {ar:'التقنية والكمبيوتر',en:'Technology and PC',ids:[['apps','i-layers'],['lab','i-chip','تجميعات الكمبيوتر','PC builds'],['themes','i-gpu'],['guides','i-book']]},
-    {ar:'الرياضة والترفيه',en:'Sports and entertainment',ids:[['movies','i-film'],['anime','i-spark-menu'],['tv','i-tv-menu']]},
+    {ar:'التلفزيون المباشر',en:'Live TV',ids:[['movies','i-film'],['anime','i-spark-menu'],['tv','i-tv-menu']]},
     {ar:'خدمات سعودي بايت',en:'Saudi Byte services',ids:[['home','i-home']]}
   ];
   const toolGroups={
@@ -286,10 +276,6 @@ import {mountHomeSports} from './home-sports.js';
       frame.contentWindow?.dispatchEvent(new CustomEvent('sb-entertainment-view',{detail:{view:entertainmentView}}));
     }
     const sectionParams=new URLSearchParams(location.hash.slice(1));
-    const title=sectionParams.get('title');
-    if(activeSection==='movies'&&title&&title.length<=130){
-      frame.contentWindow?.dispatchEvent(new CustomEvent('sb-watch-open-title',{detail:{title}}));
-    }
     const game=sectionParams.get('game');
     const gameSearch=activeSection==='games'&&game?.length<=100?child?.getElementById('gameSearch'):null;
     if(gameSearch&&gameSearch.value!==game){gameSearch.value=game;child.getElementById('gameSearchBtn')?.click();}
@@ -335,7 +321,6 @@ import {mountHomeSports} from './home-sports.js';
     const page=heartPreview&&[...standalonePages].find(([,entry])=>entry[0]===(location.pathname==='/store'?'store':params.get('page')));
     if(standaloneFrame)standaloneFrame.hidden=!page;
     frame.hidden=Boolean(page);
-    if(heartPreview&&get('lina').dataset.realtimeSession==='active'&&get('lina').open&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
     if(page?.[1][0]==='toolbox'){
       if(!intelligence)return;
       replaceRoute('/ai/lina');
@@ -361,7 +346,7 @@ import {mountHomeSports} from './home-sports.js';
         standaloneFrame.setAttribute('allow',"camera 'none'; microphone 'none'; display-capture 'none'; geolocation 'none'");
         standaloneFrame.addEventListener('load',()=>{
           const child=standaloneFrame.contentDocument;
-          child?.addEventListener('click',preserveVoiceNavigation);
+          child?.addEventListener('click',navigateSiteLink);
           if(standaloneFrame.dataset.page==='store'&&child){
             const main=child.querySelector('main');
             const resize=()=>{if(main&&standaloneFrame.dataset.page==='store')standaloneFrame.style.height=Math.ceil(main.getBoundingClientRect().height+24)+'px';};
@@ -395,7 +380,6 @@ import {mountHomeSports} from './home-sports.js';
     paintPrimaryNav();
     renderSectionNav();
     if(!activeSection){if(previous){frame.contentWindow?.dispatchEvent(new Event('sb-infinity-leave'));window.scrollTo(0,0);}return;}
-    if(cleanUI&&voiceOn&&get('lina').classList.contains('lina-live')&&!get('lina').classList.contains('lina-mini'))setLiveSize('mini');
     heading.textContent=contents.get(activeSection)[language];
     if(!frame.hasAttribute('src'))frame.src='/nexus/content.html?sb-section='+activeSection;
     if(previous!==activeSection){
@@ -469,7 +453,7 @@ import {mountHomeSports} from './home-sports.js';
       }
     });
     child.addEventListener('click',event=>{
-      preserveVoiceNavigation(event);
+      navigateSiteLink(event);
       const anchor=event.target.closest('a[href]');
       if(!anchor||anchor.hasAttribute('download')||event.defaultPrevented)return;
       const url=new URL(anchor.href,location.origin);
@@ -527,7 +511,7 @@ import {mountHomeSports} from './home-sports.js';
     setLanguage(next);
   };
   setLanguage(language);
-  const landingSections=new Map([['/games','games'],['/tech','apps'],['/entertainment','movies']]);
+  const landingSections=new Map([['/games','games'],['/tech','apps'],['/entertainment','tv']]);
   const redirectedSection=landingSections.get(location.pathname)||new URL(location.href).searchParams.get('nexus-section');
   if(!location.hash&&contents.has(redirectedSection))replaceRoute(sectionURL(redirectedSection));
   syncSection();
@@ -1119,8 +1103,7 @@ import {mountHomeSports} from './home-sports.js';
   } else catalogueCards.forEach(showCatalogue);
 
   const chat = get('chat'), memoryKey = 'nexus-omni-chat-1';
-  const recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let turns = [], omniTask, capabilities, voiceOn = false, recognition, voiceWaiting = false, voiceTimer = 0;
+  let turns = [], omniTask, capabilities;
   try {
     const saved = JSON.parse(localStorage.getItem(memoryKey)||'null');
     if (Array.isArray(saved)) {
@@ -1135,17 +1118,15 @@ import {mountHomeSports} from './home-sports.js';
       else localStorage.removeItem(memoryKey);
     }catch{}
   }
-  function playChatMessage(line,button){
-    if(manualSpeech===button){cancelPlayback();voiceWaiting=false;queueListening();return;}
-    reply(line.textContent,false,button);
+  function renderTurn(role,text,recordTime=false,onRetry) {
+    return appendMessage(chat,'lina',role,text,{recordTime,onRetry});
   }
-  function renderTurn(role,text,recordTime=false) {
-    return appendMessage(chat,'lina',role,text,{onListen:playChatMessage,recordTime});
-  }
-  chat.addEventListener('sbi-play-message',event=>playChatMessage(event.detail.line,event.detail.button));
+  const welcome=get('lina-composer-welcome');
+  const syncWelcome=()=>{welcome.hidden=chat.childElementCount>0;};
+  new MutationObserver(syncWelcome).observe(chat,{childList:true});
   for (const turn of turns) renderTurn(turn.role,turn.text);
   const preferencesKey='nexus-omni-preferences-v1';
-  const preferenceIds=['lina-tone','voice-language','lina-translate','lina-rate','lina-saudi-voice'];
+  const preferenceIds=['lina-tone','lina-translate'];
   function savePreferences(){
     if(get('lina-private').checked)return;
     try{
@@ -1165,8 +1146,8 @@ import {mountHomeSports} from './home-sports.js';
     turns=[...turns,{role,text:text.slice(0,1500)}].slice(-40);
     remember();
   }
-  function addTurn(role,text){
-    const line=renderTurn(role,text,true);
+  function addTurn(role,text,onRetry){
+    const line=renderTurn(role,text,true,onRetry);
     recordTurn(role,text);
     return line;
   }
@@ -1187,7 +1168,7 @@ import {mountHomeSports} from './home-sports.js';
     renderCloudNote();
   }).catch(()=>{cloudReady=false;cleanUI?.refresh();renderCloudNote();});
   function renderCloudNote(){
-    get('cloud-note').textContent=say('تُرسل الرسالة أو المرفق إلى خدمة خارجية فقط بعد موافقتك.','Messages and attachments are sent to an external service only with your consent.');
+    get('cloud-note').textContent=cloudReady===false?say('مزوّد المحادثة غير متاح حاليًا. تقدر تستخدم أدوات لينا المحلية.','The chat provider is currently unavailable. Lina’s local tools are available.'):say('تُرسل الرسالة أو المرفق إلى خدمة خارجية فقط بعد موافقتك.','Messages and attachments are sent to an external service only with your consent.');
   }
 
   const attachment = get('attachment');
@@ -1255,7 +1236,6 @@ import {mountHomeSports} from './home-sports.js';
     attachment.dispatchEvent(new Event('change'));
     get(dialog).close();
     show('lina');
-    if(get('lina').classList.contains('lina-live')&&!get('lina').classList.contains('lina-writing'))get('lina-write').click();
     get('lina-mode').value='vision';
     get('chat-input').value='حللي التقرير واذكري القياسات الفعلية والخطوات الآمنة التالية.';
   }
@@ -1281,7 +1261,6 @@ import {mountHomeSports} from './home-sports.js';
     get,node,current:()=>turns,isPrivate:()=>get('lina-private').checked,
     enabled:()=>omniTask?.state!=='running',
     restore:value=>{
-      if(voiceOn)stopVoice();
       turns=value;
       get('lina-clear-attachment').click();
       chat.replaceChildren();
@@ -1314,7 +1293,6 @@ import {mountHomeSports} from './home-sports.js';
       get('lina-free-fallback').checked=false;
       get('lina-memory-panel').hidden=true;
       get('lina-clear-attachment').click();
-      if(voiceOn)stopVoice('المحادثة الخاصة جاهزة. أعد تشغيل الصوت إذا رغبت.');
     }else{
       turns=previousTurns||[];
       previousTurns=undefined;
@@ -1393,8 +1371,6 @@ import {mountHomeSports} from './home-sports.js';
       reply('المتصفح هنا لا يوفر نموذجًا محليًا للمحادثة العامة.');
       return;
     }
-    voiceWaiting=voiceOn;
-    if(voiceOn)setVoiceState('thinking');
     omniTask=start('معالجة لينا المحلية',async({signal,progress})=>{
       const availability=await engine.availability();
       if(availability!=='available')throw Error('local_model_unavailable');
@@ -1410,7 +1386,7 @@ import {mountHomeSports} from './home-sports.js';
         addExport(answer);
       }finally{session.destroy();}
     },stopped=>{
-      if(stopped){voiceWaiting=false;queueListening();return;}
+      if(stopped)return;
       reply('لا يوجد نموذج متصفح مثبت وجاهز، أو تعذّر استدعاؤه. تظل أدوات الموقع متاحة.');
     });
   }
@@ -1470,14 +1446,9 @@ import {mountHomeSports} from './home-sports.js';
     if(/\.xlsx$/i.test(file.name))return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     return /\.(txt|json|js|py|md|log)$/i.test(file.name)?'text/plain':file.type.split(';')[0];
   }
-  async function encodeAttachment(file,signal,language) {
+  async function encodeAttachment(file,signal) {
     const mime=selectedMime(file);
     if(mime.startsWith('video/'))return videoFrames(file,signal);
-    if(mime.startsWith('audio/')){
-      const result=await request('/api/sb-ai-transcribe',signal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:await base64(file),mime,consent:true,language})});
-      if(typeof result.text!=='string'||!result.text.trim())throw Error('no_transcription');
-      return {mime:'text/plain',data:await base64(new Blob(['Audio transcription (possibly imperfect):\n'+result.text]))};
-    }
     if (!['text/plain','image/png','image/jpeg','image/webp','application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].includes(mime)) throw Error('attachment');
     return {mime,data:await base64(file)};
   }
@@ -1508,15 +1479,15 @@ import {mountHomeSports} from './home-sports.js';
   }
 
   function entertainmentHelp(question){
-    if(!/(?:المشاهدة الرسمية|معلومات الأفلام|معلومات المسلسلات|معلومات الأنمي|أقسام الترفيه|اقسام الترفيه|official watch|movie information|series information|anime information|entertainment sections)/iu.test(question))return false;
+    if(!/(?:معلومات الأفلام|معلومات المسلسلات|معلومات الأنمي|أقسام الترفيه|اقسام الترفيه|movie information|series information|anime information|entertainment sections)/iu.test(question))return false;
     const query=question.replace(/^(?:افتحي?\s+|open\s+)/iu,'').replace(/[.!؟?]$/u,'').trim().toLowerCase();
     const exact=entertainmentTabs.find(([,ar,en])=>query===ar||query===en.toLowerCase());
     const respond=(ar,en)=>/\p{Script=Arabic}/u.test(question)?ar:en;
     const url=key=>{
       if(key==='anime'||key==='tv')return sectionURL(key);
-      return sectionURL('movies')+(['movie','series','turkish'].includes(key)?'&view='+key:'');
+      return sectionURL('movies')+(['movie','series'].includes(key)?'&view='+key:'');
     };
-    if(exact&&['turkish','movie','series','anime','tv'].includes(exact[0])){
+    if(exact&&['movie','series','anime','tv'].includes(exact[0])){
       const name=respond(exact[1],exact[2]);
       reply(respond('هذا رابط '+name+'.','Here is the link to '+name+'.'));
       const target=link(name,url(exact[0]));
@@ -1526,62 +1497,16 @@ import {mountHomeSports} from './home-sports.js';
     }
     if(!/(?:أقسام الترفيه|اقسام الترفيه|الفرق|ترتيب|entertainment sections|difference|order|navigation)/iu.test(question))return false;
     const labels=entertainmentTabs.map(([,ar,en])=>respond(ar,en));
-    reply(respond('ترتيب أقسام الترفيه هو: ','The entertainment sections are ordered as follows: ')+labels.join(respond('، ', ', '))+respond('. المشاهدة الرسمية تبدأ أولًا وتعرض مصادر التشغيل. أقسام المعلومات تعرض التفاصيل والتقييمات ومواعيد الإصدار.','. Official Watch opens first and lists playback sources. The information sections show details, ratings, and release dates.'));
+    reply(respond('ترتيب أقسام الترفيه هو: ','The entertainment sections are ordered as follows: ')+labels.join(respond('، ', ', '))+respond('. أقسام المعلومات تعرض التفاصيل والتقييمات ومواعيد الإصدار.','. The information sections show details, ratings, and release dates.'));
     return true;
-  }
-  function watchIntent(question){
-    if(/(?:أضيف مؤخر|آخر الإضافات|أحدث الحلقات|اخر الاضافات|احدث الحلقات|\brecently added\b|\blatest episodes\b)/iu.test(question))return 'recent';
-    if(/(?:وش|ايش|إيش|ما هي|اعرض|أعرض|ابي|أبي|أبغى|ابغى|what|show|list).*(?:أفلام|افلام|مسلسلات|أنمي|انمي|anime|movies|series).*(?:متاح|موجود|المكتبة|الموقع|available|library)/iu.test(question))return 'catalogue';
-    return '';
-  }
-  async function answerFromWatch(intent) {
-    try{
-      const response=await fetch('/api/sb-watch-sources',{signal:AbortSignal.timeout(8500)});
-      if(!response.ok)throw Error('watch_unavailable');
-      const snapshot=await response.json();
-      if(snapshot.storage!=='supabase')throw Error('watch_unavailable');
-      const vault=Date.parse(snapshot.screeningVault?.validUntil)>Date.now()?snapshot.screeningVault:null;
-      const stored=vault?.collections||[];
-      let lines;
-      if(intent==='recent'){
-        lines=(vault?.recent||[]).slice(0,8).map(entry=>{
-          const work=stored.find(item=>item.screening===entry.work_key);
-          if(!work)return '';
-          const episode=entry.video_id&&vault.episodes?.[entry.work_key]?.find(item=>item.id===entry.video_id);
-          return work.title+(episode?.number?' · '+say('الحلقة ','Episode ')+episode.number:'');
-        }).filter(Boolean);
-        reply(lines.length?say('أحدث الإضافات المحفوظة:\n','Latest saved additions:\n')+lines.join('\n'):say('ما فيه إضافات جديدة مسجّلة من آخر مزامنة متاحة.','No new additions are recorded in the latest available sync.'));
-      }else{
-        const rows=[...stored,...(snapshot.collections||[]).filter(item=>!item.sampleEpisode?.short)];
-        lines=[...new Set(rows.filter(item=>item.sourceEligible===true).map(item=>item.title))].slice(0,10);
-        reply(lines.length?say('هذه عناوين في مكتبة الموقع اجتازت فحص المصدر:\n','These titles in the site library passed source screening:\n')+lines.join('\n'):say('ما ظهرت لي عناوين مؤكدة من المكتبة الآن.','No confirmed library titles are showing right now.'));
-      }
-      const link=node('a',say('افتح مكتبة المشاهدة','Open the watch library'),'lina-action');
-      link.href='/#section=movies';
-      link.onclick=()=>get('lina').querySelector('[data-close]')?.click();
-      chat.append(link);
-    }catch{
-      reply(say('تعذرت قراءة المكتبة المحفوظة الآن.','The saved library is unavailable right now.'));
-    }
   }
   let typedSiteContext, typedSiteRequest;
   get('lina').addEventListener('close',()=>{
     if(!get('lina').open){typedSiteRequest?.abort();typedSiteContext=undefined;}
   });
-  async function send(raw,spoken=false) {
+  async function send(raw) {
     const question=raw.trim().slice(0,1500);
     if (!question || omniTask?.state==='running') return;
-    get('lina-welcome').hidden=true;
-    if(get('lina-mode').value!=='translate'){
-      const voiceLanguage=spokenLanguageCommand(question);
-      if(voiceLanguage){
-        setVoiceLanguage(voiceLanguage);
-        const message=voiceLanguage==='en-US'?'Voice language switched to English.':'تم تغيير لغة الصوت إلى العربية.';
-        if(!spoken)addTurn('user',question);
-        reply(message,!spoken);
-        return;
-      }
-    }
     const mode=get('lina-mode').value;
     const past=turns.slice(-8);
     addTurn('user',question);
@@ -1605,8 +1530,6 @@ import {mountHomeSports} from './home-sports.js';
         return;
       }
     }
-    const library=mode!=='translate'&&watchIntent(question);
-    if(library){await answerFromWatch(library);return;}
     if(mode!=='translate'&&entertainmentHelp(question))return;
     const normalized=question.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
     const calculation=normalized.match(/^(?:احسب\s+)?(-?\d+(?:\.\d+)?)\s*([+×*÷/-])\s*(-?\d+(?:\.\d+)?)$/);
@@ -1676,10 +1599,9 @@ import {mountHomeSports} from './home-sports.js';
     const file=attachment.files[0];
     const mime=file&&selectedMime(file);
     const ocr=mime==='application/pdf'&&get('lina-ocr').checked;
-    const video=mime?.startsWith('video/'), audio=mime?.startsWith('audio/');
-    const needed=ocr||video||mime?.startsWith('image/')?'vision':audio?'transcription':'document';
+    const video=mime?.startsWith('video/');
+    const needed=ocr||video||mime?.startsWith('image/')?'vision':'document';
     if(file && !capabilities[needed]) { reply('المزوّد الحالي لا يدعم تحليل هذا النوع من الملفات.');return; }
-    if(audio&&file.size>1048576){reply('ملف الصوت يجب ألا يتجاوز 1 ميغابايت.');return;}
     const startPage=ocr?Number(get('lina-ocr-start').value):1;
     if(ocr&&(!Number.isInteger(startPage)||startPage<1||startPage>1000)){
       reply(say('أدخل رقم صفحة بداية من 1 إلى 1000.','Enter a start page between 1 and 1000.'));
@@ -1688,15 +1610,12 @@ import {mountHomeSports} from './home-sports.js';
     const attachmentConsent=ocr?say('تحويل صفحتين كحد أقصى بدءًا من الصفحة '+startPage+' وإرسال صورهما فقط إلى مزوّد الرؤية؟',
       'Render up to two pages starting at page '+startPage+' and send only those page images to the vision provider?'):video
       ?'إرسال ثلاث لقطات من الفيديو لتحليل الصورة؟ الصوت وملف الفيديو يبقيان على جهازك.'
-      :audio?'إرسال ملف الصوت للتفريغ ثم إرسال التفريغ إلى مزوّد المحادثة؟':'إرسال الملف المختار إلى مزوّد التحليل؟';
-    if(file && !confirm(attachmentConsent)){queueListening();return;}
-    voiceWaiting=voiceOn;
-    if(voiceOn)setVoiceState('thinking');
+       :'إرسال الملف المختار إلى مزوّد التحليل؟';
+    if(file && !confirm(attachmentConsent)){return;}
     omniTask=start('طلب لينا OMNI',async ({signal,progress})=>{
-      const language=spoken&&mode!=='translate'?get('voice-language').value.slice(0,2):/\p{Script=Arabic}/u.test(question)?'ar':'en';
-      const target=spoken&&!file&&cloudVoice&&mode==='translate'&&get('lina-translate-auto').checked
-        ?(language==='ar'?'en':'ar'):get('lina-translate').value;
-      const payload={question,lang:language,history:past,voice:voiceOn,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:'omni',consent:true,
+      const language=/\p{Script=Arabic}/u.test(question)?'ar':'en';
+      const target=get('lina-translate').value;
+      const payload={question,lang:language,history:past,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:'omni',consent:true,
         fallbackConsent:!file&&get('lina-free-fallback').checked,omniProfile:{mode,tone:get('lina-tone').value,target}};
       if(ocr){
         const {scannedPdfImage}=await import('./omni-pdf.js');
@@ -1705,22 +1624,38 @@ import {mountHomeSports} from './home-sports.js';
         payload.history=[];
         payload.question=('Read only the visible text in the '+scan.count+' uploaded PDF page image(s) starting at page '+scan.startPage+', from a document of '+scan.total+' pages. Do not infer other pages. Preserve the page numbers and mark unreadable text. User request: '+question).slice(0,1500);
       }else if(file){
-        payload.attachment=await encodeAttachment(file,signal,language);
+        payload.attachment=await encodeAttachment(file,signal);
         if(video)payload.question=('The image contains three sampled frames from one video, ordered top to bottom. Describe only visible evidence. No audio was sent. User question: '+question).slice(0,1500);
       }
       progress(1,3);
-      const data=await request('/api/sb-ai-beta',signal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const sendToProvider=requestSignal=>request('/api/sb-ai-beta',requestSignal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const data=await sendToProvider(signal);
       progress(2,3);
       if(typeof data.answer!=='string'||!data.answer.trim())throw Error('empty response');
-      reply(data.answer);
+      const line=addTurn('assistant',data.answer,(answerLine,button)=>{
+        if(!get('cloud').checked||omniTask?.state==='running'||answerLine!==[...chat.querySelectorAll('p.user,p.assistant')].at(-1))return;
+        if(payload.attachment&&!confirm(say('إعادة إرسال المرفق إلى مزوّد التحليل؟','Resend the attachment to the analysis provider?')))return;
+        button.disabled=true;
+        omniTask=start(say('إعادة توليد الرد','Regenerate reply'),async ({signal})=>{
+          const result=await sendToProvider(signal);
+          if(typeof result.answer!=='string'||!result.answer.trim())throw Error('empty response');
+          if(!answerLine.isConnected)return;
+          answerLine.textContent=result.answer;
+          turns[turns.length-1]={role:'assistant',text:result.answer.slice(0,1500)};
+          remember();
+          const article=answerLine.closest('article');
+          article.querySelector('.sbi-response-sources')?.remove();
+          appendResponseSources(article,result);
+        },stopped=>{
+          if(!stopped)get('chat-input').value=question;
+        });
+        void omniTask.settled.finally(()=>{button.disabled=false;});
+      });
       if(mode==='code'){addExport(data.answer);codeExport(data.answer);}
-      for(const item of [...(data.sources||[]),...(data.media||[])].slice(0,8)) {
-        const source=external(item);
-        if(source)chat.append(source);
-      }
+      appendResponseSources(line.closest('article'),data);
     }, (stopped,error)=>{
-      if(stopped){voiceWaiting=false;queueListening();return;}
-      const message={office_no_text:'لم أجد نصًا قابلاً للقراءة في ملف Office.',office_limit:'يتجاوز محتوى ملف Office حد الاستخراج الآمن.',pdf_no_text:'لم أجد نصًا قابلاً للاستخراج. فعّل OCR من إعدادات المرفق إذا كان الملف مصوّرًا.',pdf_page_range:say('صفحة البداية خارج نطاق الملف.','The start page is outside this document.'),pdf_render:'تعذّر تحويل صفحات PDF. جرّب صورة للصفحة المطلوبة أو ملفًا أصغر.',media_decode:'تعذّر قراءة الفيديو أو ترميزه في هذا المتصفح.',invalid_audio:'صيغة الصوت أو حجمه غير مدعومين.',no_transcription:'لم يُعثر على كلام واضح في الملف.',provider_quota:'وصل المزوّد إلى حد الاستخدام مؤقتًا. جرّب بعد قليل.',blocked:'تعذّر إكمال هذا الطلب.'};
+      if(stopped)return;
+      const message={office_no_text:'لم أجد نصًا قابلاً للقراءة في ملف Office.',office_limit:'يتجاوز محتوى ملف Office حد الاستخراج الآمن.',pdf_no_text:'لم أجد نصًا قابلاً للاستخراج. فعّل OCR من إعدادات المرفق إذا كان الملف مصوّرًا.',pdf_page_range:say('صفحة البداية خارج نطاق الملف.','The start page is outside this document.'),pdf_render:'تعذّر تحويل صفحات PDF. جرّب صورة للصفحة المطلوبة أو ملفًا أصغر.',media_decode:'تعذّر قراءة الفيديو أو ترميزه في هذا المتصفح.',provider_quota:'وصل المزوّد إلى حد الاستخدام مؤقتًا. جرّب بعد قليل.',blocked:'تعذّر إكمال هذا الطلب.'};
       if(!get('chat-input').value)get('chat-input').value=question;
       reply(message[error?.message]||'تعذّر رد المزوّد. بقي الطلب في حقل الكتابة لإعادة المحاولة.');
     });
@@ -1733,455 +1668,42 @@ import {mountHomeSports} from './home-sports.js';
     if(text.trim()){input.value='';void send(text);}
   };
 
-  const orb=document.querySelector('.orb');
-  const liveOrb=document.querySelector('.live-orb');
-  const waveform=liveOrb.querySelector('path');
-  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  let cloudVoice=false, muted=false, speaking=false, voiceEpoch=0;
-  let captureAfter=0, reconnectAttempts=0;
-  const stateLabels={
-    waiting:'بانتظار إذن الميكروفون…',idle:'جاهزة للكتابة.',
-    listening:'أستمع لك…',thinking:'لينا تفكر…',
-    transcribing:'جارٍ تفريغ كلامك…',speaking:'لينا تتحدث…',
-    muted:'الميكروفون مكتوم.',offline:'بانتظار عودة الإنترنت. سيُستأنف الاستماع تلقائيًا.'
-  };
-  const englishVoiceStates={
-    waiting:'Waiting for microphone permission…',idle:'Ready for text.',
-    listening:'Listening…',thinking:'Thinking…',transcribing:'Transcribing…',
-    speaking:'Lina is speaking…',muted:'Microphone muted.',
-    offline:'Waiting for connection. Listening will resume automatically.'
-  };
-  function setVoiceState(state){
-    liveOrb.dataset.voice=state;
-    refreshVoiceControls(state);
-    if(state==='speaking'){
-      waveform.setAttribute('d','M0 32H35l6-7 6 16 6-23 6 30 6-19 6 8 6-23 6 35 7-28 7 20 6-14 6 5h57');
-      delete liveOrb.dataset.signal;
-    }else if(state==='muted'||state==='thinking'||state==='transcribing'||state==='offline'||state==='idle'||state==='waiting') {
-      waveform.setAttribute('d','M0 32H184');
-      delete liveOrb.dataset.signal;
-    }
-    get('lina-state').textContent=(language==='en'?englishVoiceStates:stateLabels)[state];
+  function appendResponseSources(article,response){
+    const sources=[...(response.sources||[]),...(response.media||[])].slice(0,8).map(external).filter(Boolean);
+    if(!sources.length)return;
+    const links=node('div',null,'sbi-response-sources');
+    links.append(...sources);
+    article.querySelector('.sbi-message-body').append(links);
   }
-  function paintVoice(samples) {
-    if(reduceMotion.matches)return;
-    if(!samples){waveform.setAttribute('d','M0 32H184');delete liveOrb.dataset.signal;return;}
-    liveOrb.setAttribute('data-signal','');
-    let line='M0 32';
-    for(let index=1;index<60;index++){
-      const x=index*184/60;
-      const value=(samples[Math.floor(index*samples.length/60)]-128)/128;
-      const envelope=Math.sin(Math.PI*index/60);
-      const y=32+Math.max(-28,Math.min(28,value*95*envelope));
-      line+='L'+x.toFixed(1)+' '+y.toFixed(1);
-    }
-    waveform.setAttribute('d',line+'L184 32');
-  }
-  async function voiceTranscribe(file,signal){
-    if(!get('cloud').checked)throw Error('cloud_consent_revoked');
-    const mime=file.type;
-    const audio=await base64(file);
-    signal.throwIfAborted();
-    if(!get('cloud').checked)throw Error('cloud_consent_revoked');
-    const automatic=get('lina-mode').value==='translate'&&get('lina-translate-auto').checked;
-    const language=automatic?'auto':get('voice-language').value.startsWith('ar')?'ar':'en';
-    const result=await request('/api/sb-ai-transcribe',signal,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio,mime,consent:true,language})}).catch(error=>{
-      if(error instanceof TypeError||error.name==='TimeoutError')throw Error('transcription_network');
-      throw error;
-    });
-    return typeof result.text==='string'?result.text.trim():'';
-  }
-  const transport=createVoiceTransport({
-    transcribe:voiceTranscribe,onText:text=>void send(text,true),onLevel:samples=>{if(!speaking)paintVoice(samples);},onState:setVoiceState,
-    onError:error=>{
-      if(!navigator.onLine){setVoiceState('offline');return;}
-      if(['rate_limit','transcription_unavailable','transcription_network'].includes(error.message)){
-        captureAfter=performance.now()+(error.message==='rate_limit'?8000:1500);
-        get('lina-state').textContent='تعذّر التفريغ مؤقتًا. سيعود الاستماع تلقائيًا.';
-        return;
-      }
-      stopVoice('تعذّر التقاط الصوت. يمكنك التحقق من الميكروفون وإعادة تشغيل الجلسة.');
-    },
-    canRecord:()=>!voiceOn||muted||!navigator.onLine||performance.now()<captureAfter?'':voiceWaiting||speaking?(speaking&&get('lina-barge').checked?'interrupt':''):'listen',
-    onInterrupt:interruptVoice
-  });
-  async function listMicrophones(){
-    const target=get('lina-device'),previous=target.value;
-    const devices=await navigator.mediaDevices?.enumerateDevices().catch(()=>[])||[];
-    target.replaceChildren(new Option('افتراضي',''));
-    for(const device of devices.filter(item=>item.kind==='audioinput'&&item.deviceId&&item.deviceId!=='default')){
-      target.add(new Option(device.label||'ميكروفون '+target.options.length,device.deviceId));
-    }
-    if([...target.options].some(option=>option.value===previous))target.value=previous;
-  }
-  function listVoices(){
-    const target=get('lina-output'),previous=target.value;
-    target.replaceChildren(new Option('تلقائي',''));
-    for(const voice of window.speechSynthesis?.getVoices().filter(v=>v.localService)||[])target.add(new Option(voice.name+' · '+voice.lang,voice.voiceURI));
-    if([...target.options].some(option=>option.value===previous))target.value=previous;
-  }
-  window.speechSynthesis?.addEventListener('voiceschanged',listVoices);
-  listVoices();
-  let playback=0, playbackWatchdog=0, speechRequest, manualSpeech;
-  function finishManualSpeech(){
-    if(!manualSpeech)return;
-    labelPlayback(manualSpeech,false);
-    manualSpeech=undefined;
-    if(!voiceOn)setVoiceState('idle');
-  }
-  function spokenText(text){
-    return text.replace(/```[\s\S]*?```/g,' ')
-      .replace(/!?\[([^\]\n]+)\]\([^\n)]*\)/g,'$1')
-      .replace(/(?:https?:\/\/|www\.)\S+|\/#section=\S+/gi,' ')
-      .replace(/^\s{0,3}(?:#{1,6}|>|[-+*])\s+/gm,'')
-      .replace(/[`*_~]/g,'').replace(/\s+/g,' ').trim();
-  }
-  function cancelPlayback() {
-    playback++;
-    finishManualSpeech();
-    speaking=false;
-    clearTimeout(playbackWatchdog);
-    speechRequest?.abort();
-    speechRequest=undefined;
-    window.speechSynthesis?.cancel();
-  }
-  async function speakCloud(text,language,streamHeart=false){
-    const controller=new AbortController();
-    const signal=controller.signal;
-    speechRequest=controller;
-    voiceWaiting=true;
-    setVoiceState('thinking');
-    const chunks=language==='ar'?(text.match(/.{1,175}(?:\s|$)|.{1,175}/gs)||[]):(text.match(/.{1,500}(?:\s|$)|.{1,500}/gs)||[]);
-    let reason='';
-    try{
-      if(streamHeart){
-        const detail={text,signal,rate:Number(get('lina-rate').value)||1,onStart:()=>{
-          speaking=true;
-          setVoiceState('speaking');
-        }};
-        get('lina').dispatchEvent(new CustomEvent('lina-heart-playback',{detail}));
-        if(!detail.playback)throw Error('voice_test_not_ready');
-        await detail.playback;
-        return;
-      }
-      for(const chunk of chunks){
-        const words=chunk.trim();
-        if(!words)continue;
-        const resp=await fetch('/api/sb-ai-voice',{
-          method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),
-          body:JSON.stringify({text:words,dialect:language==='ar'?'ar-SA':'en-US',voice:language==='ar'?'Aoede':'Kore',engine:language==='ar'?'omni-groq':'kokoro',saudiVoice:get('lina-saudi-voice').value,consent:true})
-        });
-        observeProvider(resp);
-        if(!resp.ok||resp.headers.get('content-type')?.split(';')[0]!=='audio/wav')throw Error('cloud_voice');
-        const blob=await resp.blob();
-        signal.throwIfAborted();
-        const url=URL.createObjectURL(blob);
-        const audio=new Audio(url);
-        audio.playbackRate=Number(get('lina-rate').value)||1;
-        const stopPaint=paintWavPlayback(blob,audio,paintVoice);
-        try{
-          await new Promise((resolve,reject)=>{
-            let complete=false;
-            const done=error=>{
-              if(complete)return;
-              complete=true;
-              clearTimeout(timer);
-              signal.removeEventListener('abort',stop);
-              audio.onended=audio.onerror=audio.onplaying=null;
-              if(error)reject(error);else resolve();
-            };
-            const stop=()=>{audio.pause();done(signal.reason);};
-            const timer=setTimeout(()=>{audio.pause();done(Error('voice_timeout'));},30000);
-            signal.addEventListener('abort',stop,{once:true});
-            audio.onplaying=()=>{speaking=true;setVoiceState('speaking');};
-            audio.onended=()=>done();
-            audio.onerror=()=>done(Error('audio_playback'));
-            audio.play().catch(done);
-          });
-        }finally{
-          stopPaint();
-          URL.revokeObjectURL(url);
-          if(speechRequest===controller)speaking=false;
-        }
-      }
-    }catch{
-      if(!signal.aborted)reason='تعذّر تشغيل الرد الصوتي. الرد الكامل ظاهر كتابة.';
-    }finally{
-      if(speechRequest===controller){
-        speechRequest=undefined;
-        speaking=voiceWaiting=false;
-        finishManualSpeech();
-        queueListening(300);
-        if(reason)get('lina-state').textContent=reason;
-      }
-    }
-  }
-  function reply(text,save=true,manualButton) {
-    if(save)addTurn('assistant',text);
-    voiceWaiting=false;
-    if((!voiceOn&&!manualButton)||!get('lina').open)return;
-    cancelPlayback();
-    text=spokenText(text);
-    if(!text){queueListening();return;}
-    if(manualButton){
-      manualSpeech=manualButton;
-      labelPlayback(manualButton,true);
-    }
-    const useCloud=(cloudVoice||Boolean(manualButton&&cloudReady))&&get('cloud').checked;
-    const voices=window.speechSynthesis?.getVoices().filter(item=>item.localService)||[];
-    const language=/\p{Script=Arabic}/u.test(text)?'ar':'en';
-    if(heartPreview){
-      if(language==='en'&&useCloud)void speakCloud(text,language,true);
-      else{
-        finishManualSpeech();
-        queueListening();
-        get('lina-state').textContent=say('صوت HEART متاح للردود الإنجليزية بعد الموافقة على خدمة الصوت.','HEART voice is available for English replies after consent.');
-      }
-      return;
-    }
-    if(language==='ar'&&useCloud&&!get('lina-output').value){
-      void speakCloud(text,language);
-      return;
-    }
-    const voice=voices.find(item=>item.voiceURI===get('lina-output').value&&item.lang.toLowerCase().startsWith(language))||
-      voices.find(item=>item.lang.toLowerCase().startsWith(language)&&/female|zira|samantha|layla|salma|hala/i.test(item.name))||
-      voices.find(item=>item.lang.toLowerCase().startsWith(language));
-    if(!voice) {
-      if(useCloud){void speakCloud(text,language);return;}
-      finishManualSpeech();
-      get('lina-state').textContent=say('الرد نصي. لا يتوفر صوت محلي لهذه اللغة.','The reply is shown as text. No local voice is available for this language.');
-      queueListening(670);
-      return;
-    }
-    voiceWaiting=true;
-    const sequence=playback;
-    const chunks=text.match(/.{1,150}(?:\s|$)|.{1,150}/gs)||[];
-    function next() {
-      if((!voiceOn&&!manualSpeech)||sequence!==playback)return;
-      const chunk=chunks.shift();
-      if(!chunk){speaking=false;voiceWaiting=false;finishManualSpeech();queueListening(260);return;}
-      const utterance=new SpeechSynthesisUtterance(chunk.trim());
-      utterance.voice=voice;
-      utterance.lang=voice.lang;
-      utterance.rate=Number(get('lina-rate').value)||1;
-      utterance.onend=()=>{if(sequence===playback){clearTimeout(playbackWatchdog);next();}};
-      utterance.onerror=()=>{
-        if(sequence!==playback)return;
-        cancelPlayback();voiceWaiting=false;
-        get('lina-state').textContent='تعذّر إكمال تشغيل الصوت. الرد الكامل ظاهر كتابة.';
-        queueListening();
-      };
-      playbackWatchdog=setTimeout(utterance.onerror,24000);
-      window.speechSynthesis.speak(utterance);
-    }
-    orb.dataset.voice='speaking';
-    speaking=true;
-    setVoiceState('speaking');
-    next();
-  }
-  function queueListening(delay=260) {
-    clearTimeout(voiceTimer);
-    if(!voiceOn || voiceWaiting || muted)return;
-    if(!navigator.onLine){setVoiceState('offline');return;}
-    if(cloudVoice){
-      captureAfter=Math.max(captureAfter,performance.now()+delay);
-      setVoiceState('listening');
-    }
-    else voiceTimer=setTimeout(listen,delay);
-  }
-  function listen() {
-    if (!voiceOn || voiceWaiting || recognition || muted || cloudVoice || !get('lina').open) return;
-    const current=new recognizer();
-    recognition=current;
-    current.lang=/^en/i.test(navigator.language)?'en-US':'ar-SA';
-    if (get('voice-language').value) current.lang=get('voice-language').value;
-    current.interimResults=false;
-    current.continuous=false;
-    let spoken=false;
-    current.onstart=()=>{orb.dataset.voice='listening';setVoiceState('listening');};
-    current.onresult=event=>{
-      const text=event.results[event.resultIndex]?.[0]?.transcript;
-      if(!text || !voiceOn || recognition!==current || spoken)return;
-      spoken=true;
-      reconnectAttempts=0;
-      void send(text,true);
-    };
-    current.onerror=event=>{
-      if(!voiceOn || recognition!==current || event.error==='aborted'||event.error==='no-speech')return;
-      if(event.error==='network'&&(!navigator.onLine||reconnectAttempts++<2)){
-        recognition=null;current.abort();
-        queueListening(1800);
-        return;
-      }
-      stopVoice('تعذّر التعرف على الصوت ('+event.error+'). تقدر تكمل كتابة.');
-    };
-    current.onend=()=>{
-      if(recognition!==current)return;
-      recognition=null;
-      if(!spoken || !voiceWaiting)queueListening(spoken?300:850);
-    };
-    try{current.start();}catch{stopVoice('تعذّر بدء التعرف الصوتي.');}
-  }
-  function stopVoice(message=say('الصوت متوقف. الميكروفون مغلق.','Voice stopped. Microphone is off.')) {
-    voiceEpoch++;
-    captureAfter=reconnectAttempts=0;
-    voiceOn=false; voiceWaiting=false; muted=false;cloudVoice=false; clearTimeout(voiceTimer);
-    transport.stop();
-    clearCapture();
-    setVoiceState('idle');
-    delete orb.dataset.voice;
-    const current=recognition;
-    recognition=null;
-    current?.abort();
-    cancelPlayback();
-    get('voice-start').textContent='جلسة صوتية';
-    get('voice-stop').disabled=true;
-    get('lina-state').textContent=message;
-  }
-  function interruptVoice(){
-    if(omniTask?.state==='running')omniTask.stop.click();
-    cancelPlayback();
-    voiceWaiting=false;
-    queueListening(100);
-  }
-  async function activateVoice(){
-    if(heartPreview){
-      get('lina-state').textContent=say('اختر الإنجليزية لتشغيل محادثة HEART.','Select English for the HEART voice session.');
-      return;
-    }
-    if(voiceOn){interruptVoice();return;}
-    const attempt=++voiceEpoch;
-    get('lina-state').textContent=say('أتحقق من مسار الصوت…','Checking voice availability…');
-    await cloudStatus;
-    if(attempt!==voiceEpoch||!get('lina').open)return;
-    const consent=get('cloud');
-    const useCloud=Boolean(!get('lina-private').checked&&capabilities?.transcription&&navigator.mediaDevices?.getUserMedia&&globalThis.MediaRecorder);
-    if(!useCloud&&!recognizer){stopVoice(say('هذا المتصفح لا يدعم التعرف الصوتي هنا. يمكنك الكتابة.','Speech recognition is unavailable in this browser. You can still type.'));return;}
-    const message=useCloud
-      ? say('هل تسمح باستخدام الميكروفون وإرسال المقاطع المنطوقة للتفريغ والنص وسياق المحادثة لمزوّد لينا؟ إذا لم يتوفر صوت محلي، يُرسل نص الرد إلى خدمة النطق.',
-        'Allow the microphone and send spoken clips for transcription, then send text and conversation context to Lina’s provider? If local speech is unavailable, the reply text goes to the speech provider.')
-      : say('قد يعالج المتصفح صوتك عبر خدمة التعرف التابعة له. هل تسمح بالجلسة؟','Your browser may process audio through its speech recognition service. Start the session?');
-    if(!confirm(message)){stopVoice();return;}
-    get('lina-welcome').hidden=true;
-    if(useCloud)consent.checked=true;
-    const current=++voiceEpoch;
-    voiceOn=true;cloudVoice=useCloud;
-    get('voice-start').textContent='قاطع وتحدث';
-    get('voice-stop').disabled=false;
-    if(useCloud){
-      setVoiceState('waiting');
-      try{
-        if(await transport.start(get('lina-device').value))await listMicrophones();
-      }catch(error){
-        if(current===voiceEpoch)stopVoice(error.name==='NotAllowedError'?'إذن الميكروفون غير متاح. تقدر تكمل كتابة.':'تعذّر تشغيل الميكروفون المحدد.');
-      }
-    }else listen();
-  }
-  let welcomed=false;
-  function showWelcome(){
-    const message=get('lina-welcome');
-    const english=get('voice-language').value==='en-US';
-    message.dir=english?'ltr':'rtl';
-    message.textContent=english?'Hi! I’m Lina, your AI assistant at Saudi Byte. How can I help you today? If you’d like to talk with me, press the microphone.':'هلا والله! أنا لينا، مساعدتك الذكية في سعودي بايت. كيف أقدر أساعدك اليوم؟ إذا حبيت تتكلم معي، اضغط على الميكروفون';
+  function reply(text){
+    return addTurn('assistant',text);
   }
   function openAssistantEntry(){
-    if(intelligence&&intelligencePath()!=='lina')navigateIntelligence('/ai/lina');
-    else openLive();
-    if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();
+    if(intelligencePath()!=='lina')navigateIntelligence('/ai/lina');
+    openLina();
   }
-  function openLive(){
+  function openLina(){
     const dialog=get('lina');
-    dialog.classList.add('lina-live');
-    if(!dialog.open)dialog.show();
-    if(dialog.classList.contains('lina-mini'))setLiveSize('');
-    if(!welcomed){
-      welcomed=true;
-      if(!get('remember').checked&&language==='en')setVoiceLanguage('en-US');
-      showWelcome();
-      get('lina-welcome').hidden=false;
+    if(!dialog.open){
+      dialog.classList.add('lina-live','lina-writing');
+      dialog.show();
+      syncWelcome();
+      get('chat-input').focus();
     }
   }
-  function spokenLanguageCommand(text){
-    const command=text.toLowerCase().normalize('NFKC').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/[.!؟?،,]+/g,' ').replace(/^(?:يا\s+)?(?:لينا|lina)\s+/,'').replace(/\s+/g,' ').trim();
-    const english=/^(?:(?:please|can you|could you)\s+)?(?:switch|change|set|speak|talk)(?:(?: the| your)?(?: voice| spoken)? language)?(?: to| in)? (english|arabic)(?: please)?$/.exec(command);
-    if(english)return english[1]==='english'?'en-US':'ar-SA';
-    const arabic=/^(?:(?:ابيك|ابي|اريد|ممكن|لو سمحتي)\s+)?(?:تغيير|تغيرين|تغيري|غيري?|بدلي?|حولي?|تكلمي?|تتكلمين|تحدثي?|خليك)(?: لغة الصوت| اللغة الصوتية| اللغة| الصوت)?\s*(?:(?:الى|على|لل|ل|ب|بال|بـ)\s*)?(?:ال)?(انجليزي(?:ة)?|انقليزي(?:ة)?|انكليزي(?:ة)?|عربي(?:ة)?|english|arabic)$/.exec(command);
-    if(arabic)return /عربي|arabic/.test(arabic[1])?'ar-SA':'en-US';
-    return null;
+  for(const [name,id] of [['theme','lina-display-theme'],['font','lina-display-font']]){
+    const control=get(id),key='nexus-lina-display-'+name;
+    try{
+      const saved=localStorage.getItem(key);
+      if([...control.options].some(option=>option.value===saved))control.value=saved;
+    }catch{}
+    const apply=()=>get('lina').setAttribute('data-lina-'+name,control.value);
+    control.addEventListener('change',()=>{
+      apply();
+      try{localStorage.setItem(key,control.value);}catch{}
+    });
+    apply();
   }
-  function paintVoiceLanguage(){
-    const english=get('voice-language').value==='en-US';
-    const button=get('lina-voice-language');
-    button.dataset.voiceLanguage=english?'en':'ar';
-    get('lina-voice-current').textContent=english?'English':'العربية';
-    button.setAttribute('aria-pressed',String(english));
-    const label=english?say('لغة الصوت: الإنجليزية. بدّل إلى العربية','Voice language: English. Switch to Arabic'):
-      say('لغة الصوت: العربية. بدّل إلى الإنجليزية','Voice language: Arabic. Switch to English');
-    button.setAttribute('aria-label',label);
-    button.title=label;
-  }
-  function setVoiceLanguage(value){
-    const selector=get('voice-language');
-    if(selector.value===value){paintVoiceLanguage();return;}
-    selector.value=value;
-    selector.dispatchEvent(new Event('change',{bubbles:true}));
-  }
-  get('lina-voice-language').onclick=()=>setVoiceLanguage(get('voice-language').value==='ar-SA'?'en-US':'ar-SA');
-  get('voice-language').addEventListener('change',()=>{
-    paintVoiceLanguage();
-    const english=get('voice-language').value==='en-US', status=get('lina-language-status');
-    status.textContent=english?'Voice language: English':'لغة الصوت: العربية';
-    status.dir=english?'ltr':'rtl';
-    status.hidden=false;
-    if(!get('lina-welcome').hidden)showWelcome();
-    if(!voiceOn)return;
-    if(omniTask?.state==='running')omniTask.stop.click();
-    cancelPlayback();
-    voiceWaiting=false;
-    if(cloudVoice)transport.discardRecording();
-    else if(recognition){const old=recognition;recognition=null;old.abort();}
-    if(!muted)queueListening(200);
-  });
-  paintVoiceLanguage();
-  function refreshVoiceControls(state=liveOrb.dataset.voice){
-    const interrupt=voiceOn&&!muted&&['thinking','transcribing','speaking'].includes(state);
-    const text=!voiceOn?'تشغيل الميكروفون':muted?'إلغاء الكتم':interrupt?'قاطع الرد':'كتم الميكروفون';
-    get('lina-mic').setAttribute('aria-pressed',String(muted));
-    get('lina-mic').querySelector('use').setAttribute('href',muted?'#i-mute':'#i-mic');
-    labelControl('lina-mic',text);
-  }
-  function setLiveSize(size){
-    const dialog=get('lina');
-    dialog.classList.toggle('lina-mini',size==='mini');
-    dialog.classList.toggle('lina-full',size==='full');
-    for(const [id,pressed,off,on] of [
-      ['lina-float',size==='mini','تصغير','تكبير'],['lina-expand',size==='full','ملء النافذة','استعادة الحجم']
-    ]){
-      get(id).setAttribute('aria-pressed',String(pressed));
-      labelControl(id,pressed?on:off);
-    }
-  }
-  function labelControl(id,text){
-    const button=get(id);
-    button.title=translated(text,language);
-    button.querySelector('span').textContent=button.title;
-  }
-  function toggleLivePanel(key,klass,off,on){
-    const button=get(key);
-    const pressed=get('lina').classList.toggle(klass);
-    button.setAttribute('aria-pressed',String(pressed));
-    labelControl(key,pressed?on:off);
-    return pressed;
-  }
-  get('voice-start').onclick=()=>{void activateVoice();};
-  get('lina-mic').onclick=()=>{
-    if(!voiceOn){void activateVoice();return;}
-    if(!muted&&['thinking','transcribing','speaking'].includes(liveOrb.dataset.voice)){interruptVoice();return;}
-    toggleMute();
-  };
-  get('lina-write').onclick=()=>{
-    if(toggleLivePanel('lina-write','lina-writing','عرض المحادثة','إخفاء المحادثة'))get('chat-input').focus();
-  };
   function openLinaSettings(){
     const settings=get('sbi-lina-settings-panel'),prefs=get('lina-preferences');
     if(!settings.open){
@@ -2191,64 +1713,17 @@ import {mountHomeSports} from './home-sports.js';
     }
   }
   get('sbi-lina-settings-panel').addEventListener('close',()=>{get('lina-preferences').open=false;});
-  get('lina-settings').onclick=()=>{
-    if(heartPreview){openLinaSettings();return;}
-    get('lina-preferences').open=toggleLivePanel('lina-settings','lina-settings-open','المزيد من خيارات لينا','إخفاء خيارات لينا');
-  };
+  get('lina-chat-settings').onclick=openLinaSettings;
   get('lina-live-file').onclick=()=>attachment.click();
-  if(heartPreview){
-    for(const id of ['lina-memory','lina-memory-panel','lina-local-model','lina-saudi-voice','lina-output','lina-free-fallback']){
-      const control=get(id);
-      (control.closest('label')||control).hidden=true;
-    }
-    for(const option of get('lina-mode').options){
-      if(['live','memory','agent','vision','search','research'].includes(option.value))option.hidden=true;
-    }
-  }
   get('cloud').addEventListener('change',()=>{
-    if(get('cloud').checked)return;
-    if(omniTask?.state==='running')omniTask.stop.click();
-    if(manualSpeech)cancelPlayback();
-    if(voiceOn)stopVoice('أُوقف الصوت والإرسال إلى المزوّد بعد إلغاء الموافقة.');
+    if(!get('cloud').checked&&omniTask?.state==='running')omniTask.stop.click();
   });
-  function toggleMute(){
-    if(!voiceOn)return;
-    muted=!muted;
-    refreshVoiceControls();
-    if(cloudVoice)transport.setMuted(muted);
-    else if(muted){
-      const current=recognition;recognition=null;current?.abort();
-    }
-    if(muted)setVoiceState('muted');
-    else queueListening();
-  }
-  get('lina-device').onchange=async()=>{
-    if(!voiceOn||!cloudVoice)return;
-    try{await transport.start(get('lina-device').value);transport.setMuted(muted);}
-    catch{stopVoice('تعذّر تشغيل الميكروفون المحدد.');}
-  };
-  get('lina-float').onclick=()=>setLiveSize(get('lina').classList.contains('lina-mini')?'':'mini');
-  get('lina-expand').onclick=()=>setLiveSize(get('lina').classList.contains('lina-full')?'':'full');
-  get('voice-stop').onclick=()=>stopVoice();
-  get('lina-end').onclick=()=>stopVoice();
   get('lina').addEventListener('close',()=>{
     if(get('lina').open)return;
-    stopVoice();
-    get('lina-welcome').hidden=true;
-    get('lina').classList.remove('lina-live','lina-mini','lina-full','lina-writing','lina-settings-open');
-    for(const [id,label] of [['lina-float','تصغير'],['lina-expand','ملء النافذة'],['lina-write','عرض المحادثة'],['lina-settings','المزيد من خيارات لينا']]){
-      get(id).setAttribute('aria-pressed','false');
-      labelControl(id,label);
-    }
     clearCapture();
+    if(intelligencePath()==='lina')navigateIntelligence('/');
   });
-  window.addEventListener('pagehide',()=>{stopVoice();clearCapture();});
-  window.addEventListener('offline',()=>{
-    if(!voiceOn||muted)return;
-    if(cloudVoice)transport.discardRecording();
-    if(!speaking)setVoiceState('offline');
-  });
-  window.addEventListener('online',()=>{if(voiceOn)queueListening();});
+  window.addEventListener('pagehide',clearCapture);
   myByte=mountMyByte({get,node,say,contents});
   cleanUI=cleanTools({
     myByte,hideCode:heartPreview,
@@ -2263,12 +1738,7 @@ import {mountHomeSports} from './home-sports.js';
       get('chat-input').focus();
     }
   });
-  get('nexus-language').addEventListener('click',()=>{
-    refreshVoiceControls();paintVoiceLanguage();renderCloudNote();
-    if(!get('lina-welcome').hidden)showWelcome();
-    const state=liveOrb.dataset.voice, status=get('lina-state');
-    if(state&&[stateLabels[state],englishVoiceStates[state]].includes(status.textContent))status.textContent=(language==='en'?englishVoiceStates:stateLabels)[state];
-  });
+  get('nexus-language').addEventListener('click',renderCloudNote);
   if(heartPreview){
     for(const link of document.querySelectorAll('[data-sbi-nav]'))link.hidden=false;
     const brand=document.querySelector('.top .brand');
@@ -2278,49 +1748,15 @@ import {mountHomeSports} from './home-sports.js';
     logo.width=139;logo.height=64;
     brand.append(node('span','SAUDI BYTE'));
     document.body.dataset.sbiEnabled='true';
-    document.querySelector('[data-sbi-legacy-entry]').hidden=true;
-    document.querySelector('.sbi-home-entry').hidden=false;
-    const headerAssistant=get('header-assistant');
-    const dialog=get('lina');
-    const heading=dialog.querySelector('.sbi-chat-head');
-    const headerActions=node('div','','sbi-chat-header-actions');
-    heading.append(headerActions);
-    headerActions.append(heading.querySelector('.sbi-chat-back'),get('lina-orb-options'));
-    const session=dialog.querySelector('.sbi-chat-session');
-    session.append(get('voice-stop'),get('lina-end'));
-    const attach=get('sbi-lina-attach');
-    attach.hidden=false;
-    const refreshEntry=()=>{
-      const active=dialog.dataset.realtimeSession==='active';
-      headerAssistant.classList.toggle('sbi-header-active',active);
-      headerAssistant.setAttribute('aria-label',active
-        ?say('ارجع إلى جلسة لينا النشطة','Return to the active Lina session')
-        :say('افتح محادثة الصوت في SB INTELLIGENCE','Open SB INTELLIGENCE voice chat'));
-    };
-    new MutationObserver(refreshEntry).observe(dialog,{attributes:true,attributeFilter:['data-realtime-session']});
-    get('nexus-language').addEventListener('click',refreshEntry);
-    refreshEntry();
-    const oldCodeOption=get('lina-mode').querySelector('[value=code]');
-    if(oldCodeOption)oldCodeOption.hidden=true;
-    let voiceChoiceSet=false;
-    const openIntelligenceLina=()=>{
-      openLive();
-      if(!get('lina').classList.contains('lina-writing'))get('lina-write').click();
-      if(!voiceChoiceSet){
-        voiceChoiceSet=true;
-        if(get('voice-language').value!=='en-US')setVoiceLanguage('en-US');
-      }
-    };
     intelligence=mountIntelligence({
-      get,say,show,navigate:navigateIntelligence,openLina:openIntelligenceLina,
-      canChat:()=>Boolean(cloudReady),imageWorkflow,linaImageContext,openLinaSettings,attachLina:linaFileUI.select,
+      get,say,show,navigate:navigateIntelligence,openLina,
+      linaImageContext,openLinaSettings,attachLina:linaFileUI.select,
       runHealth:async()=>{
         const task=scan(false);
         await task.settled;
         return task.state==='done'?get('health-result').textContent:null;
       },
       setLinaThread:messages=>{
-        if(get('lina').dataset.realtimeSession==='active')get('lina-end').click();
         typedSiteRequest?.abort();typedSiteContext=undefined;
         linaFileUI.clear();
         releaseImages();
@@ -2332,7 +1768,6 @@ import {mountHomeSports} from './home-sports.js';
       },
 
     });
-    document.addEventListener('sbi-voice-level',event=>intelligence?.reportWave(event.detail));
     syncSection();
   }
   mountHomeSports({get,node,say});

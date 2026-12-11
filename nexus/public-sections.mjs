@@ -8,7 +8,7 @@ export const publicSections = [
   ['upcoming','الألعاب القادمة','Upcoming games'],
   ['guides','الشروحات والأخبار','Guides and news'],
   ['health','صحة الجهاز','Device health'],
-  ['movies','المشاهدة والترفيه','Watch & Entertainment'],
+  ['movies','معلومات الأفلام والمسلسلات','Film and Series Information'],
   ['anime','معلومات الأنمي','Anime Information'],
   ['tv','التلفزيون المباشر','Live TV'],
   ['themes','الثيمات','Themes'],

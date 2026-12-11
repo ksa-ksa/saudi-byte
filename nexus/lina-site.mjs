@@ -11,8 +11,7 @@ const routes=Object.freeze({
   speed:{label:'Connection speed test',hash:'#page=speed'},
   movies:{label:'Movies',hash:'#section=movies&view=movie'},
   series:{label:'Series',hash:'#section=movies&view=series'},
-  builds:{label:'PC builds',hash:'#section=lab&tool=sb-builder'},
-  watch:{label:'Official Watch',hash:'#section=movies'}
+  builds:{label:'PC builds',hash:'#section=lab&tool=sb-builder'}
 });
 const synonyms={
   homepage:/^(?:home|home page|homepage|الرئيسية|الصفحة الرئيسية)$/,
@@ -30,17 +29,12 @@ const synonyms={
   series:/^(?:series|tv shows|series information|المسلسلات)$/,
   anime:/^(?:anime|anime information|الأنمي|الانمي)$/,
   builds:/^(?:pc builds?|computer builds?|pc builder|build a pc|تجميعات الكمبيوتر|بناء تجميعة)$/,
-  watch:/^(?:official watch|watch library|entertainment|المشاهدة)$/,
   games:/^(?:games|الألعاب)$/,
   apps:/^(?:software(?: and downloads)?|apps|البرامج)$/,
   health:/^(?:device health|صحة الجهاز)$/,
   tv:/^(?:live tv|التلفزيون المباشر)$/
 };
 const normalize=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-
-export function normalizeLinaTranscript(text){
-  return text.replace(/\bsaudi[ -]+(?:bytes?|bites?|bights?)\b/gi,'Saudi Byte');
-}
 
 function sectionId(text){
   return Object.keys(synonyms).find(id=>synonyms[id].test(text))??
@@ -94,28 +88,11 @@ function titles(item){
     [item?.title?.english,item?.title?.romaji,item?.title?.native];
 }
 
-function officialFilmTitles(snapshot){
-  const vault=snapshot.screeningVault;
-  const stored=Date.parse(vault?.validUntil)>Date.now()&&Array.isArray(vault.collections)?vault.collections:[];
-  const additional=Array.isArray(snapshot.collections)?snapshot.collections:[];
-  const observed=new Map();
-  for(const row of [...stored,...additional]){
-    if(row?.sourceEligible!==true||row.individual!==true||!row.sampleEpisode?.id||
-      row.sampleEpisode.short||row.sampleEpisode.isEpisode)continue;
-    const groups=Array.isArray(row.groups)?row.groups:[row.group];
-    if(!groups.some(group=>group==='movies'||group==='anime-movies'))continue;
-    const title=typeof row.title==='string'?row.title.replace(/[\r\n\t]/g,' ').trim().slice(0,100):'';
-    const key=normalize(title);
-    if(key&&!observed.has(key))observed.set(key,title);
-  }
-  return [...observed.values()].slice(0,10);
-}
-
 const routeArabic=new Map([
   ...[...publicSections,homeSection].map(([,ar,en])=>[en,ar]),
   ['Home','الرئيسية'],['Specs and drivers','المواصفات والتعريفات'],['Game compatibility','توافق الألعاب'],
   ['Hardware comparison','مقارنة القطع'],['Connection speed test','اختبار سرعة الاتصال'],
-  ['Movies','الأفلام'],['Series','المسلسلات'],['Official Watch','المشاهدة الرسمية']
+  ['Movies','الأفلام'],['Series','المسلسلات']
 ]);
 
 export function renderLinaSiteControls(site,{dialog,chat,after,isCurrent=()=>dialog.open}){
@@ -186,20 +163,7 @@ export async function answerLinaSite(question,signal,request=fetch,previous){
   if(match.kind==='browserLimit')return {text:arabic
     ?'المتصفح ما يقدر يقرأ حرارة المعالج أو بطاقة الرسومات أو سجلات النظام المحمية. ما تحتاج تعطي صلاحيات مسؤول.'
     :'The browser cannot read CPU or GPU temperatures or protected system logs. You do not need to provide an administrator password.'};
-  if(match.kind==='watchMovies'){
-    const route=routes.watch;
-    try{
-      const snapshot=await readPublic('/api/sb-watch-sources',signal,request);
-      if(snapshot?.storage!=='supabase'||snapshot.stale!==false)throw Error('No fresh public watch snapshot');
-      const films=officialFilmTitles(snapshot);
-      return {text:films.length
-        ?'These films are listed in Saudi Byte Official Watch with an eligible source:\n'+films.join('\n')+'\nPlayback may vary by provider.'
-        :'No films with an eligible source appear in the current Official Watch snapshot.',route};
-    }catch{
-      signal.throwIfAborted();
-      return {text:'I could not verify the current Official Watch film list.',route};
-    }
-  }
+  if(match.kind==='watchMovies')return {text:arabic?'البث المتاح داخل سعودي بايت موجود في صفحة التلفزيون المباشر.':'In-site live broadcasts are in Live TV.',route:routes.tv};
   if(match.kind==='recommend'){
     const route=routes.movies;
     try{
@@ -213,7 +177,7 @@ export async function answerLinaSite(question,signal,request=fetch,previous){
       return {text:'I could not reach the public film catalogue right now.',route};
     }
   }
-  if(match.kind==='model')return {text:'This voice session uses Groq for conversation, Whisper for transcription, and Kokoro HEART for speech. I cannot verify the exact conversation model from this session.'};
+  if(match.kind==='model')return {text:'Lina uses the site’s configured text conversation provider. I cannot verify the exact model from this conversation.'};
   if(match.kind==='family')return {text:'Family and Kids is not a separate section. Film filters are available in the Movies catalogue.',route:routes.movies};
   if(match.kind==='unknownSection')return {text:'I could not match that to a supported public section on Saudi Byte. Ask me to list the public sections.',unmatchedSection:true};
   const route=routes[match.section];
@@ -225,18 +189,13 @@ export async function answerLinaSite(question,signal,request=fetch,previous){
   const query=new URLSearchParams({q:match.title});
   if(match.section!=='anime'){query.set('type',match.section==='movies'?'movie':'series');query.set('lang','en');}
   const catalogue=match.section==='anime'?'/api/sb-anime-catalog':'/api/sb-cinema-catalog';
-  const calls=[readPublic(catalogue+'?'+query,signal,request)];
-  if(match.watch)calls.push(readPublic('/api/sb-watch-sources',signal,request));
-  const [metadata,watch]=await Promise.allSettled(calls);
+  const [metadata]=await Promise.allSettled([readPublic(catalogue+'?'+query,signal,request)]);
   signal.throwIfAborted();
   const equal=value=>typeof value==='string'&&normalize(value)===normalize(match.title);
   const catalogueItems=metadata.status==='fulfilled'?
     (match.section==='anime'?metadata.value?.data?.Page?.media:metadata.value?.items):null;
   const item=Array.isArray(catalogueItems)?catalogueItems.find(row=>titles(row).some(equal)):undefined;
-  const sources=watch?.status==='fulfilled'&&watch.value?.storage==='supabase'&&watch.value.stale===false?watch.value.collections:null;
-  const listing=Array.isArray(sources)?sources.find(row=>row?.sourceEligible===true&&row?.sampleEpisode&&titles(row).some(equal)):undefined;
-  const label=(titles(listing??item).find(equal)??match.title).replace(/[\r\n\t]/g,' ').slice(0,100);
-  if(listing)return {text:`${label} is listed in Official Watch. I have not verified that the player works right now.`,route:routes.watch,context:match};
+  const label=(titles(item).find(equal)??match.title).replace(/[\r\n\t]/g,' ').slice(0,100);
   if(item)return {text:`${label} is listed in the ${route.label} catalogue. That listing does not confirm that it can be played here.`,route,context:match};
   if(!Array.isArray(catalogueItems))return {text:`I could not verify ${label} in the public catalogue right now.`,route,context:match};
   return {text:`I found no exact public catalogue match for ${label}. I cannot confirm playback here.`,route,context:match};

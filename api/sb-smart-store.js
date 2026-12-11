@@ -24,6 +24,10 @@ async function catalog(){
   return pending;
 }
 module.exports=async(req,res)=>{
+  if(process.env.SB_SMART_STORE_ENABLED!=='1'){
+    res.setHeader('Cache-Control','no-store');
+    return res.status(503).json({error:'store_paused'});
+  }
   if(req.method!=='GET'){
     res.setHeader('Allow','GET');return res.status(405).json({error:'method'});
   }

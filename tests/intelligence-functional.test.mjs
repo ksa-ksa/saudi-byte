@@ -8,14 +8,14 @@ import free from '../lib/intelligence-free-tools.cjs';
 
 test('natural commands route to separate tools with explicit translation targets',()=>{
  assert.deepEqual(toolIntent('يا لينا، ترجمي إلى الفرنسية: صباح الخير'),{kind:'translate',target:'fr',text:'صباح الخير'});
- assert.deepEqual(toolIntent('Majed, translate مرحبا into English'),{kind:'translate',target:'en',text:'مرحبا'});
+ assert.deepEqual(toolIntent('Lina, translate مرحبا into English'),{kind:'translate',target:'en',text:'مرحبا'});
  assert.equal(toolIntent('ابحث في الإنترنت عن WebGL').kind,'search');
  assert.equal(toolIntent('بحث موسع عن WebGL').kind,'research');
  assert.equal(toolIntent('Lina, please run a health check on my computer, analyze its performance').kind,'health');
  assert.equal(toolIntent('Open the anime section on Saudi Byte'),null);
  assert.equal(toolIntent('حللي الصورة').kind,'vision');
  assert.equal(toolIntent('حلّلي لي هذي الصورة').kind,'vision');
- assert.equal(toolIntent('ماجد، حلل هالصورة').kind,'vision');
+ assert.equal(toolIntent('لينا، حلل هالصورة').kind,'vision');
  assert.equal(toolIntent('اصنعي صورة لمنارة'),null);
 });
 

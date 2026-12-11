@@ -2,7 +2,7 @@ const tools=[
   ['sports','مباريات كرة القدم','Football matches','رياضة مباريات كرة قدم الدوري السعودي الخليجي العالمي sports football'],
   ['my-byte','مساحتي والمفضلة','My Byte and favorites','تقويم تنبيهات المفضلة سجل التصفح calendar alerts favorites'],
   ['tools','مركز الأدوات','Tools center','سرعة الاتصال أدوات سعودي بايت تشخيص توافق جهاز toolbox speed tools'],
-  ['lina','لينا OMNI','Lina OMNI','مساعد ذكاء صوت كتابة assistant voice chat'],
+  ['lina','لينا','Lina','مساعد ذكاء كتابة assistant text chat'],
   ['health','مركز صحة الجهاز','Device health','فحص المعالج الذاكرة graphics CPU memory'],
   ['blackbox','مركز تشخيص الأعطال','Crash diagnosis center','الصندوق الأسود بلاك بوكس BLACK BOX BYTE PRO شاشة زرقاء رمز خطأ عطل لعبة سجل الأعطال تقارير logs bsod crash error'],
   ['radar','GLOBAL RADAR','GLOBAL RADAR','الرادار حالة الخدمات status outages'],

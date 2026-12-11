@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {publicSections,homeSection} from '../nexus/public-sections.mjs';
-import {answerLinaSite,normalizeLinaTranscript} from '../nexus/lina-site.mjs';
+import {answerLinaSite} from '../nexus/lina-site.mjs';
 
 const signal=()=>new AbortController().signal;
 const noFetch=()=>assert.fail('This answer does not need any lookup');
@@ -20,29 +20,17 @@ test('the section reply and confirmation target use the actual public route',asy
   assert.equal((await answerLinaSite('Open https://example.com',signal(),noFetch)).route,undefined);
 });
 
-test('exact public titles are informational unless supported by a fresh official watch listing',async()=>{
+test('exact public titles use the catalogue without calling the retired streaming API',async()=>{
   const question='Can I watch the movie Paddington 2 here?';
-  const mock=(metadata,watch)=>async path=>{
+  const catalogue=items=>async path=>{
     const u=new URL(path,'https://example.invalid');
-    assert.equal(u.origin,'https://example.invalid');
-    if(u.pathname==='/api/sb-cinema-catalog'){
-      assert.equal(u.searchParams.get('q'),'Paddington 2');
-      assert.equal(u.searchParams.get('type'),'movie');
-      return Response.json({items:metadata});
-    }
-    assert.equal(u.pathname,'/api/sb-watch-sources');
-    assert.equal(u.search,'');
-    return Response.json(watch);
+    assert.equal(u.pathname,'/api/sb-cinema-catalog');
+    assert.equal(u.searchParams.get('q'),'Paddington 2');
+    assert.equal(u.searchParams.get('type'),'movie');
+    return Response.json({items});
   };
-  const nearby=[{title:'Paddington'},{title:'Paddington 3'}], exact=[{title:'Paddington 2'}];
-  const sources={storage:'supabase',stale:false,collections:[{title:'Paddington 2',sourceEligible:true,sampleEpisode:{}}]};
-  const noMatch=await answerLinaSite(question,signal(),mock(nearby,{...sources,stale:true}));
-  assert.match(noMatch.text,/no exact public catalogue match/);
-  const info=await answerLinaSite(question,signal(),mock(exact,{...sources,stale:true}));
-  assert.match(info.text,/does not confirm that it can be played/);
-  const official=await answerLinaSite(question,signal(),mock([],sources));
-  assert.equal(official.route.hash,'#section=movies');
-  assert.match(official.text,/not verified that the player works/);
+  assert.match((await answerLinaSite(question,signal(),catalogue([{title:'Paddington'}]))).text,/no exact public catalogue match/);
+  assert.match((await answerLinaSite(question,signal(),catalogue([{title:'Paddington 2'}]))).text,/does not confirm that it can be played/);
 });
 
 test('catalogue failures are reported as unknown availability',async()=>{
@@ -71,12 +59,12 @@ test('confirmation and availability follow-ups resolve only from a previous grou
   const activity=[];
   const request=async path=>{
     activity.push(path);
-    return Response.json(path.startsWith('/api/sb-watch-sources')?{storage:'supabase',stale:false,collections:[]}:{items:[{title:'Paddington 2'}]});
+    return Response.json({items:[{title:'Paddington 2'}]});
   };
   const result=await answerLinaSite('Find movie Paddington 2',signal(),request);
   assert.equal(activity.length,1);
   assert.match((await answerLinaSite('Can I watch it here?',signal(),request,result.context)).text,/does not confirm that it can be played/);
-  assert.equal(activity.length,3);
+  assert.equal(activity.length,2);
 });
 
 test('site film recommendations quote matching catalogue results and never invent titles',async()=>{
@@ -102,11 +90,6 @@ test('PC checks require an action and do not claim unavailable system readings',
   assert.equal((await answerLinaSite('Open speed test',signal(),noFetch)).route.hash,'#page=speed');
 });
 
-test('only known brand transcription mistakes are corrected',()=>{
-  assert.equal(normalizeLinaTranscript('Search Saudi Bite, then open Sony.'),'Search Saudi Byte, then open Sony.');
-  assert.equal(normalizeLinaTranscript('Saudi Arabia and eight bytes'), 'Saudi Arabia and eight bytes');
-});
-
 test('exact production-preview commands are understood after the Lina salutation',async()=>{
   const health='Lina, please run a health check on my computer, analyze its performance, and show me a detailed report of the available hardware and system information.';
   const anime='Lina, please open the anime section on Saudi Byte.';
@@ -115,26 +98,7 @@ test('exact production-preview commands are understood after the Lina salutation
   assert.equal(await answerLinaSite('Lina, do not run a health check on my computer.',signal(),noFetch),null);
 });
 
-test('the exact current-watch request lists only eligible full films in the public snapshot',async()=>{
-  const question='Lina, what movies are currently available to watch on Saudi Byte? Show me the results.';
-  const film=(title,extra={})=>({title,group:'movies',individual:true,sourceEligible:true,sampleEpisode:{id:'test-source'},...extra});
-  const vault={validUntil:'2999-12-08T02:00:00Z',collections:[film('Christmas for the Soul'),film('Yiorgos of Kedros'),film('Broken Buckets')]};
-  const snapshot={storage:'supabase',stale:false,screeningVault:vault,collections:[
-    film('Pendatang'),film('Series row',{individual:false}),film('Anime series',{group:'anime-series'}),
-    film('Short',{sampleEpisode:{id:'short',short:true}}),film('Episode',{sampleEpisode:{id:'episode',isEpisode:true}}),
-    film('Unverified',{sourceEligible:false}),film('Missing source',{sampleEpisode:{}}),film('pendatang')
-  ]};
-  const request=(data,status=200)=>async path=>{
-    assert.equal(path,'/api/sb-watch-sources');
-    return Response.json(data,{status});
-  };
-  const films=await answerLinaSite(question,signal(),request(snapshot));
-  assert.equal(films.route.hash,'#section=movies');
-  assert.match(films.text,/Christmas for the Soul\nYiorgos of Kedros\nBroken Buckets\nPendatang/);
-  assert.doesNotMatch(films.text,/Series row|Anime series|Short|Episode|Unverified|Missing source/i);
-  assert.match(films.text,/Playback may vary/);
-  assert.match((await answerLinaSite(question,signal(),request({...snapshot,stale:true}))).text,/could not verify/);
-  assert.match((await answerLinaSite(question,signal(),request(snapshot,503))).text,/could not verify/);
-  const expired=await answerLinaSite(question,signal(),request({...snapshot,screeningVault:{...vault,validUntil:'2000-01-01'}}));
-  assert.doesNotMatch(expired.text,/Christmas for the Soul/);
+test('in-site watch requests are routed to Live TV',async()=>{
+  const result=await answerLinaSite('Lina, what movies are currently available to watch on Saudi Byte? Show me the results.',signal(),noFetch);
+  assert.equal(result.route.hash,'#section=tv');
 });

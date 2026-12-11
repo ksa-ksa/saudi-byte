@@ -1,4 +1,4 @@
-'use strict';const {execFileSync}=require('node:child_process');const run=(args,cmd=process.execPath)=>execFileSync(cmd,args,{stdio:'inherit'});run(['scripts/test-lina-expression-v3.cjs']);run(['--check','assets/sb-smart-experience.js']);run(['--check','api/sb-cinema-catalog.js']);run(['--check','api/sb-anime-catalog.js']);run(['--check','assets/sb-anime-catalog-lazy.js']);run(['--check','assets/sb-anime-watch.js']);run(['scripts/test-smart-experience.cjs']);run(['--check','assets/dhlive-preview/sb-dh-adapter.js']);run(['--check','scripts/build-dhlive-preview.cjs']);run(['--check','assets/admin/admin.js']);run(['--check','assets/requirements941-app.js']);run(['run','build'],'npm');run(['scripts/build-dhlive-preview.cjs']);run(['scripts/build-premiere.cjs']);run(['scripts/build-trust-v3.cjs']);run(['scripts/test-admin-isolation.cjs']);run(['scripts/test-trust-v3.cjs']);
+'use strict';const {execFileSync}=require('node:child_process');const run=(args,cmd=process.execPath)=>execFileSync(cmd,args,{stdio:'inherit'});run(['--check','assets/sb-smart-experience.js']);run(['--check','api/sb-cinema-catalog.js']);run(['--check','api/sb-anime-catalog.js']);run(['--check','assets/sb-anime-catalog-lazy.js']);run(['scripts/test-smart-experience.cjs']);run(['--check','assets/admin/admin.js']);run(['--check','assets/requirements941-app.js']);run(['run','build'],'npm');run(['scripts/build-premiere.cjs']);run(['scripts/build-trust-v3.cjs']);run(['scripts/test-admin-isolation.cjs']);run(['scripts/test-trust-v3.cjs']);
 
 /* Temporary PC Care distribution pause. Keep source and installer intact for later review. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
@@ -16,11 +16,6 @@ function home(s){
  assert(!s.includes(installer),'Homepage download remains');
  return s;
 }
-function assistant(s){
- s=replaceRequired(s,/<a class="sbpc-download"[^>]*>[\s\S]*?<\/a>/,'<p role="status">PC Care BETA downloads are temporarily unavailable.</p>','assistant download');
- s=s.replaceAll('Open PC Care BETA on your PC and choose the requested scan. If not installed, download it below.','If already installed, you may import an existing report. New PC Care downloads are paused.');
- assert(!s.includes(installer),'Assistant download remains');return s;
-}
 function trustPage(s){
  s=replaceRequired(s,/<section id="pc-care">[\s\S]*?<\/section>/,'<section id="pc-care"><h2>PC Care</h2><p>التحميل متوقف مؤقتًا. البرنامج تحت المراجعة.</p></section>','trust section');
  s=s.replaceAll('Download the unsigned PC Care beta from the official site. Keep antivirus enabled and check the file before running it. The optional checksum above verifies file integrity, not malware safety.','PC Care downloads are paused while the program is under review. Keep antivirus enabled.');
@@ -28,7 +23,7 @@ function trustPage(s){
 }
 function edit(name,fn){const file=path.join(out,name);fs.writeFileSync(file,fn(fs.readFileSync(file,'utf8')));}
 function pausePcCare(){
- edit('index.html',home);edit('ai-assistant.html',assistant);edit('trust.html',trustPage);
+ edit('index.html',home);edit('trust.html',trustPage);
  edit('terms.html',s=>s.replace(/PC Care BETA غير معتمد[\s\S]*? قبل التشغيل\./,'تحميل PC Care متوقف مؤقتًا لحين اكتمال المراجعة.'));
  edit('privacy.html',s=>s.replace('الفحص الحقيقي يتطلب تطبيق Windows منفصلًا وتشغيله بموافقتك.','الفحص المحلي الكامل يتطلب برنامجًا منفصلًا. تحميل PC Care متوقف مؤقتًا.'));
  edit('about.html',s=>s.replace('مختبر الأداء وفحص الجهاز وPC Care BETA قيد التطوير.','مختبر الأداء وفحص الجهاز قيد التطوير. تحميل PC Care متوقف مؤقتًا.'));
@@ -74,7 +69,7 @@ if (process.env.VERCEL_ENV !== 'production') {
 run(["scripts/build-section-guides.cjs"]);
 
 // Final post-generation regression checks with the production CSP, isolated network fixtures.
-for(const file of ["assets/sb-cinematic-home.js","assets/sb-ai-navigation.js","assets/sb-ai-beta.js","assets/sb-ai-lite.js","api/csp-report.js"])run(["--check",file]);
+for(const file of ["assets/sb-cinematic-home.js","assets/sb-ai-navigation.js","api/csp-report.js"])run(["--check",file]);
 run(["scripts/test-scan-audit.cjs"]);
 
 // Install the Nexus entry page after the existing build and regression checks.

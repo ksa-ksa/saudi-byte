@@ -3,14 +3,10 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {strFromU8,unzipSync} from 'fflate';
 import {officeFile} from '../nexus/intelligence-files.js';
-import {intelligenceRoutes,majedLocalReply} from '../nexus/intelligence.js';
+import {intelligenceRoutes} from '../nexus/intelligence.js';
 
-test('Majed gives local analytical guidance and discloses browser limits',()=>{
-  assert.match(majedLocalReply('Hello Majed',true),/Majed/);
-  assert.match(majedLocalReply('Does my GPU support this PC build?',true),/CPU, GPU, RAM/);
-  assert.match(majedLocalReply('Diagnose 0xC0000005',true),/0xC0000005/i);
-  assert.match(majedLocalReply('Read my CPU temperature',true),/cannot read hardware temperatures/i);
-  assert.equal(majedLocalReply('Explain photosynthesis',true),'');
+test('Lina opens directly and SB SPACE has its own route',()=>{
+  assert.deepEqual(intelligenceRoutes,{'/ai':'lina','/ai/lina':'lina','/ai/space':'space'});
 });
 
 test('Office exports encode untrusted text and never turn a spreadsheet cell into a formula',()=>{
@@ -45,15 +41,15 @@ test('the three routes are scoped to the preview and retain restrictive settings
     assert(!host.test('saudi-byte.vercel.app'));
     assert(!host.test(allowed+'.elsewhere'));
     const header=config.headers.find(row=>row.source===path&&row.has);
-    assert.match(header.headers.find(h=>h.key==='Permissions-Policy').value,/microphone=\(self\)/);
-    assert(config.headers.some(row=>row.source===path&&row.missing&&row.headers.some(h=>h.value.includes('microphone=()'))));
+    assert.match(header.headers.find(h=>h.key==='Permissions-Policy').value,/microphone=\(\)/);
+    assert(host.test('saudi-99-k3800cw3p-saudi-byte.vercel.app'));
   }
 });
 
 
 test('image requests distinguish creation, contextual edits, and ordinary chat in both languages',async()=>{
   const {imageIntent}=await import('../nexus/intelligence-image.mjs');
-  for(const prompt of ['صممي لي سيارة سوداء رياضية في مدينة مستقبلية','يا لينا، أنشئي صورة لمنارة','Can you make an illustration of a coastline?','Majed, draw a lighthouse','أبغى صورة لمنارة','I would like an image of a lighthouse'])assert.equal(imageIntent(prompt),'generate',prompt);
+  for(const prompt of ['صممي لي سيارة سوداء رياضية في مدينة مستقبلية','يا لينا، أنشئي صورة لمنارة','Can you make an illustration of a coastline?','Lina, draw a lighthouse','أبغى صورة لمنارة','I would like an image of a lighthouse'])assert.equal(imageIntent(prompt),'generate',prompt);
   for(const prompt of ['خليها زرقاء','اجعل الخلفية سوداء','Make it monochrome','Remove the tower from the image'])assert.equal(imageIntent(prompt,{hasImage:true}),'edit',prompt);
   assert.equal(imageIntent('عدّلي الصورة السابقة'), 'edit');
   assert.equal(imageIntent('Edit the previous image'), 'edit');

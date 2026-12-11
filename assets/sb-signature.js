@@ -30,7 +30,7 @@ const defs=[
  {id:'tv',items:[['tv','جميع القنوات','All channels','channel','all'],...[
  ['أخبار عربية','Arabic news','arabic'],['أخبار عالمية','World news','world'],['قنوات دينية','Religious channels','religion'],['أفلام','Films','films'],['مسلسلات','Series','series'],['أنمي','Anime','anime']
  ].map(([ar,eng,k])=>['tv',ar,eng,'channel',k])]},
- {id:'anime',items:[['anime','مكتبة المشاهدة الرسمية','Official watch library','click','sb-aw-tab-watch'],['anime','معلومات الأنمي','Anime information','anime-type','all']]},
+ {id:'anime',items:[['anime','معلومات الأنمي','Anime information','anime-type','all']]},
  {id:'movies',items:[['movies','مكتبة السينما','Cinema library']]},
  {id:'themes',items:[['themes','ثيمات الكمبيوتر','PC themes']]}
 ];
@@ -38,7 +38,7 @@ function selectChild(item){const [key,ar,eng,filter,value]=item;const target=ori
  const section=target.dataset.p;let listener;
  const apply=()=>{if(!filter)return;if(filter==='channel'){const select=$('sb-tv-category');if(select){select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}))}return}
  if(filter==='click'){$(value)?.click();return}
- if(filter==='anime-type'){$('sb-aw-tab-news')?.click();document.querySelector('#anime [data-sb-anime-type="'+value+'"]')?.click();return}
+ if(filter==='anime-type'){document.querySelector('#anime [data-sb-anime-type="'+value+'"]')?.click();return}
  const el=$(filter);if(el&&[...el.options].some(o=>o.value===value)){el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));}
  };
  if(filter){listener=e=>{if(e.detail?.id!==section)return;window.removeEventListener('sb-page-opened',listener);apply()};window.addEventListener('sb-page-opened',listener);setTimeout(()=>window.removeEventListener('sb-page-opened',listener),20000)}

@@ -381,36 +381,16 @@ const crops=[
 const root=path.resolve(__dirname,'..'),out=path.join(root,'public'),dir=path.join(out,'assets','sb-opt-v2');
 async function main(){
  await fs.rm(out,{recursive:true,force:true});await fs.mkdir(out,{recursive:true});
- for(const name of ['index.html','admin.html','ai-assistant.html','SAUDI-BYTE-PC-Care-Beta-Setup.exe','manifest.webmanifest','offline.html','robots.txt','sitemap.xml','sw.js','assets'])await fs.cp(path.join(root,name),path.join(out,name),{recursive:true});
+ for(const name of ['index.html','admin.html','SAUDI-BYTE-PC-Care-Beta-Setup.exe','manifest.webmanifest','offline.html','robots.txt','sitemap.xml','sw.js','assets'])await fs.cp(path.join(root,name),path.join(out,name),{recursive:true});
  const {execFileSync}=require('node:child_process');
- const kokoroDir=path.join(out,'assets','kokoro-v1');await fs.rm(path.join(out,'assets','nabra'),{recursive:true,force:true});await fs.rm(kokoroDir,{recursive:true,force:true});await fs.mkdir(kokoroDir,{recursive:true});
- const ortDir=path.join(kokoroDir,'ort');await fs.mkdir(ortDir,{recursive:true});const ortSource=path.join(root,'node_modules','onnxruntime-web','dist');for(const name of await fs.readdir(ortSource))if(/^ort-wasm-simd-threaded\.(wasm|mjs)$/.test(name))await fs.copyFile(path.join(ortSource,name),path.join(ortDir,name));if(!(await fs.readdir(ortDir)).some(n=>n.endsWith('.wasm')))throw Error('Missing CPU WASM');
- const kokoroRev='1939ad2a8e416c0acfeecc08a694d14ef25f2231';
- const kokoroBase='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/'+kokoroRev+'/';
- const getAsset=(url,file)=>execFileSync('curl',['-fLsS','--retry','2','--connect-timeout','20','--max-time','180',url,'-o',file],{stdio:'inherit'});
- getAsset(kokoroBase+'onnx/model_quantized.onnx',path.join(kokoroDir,'model.onnx'));
- const hash=require('node:crypto').createHash('sha256').update(await fs.readFile(path.join(kokoroDir,'model.onnx'))).digest('hex');
- if(hash!=='fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478')throw Error('Kokoro checkpoint hash mismatch');
- getAsset(kokoroBase+'tokenizer.json',path.join(kokoroDir,'vocab.json'));
- const kv=JSON.parse(await fs.readFile(path.join(kokoroDir,'vocab.json'),'utf8'));if(!kv.model?.vocab||!Number.isInteger(kv.model.vocab[' ']))throw Error('Kokoro vocabulary missing');
- for(const id of ["af_heart","af_bella","af_nicole","af_sarah","af_nova","af_alloy","af_aoede","af_jessica","af_kore","af_river","af_sky","bf_emma","bf_isabella","bf_alice","bf_lily"]){const file=path.join(kokoroDir,id+'.bin');getAsset(kokoroBase+'voices/'+id+'.bin',file);if((await fs.stat(file)).size!==522240)throw Error('Invalid Kokoro voice '+id);}
- await require('esbuild').build({entryPoints:[path.join(root,'scripts','kokoro-worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',outfile:path.join(kokoroDir,'worker.mjs'),minify:true,legalComments:'linked',external:['node:*','fs','path','module','url','worker_threads','crypto'],loader:{'.wasm':'file'}});
- await fs.copyFile(path.join(root,'scripts','kokoro-LICENSE.txt'),path.join(kokoroDir,'LICENSE'));
- await fs.copyFile(path.join(root,'scripts','kokoro-phonemize.mjs'),path.join(kokoroDir,'phonemize-source.mjs'));
- const phDir=path.join(root,'node_modules','phonemizer');for(const name of await fs.readdir(phDir))if(/^(license|copying)/i.test(name))await fs.copyFile(path.join(phDir,name),path.join(kokoroDir,'phonemizer-'+name));
- await fs.writeFile(path.join(kokoroDir,'NOTICE.txt'),'Kokoro-82M by hexgrad, Apache-2.0. ONNX model: onnx-community/Kokoro-82M-v1.0-ONNX. Phonemizer uses eSpeak NG (GPL-3.0), source: https://github.com/xenova/phonemizer.js and https://github.com/espeak-ng/espeak-ng. Kokoro phonemization source: https://github.com/hexgrad/kokoro/tree/dfb907a02bba8152ca444717ca5d78747ccb4bec/kokoro.js.\n');
- console.log('SB_KOKORO verified q8 model, female voices and George');
  execFileSync(process.execPath,[path.join(root,'scripts','test-image-route.cjs')],{stdio:'inherit',cwd:root,timeout:20000});
- execFileSync(process.execPath,[path.join(root,'scripts','test-voice-browser.cjs')],{stdio:'inherit',cwd:root,timeout:360000});
-
- console.log('SB English-only local HEART build; no Nabra or GPU model');
  await fs.mkdir(dir,{recursive:true});
  const mobileDir=path.join(out,'assets','sb-opt-v3');await fs.mkdir(mobileDir,{recursive:true});
  let total=0;const dims={};
  for(const crop of crops){const input=path.join(root,'assets',crop.source);const meta=dims[input]??=await sharp(input).metadata();const width=Math.min(meta.width,Math.max(1,Math.round(meta.width*100/crop.sx))),height=Math.min(meta.height,Math.max(1,Math.round(meta.height*100/crop.sy)));const left=Math.max(0,Math.min(meta.width-width,Math.round((meta.width-width)*crop.px/100))),top=Math.max(0,Math.min(meta.height-height,Math.round((meta.height-height)*crop.py/100)));const result=await sharp(input).extract({left,top,width,height}).webp({quality:86,effort:5}).toFile(path.join(dir,crop.name+'.webp'));total+=result.size;console.log(crop.name,width+'x'+height,result.size+' bytes');
  if(crop.name==='crop-35'){for(const w of [320,480,560,720]){const r=await sharp(input).extract({left,top,width,height}).resize({width:w,withoutEnlargement:true}).webp({quality:w===720?84:82,effort:6}).toFile(path.join(mobileDir,'hero-mobile-'+w+'.webp'));if(r.width!==w)throw Error('Unexpected mobile hero width');console.log('Mobile hero '+w+'x'+r.height+' '+r.size+' bytes');}}
  }
- const css=await Promise.all(['sb-companion.css','sb-anime-watch.css','sb-cinematic-home.css'].map(name=>fs.readFile(path.join(root,'assets',name),'utf8')));await fs.writeFile(path.join(dir,'ui.css'),css.join('\n'));
+ const css=await Promise.all(['sb-companion.css','sb-cinematic-home.css'].map(name=>fs.readFile(path.join(root,'assets',name),'utf8')));await fs.writeFile(path.join(dir,'ui.css'),css.join('\n'));
  const mobileCss=await fs.readFile(path.join(root,'assets','sb-mobile-hero.css'),'utf8');const originalCss=css.join('\n');const oldMobile=/\s*#home \.hero:before\{[^{}]*background-image:url\('\/assets\/sb-opt-v2\/crop-35\.webp'\)[^{}]*\}/g;const matches=originalCss.match(oldMobile);if(matches?.length!==1)throw Error('Mobile hero CSS anchor mismatch');const revised=originalCss.replace(oldMobile,'\n')+'\n'+mobileCss;await fs.writeFile(path.join(mobileDir,'ui.css'),revised);
  // Inline the small complete stylesheet at its existing cascade position. Avoid a late style swap/CLS and retain all desktop and section styles.
  const finalFix=await fs.readFile(path.join(root,'assets','sb-mobile-aspect-fix.css'),'utf8');
@@ -424,7 +404,7 @@ async function main(){
  if(rendered.indexOf('id="sb-ui-inline"')>rendered.indexOf('</head>')||rendered.includes(cssLink)||rendered.includes('as="style" href="/assets/sb-opt-v3/ui.css"'))throw Error('Critical CSS still blocks on a network request');
  await fs.writeFile(htmlPath,rendered);
  console.log('Inline UI CSS: '+Buffer.byteLength(finalCss)+' bytes, external stylesheet request removed, desktop styles preserved');
- for(const [src,dest] of [['requirements941-app.js','main.js'],['requirements941-app.js','main-watch.js'],['sb-anime-watch.js','anime.js'],['sb-sections-lazy.js','sections.js'],['sb-sections-lazy.js','sections-watch.js'],['sb-anime-catalog-lazy.js','anime-catalog.js'],['sb-cinematic-home.js','home.js']]){const input=await fs.readFile(path.join(root,'assets',src),'utf8');const result=await minify(input,{compress:{passes:2,unsafe:false},mangle:{toplevel:false},format:{comments:false}});if(!result.code)throw Error('Empty '+dest);await fs.writeFile(path.join(dir,dest),result.code);console.log(dest,Buffer.byteLength(input),'->',Buffer.byteLength(result.code));}
+ for(const [src,dest] of [['requirements941-app.js','main.js'],['requirements941-app.js','main-watch.js'],['sb-sections-lazy.js','sections.js'],['sb-sections-lazy.js','sections-watch.js'],['sb-anime-catalog-lazy.js','anime-catalog.js'],['sb-cinematic-home.js','home.js']]){const input=await fs.readFile(path.join(root,'assets',src),'utf8');const result=await minify(input,{compress:{passes:2,unsafe:false},mangle:{toplevel:false},format:{comments:false}});if(!result.code)throw Error('Empty '+dest);await fs.writeFile(path.join(dir,dest),result.code);console.log(dest,Buffer.byteLength(input),'->',Buffer.byteLength(result.code));}
  console.log('SB optimized crops',crops.length,'total bytes',total);
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

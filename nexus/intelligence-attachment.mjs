@@ -21,6 +21,7 @@ export function mountAttachment({input,root,say,limit,save,onChange=()=>{}}){
     metadata.textContent=file?new Intl.NumberFormat(say('ar-SA','en'),{maximumFractionDigits:1})
       .format(kilobytes>=1024?kilobytes/1024:kilobytes)+' '+(kilobytes>=1024?'MB':'KB'):'';
     notice.textContent=error==='size'?say('حجم الملف غير مدعوم. الحد الأقصى '+limit/1000000+' MB.','Unsupported file size. The limit is '+limit/1000000+' MB.'):
+      error==='audio'?say('لينا تدعم المحادثة الكتابية. اختر صورة أو ملفًا مدعومًا.','Lina supports text chat. Choose an image or a supported file.'):
       error==='transfer'?say('تعذّر إرفاق هذه النسخة. نزّل الملف ثم اختره من جهازك.','Could not attach this copy. Download it and select it from your device.'):
       state==='loading'?say('جارٍ تجهيز المعاينة…','Preparing preview…'):
       state==='unreadable'?say('تعذّرت معاينة الملف.','Could not preview the file.'):
@@ -41,9 +42,12 @@ export function mountAttachment({input,root,say,limit,save,onChange=()=>{}}){
     if(file&&(file.size<1||file.size>limit)){
       input.value='';file=undefined;error='size';
     }
-    if(file&&(isChatImage(file)||/^(audio|video)\//.test(file.type))){
+    if(file?.type.startsWith('audio/')){
+      input.value='';file=undefined;error='audio';
+    }
+    if(file&&(isChatImage(file)||file.type.startsWith('video/'))){
       const image=isChatImage(file);
-      const media=document.createElement(image?'img':file.type.startsWith('video')?'video':'audio');
+      const media=document.createElement(image?'img':'video');
       const selected=file;
       state='loading';
       const ready=()=>{if(file===selected){state='ready';refresh();}};

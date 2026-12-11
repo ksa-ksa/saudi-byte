@@ -17,7 +17,7 @@ const imageErrorCopy={
 
 export function imageIntent(question,{hasImage=false,explicit=false}={}){
   const s=question.normalize('NFC').replace(/[\u064b-\u065f\u0670\u0640]/g,'').trim()
-    .replace(/^(?:(?:يا\s+)?(?:لينا|ماجد)|(?:hey\s+)?(?:lina|majed))[,،!:]?\s+/iu,'').trim()
+    .replace(/^(?:(?:يا\s+)?لينا|(?:hey\s+)?lina)[,،!:]?\s+/iu,'').trim()
     .replace(/^(?:(?:لو سمحت(?:ي)?|من فضلك|ممكن|هل يمكنك|أبيك|ابيك)\s+|please[,!:]?\s+|(?:can|could|would|will)\s+you\s+|i(?:'d like| would like| want)(?: you)?\s+to\s+)+/iu,'');
   if(/^(?:(?:edit|modify|retouch|revise|change|adjust)\s+(?:(?:the|this|that|my|previous|last)\s+)*(?:image|photo|picture|illustration|artwork)\b|(?:عدل(?:ي)?|تعديل|حرر(?:ي)?|غير(?:ي)?)\s+(?:(?:لي|هذه|هذي|تلك)\s+)*(?:ال)?(?:صورة|تصميم|رسمة))/iu.test(s))return 'edit';
   if(hasImage&&(

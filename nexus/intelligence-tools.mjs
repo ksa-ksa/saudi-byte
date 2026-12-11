@@ -30,7 +30,7 @@ const prompts=[
  ['reminders',/^(?:ذكّرني|ذكرني|remind me|my reminders|تذكيراتي)\s*/iu]
 ];
 export function toolIntent(question){
- const text=question.trim().replace(/^(?:(?:يا\s+)?(?:لينا|ماجد)|(?:hey\s+)?(?:lina|majed))[,،!:]?\s+/iu,'').replace(/^(?:please|لو سمحت|من فضلك)\s+/iu,'').trim();
+ const text=question.trim().replace(/^(?:(?:يا\s+)?لينا|(?:hey\s+)?lina)[,،!:]?\s+/iu,'').replace(/^(?:please|لو سمحت|من فضلك)\s+/iu,'').trim();
  for(const [kind,regex] of prompts){
   const match=text.match(regex);
   if(!match)continue;

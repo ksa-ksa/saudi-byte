@@ -20,46 +20,12 @@ body[data-sb-intelligence] :is(footer,.footer,#nexus-status) { display:none }
 .sbi-sidebar button b { margin-inline-start:auto;font-size:1.25rem }
 .sbi-sidebar-mark { margin:auto auto 0;display:flex;align-items:center;gap:7px;padding-top:30px;color:#fff;font-weight:800;white-space:nowrap;direction:ltr }
 .sbi-main { min-width:0;position:relative }
-.sbi-scene { display:grid;position:relative;isolation:isolate;grid-template-rows:minmax(330px,1fr) auto;min-height:clamp(530px,46vw,660px);overflow:hidden;border-radius:26px 26px 0 0;background:radial-gradient(ellipse at 50% 44%,#191313 0,#0e0808 39%,#050505 77%) }
-.sbi-scene::before { content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 46%,#f0173155 47%,transparent 49%),radial-gradient(ellipse at 50% 10%,#fe12344d 0,transparent 54%);opacity:.8 }
- .sbi-portraits { position:absolute;inset:0;z-index:-1;pointer-events:none }
-.sbi-portrait { position:absolute;top:0;width:38%;margin:0;mask-image:linear-gradient(#000 0 88%,transparent 100%) }
-.sbi-portrait img { display:block;width:100%;height:auto }
-.sbi-portrait-lina { left:0 }
-.sbi-portrait-majed { right:0 }
-.sb-intelligence .sbi-shoulder-mark { position:absolute;width:9%;height:auto;aspect-ratio:1;overflow:visible;color:#ff293b;stroke-width:3.5;filter:drop-shadow(0 1px 2px #070000) }
-.sbi-portrait-lina .sbi-shoulder-mark { top:76%;left:19%;transform:rotate(-13deg) }
-.sbi-portrait-majed .sbi-shoulder-mark { top:72%;left:80%;transform:rotate(10deg) }
-.sbi-title { align-self:center;z-index:1;text-align:center;display:grid;justify-items:center;line-height:1.22;padding:20px 22%;text-shadow:0 2px 12px #000,0 0 16px #080000 }
-.sbi-title h1 { font-size:clamp(27px,4.05vw,66px);font-style:italic;font-weight:950;letter-spacing:-.048em;white-space:nowrap;color:#e6e6e6;margin:.44em 0 .28em;line-height:1 }
-.sbi-title h1 em { color:var(--sbi-red) }
-.sbi-title p:last-child { margin:10px 0 0;font-size:clamp(12px,1.55vw,21px);color:#eee }
-.sbi-card-grid { align-self:end;display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,.61fr) minmax(0,1fr);gap:clamp(8px,1.5vw,24px);align-items:center;padding:0 clamp(18px,5.8vw,107px) 30px;position:relative }
-.sbi-card { border:1px solid #ff1538;border-radius:27px;text-align:center;min-width:0;position:relative;padding:13px 13px 14px 63px;box-shadow:inset 0 0 20px #ff0c2335,0 0 17px #f40e261e;background:linear-gradient(150deg,#100707 5%,#050303 75%);direction:rtl }
-.sbi-card h2 { margin:0;font-size:clamp(16px,2.06vw,31px);line-height:1.2;white-space:nowrap }
-.sbi-card p { margin:4px 0 9px;font-size:clamp(11px,1.28vw,18px);white-space:nowrap;color:#e8e4e4 }
-.sbi-card-wave { position:absolute;left:9px;top:13px;display:grid;place-items:center;color:#ff1833;width:50px;height:50px;border:1px solid #a01528;border-radius:50%;background:radial-gradient(#370309,#080606 75%);filter:drop-shadow(0 0 6px #b0001c) }
-.sbi-card-wave svg { width:78%;height:78% }
+
 .sb-intelligence .sbi-start { display:inline-flex;justify-content:center;align-items:center;gap:8px;background:radial-gradient(ellipse at top,#a30012,#420005 75%),#70000a;border:1px solid #eb0623;border-radius:99px;padding:6px 13px;min-height:38px;color:white;text-decoration:none;box-shadow:inset 0 0 8px #ff2b39aa;font-weight:850;white-space:nowrap }
-.sbi-card .sbi-start { font-size:clamp(11px,1.4vw,19px) }
+
 .sbi-sidebar .sbi-start { min-height:49px;justify-content:flex-start }
 .sbi-start:hover { filter:brightness(1.24) }
-.sbi-emblem { display:grid;grid-template-columns:minmax(0,1fr) minmax(42px,43%) minmax(0,1fr);align-items:center;color:#ff1833 }
-.sbi-emblem span { aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:1px solid #ed0928;box-shadow:0 0 23px #f00026, inset 0 0 20px #9b051e;background:#0d0305 }
-.sbi-emblem img { width:75%;height:auto;mix-blend-mode:screen }
-.sb-intelligence .sbi-emblem-wave { width:100%;height:auto;filter:drop-shadow(0 0 6px #ff002c) }
-.sbi-emblem-wave:last-child { transform:scaleX(-1) }
-.sbi-tools { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(5px,.85vw,14px);padding:0 clamp(8px,2.15vw,38px);direction:ltr }
-.sbi-tools :is(a,button) { min-width:0;display:grid;justify-items:center;gap:5px;place-content:center;text-align:center;text-decoration:none;font-weight:750;min-height:79px;padding:7px 3px;color:#fff;border:1px solid #382427;border-radius:17px;background:linear-gradient(#131010,#0a0808);font-size:clamp(10px,1.25vw,17px) }
-.sbi-tools svg { color:var(--sbi-red);width:clamp(25px,3.4vw,42px);height:auto;aspect-ratio:1 }
-.sbi-tools :is(a,button):hover { border-color:var(--sbi-red) }
-.sbi-composer { display:flex;gap:clamp(5px,1vw,16px);align-items:center;padding:9px clamp(6px,1vw,16px);border:1px solid #8e101e;border-radius:27px;background:#0e090a;box-shadow:inset 0 0 12px #e31f341a;direction:ltr }
-.sbi-hub-composer { margin:22px clamp(8px,2.15vw,38px) 0 }
-.sbi-composer input { flex:1;min-width:0;color:#d1d5db;background:#201d1e;border:1px solid #68111b;border-radius:99px;padding:9px 13px;min-height:43px;text-align:end }
-.sbi-composer button { color:#fff;background:#262223;border:1px solid #42363a;border-radius:99px;min-width:42px;min-height:42px;display:grid;place-items:center;font-weight:800;font-size:1.35rem }
-.sbi-composer .sbi-send { background:#d4001d;border-color:#eb0623 }
-.sbi-return-lina { display:inline-block;color:#fff;margin:16px;border:1px solid #a8172e;border-radius:12px;padding:9px 13px }
-body[data-sb-intelligence=lina]:has(#lina[open]:not(.lina-mini)) .sbi-return-lina { visibility:hidden }
+
 body[data-sb-intelligence] #lina.lina-live { --lina-fg:#fff;--lina-muted:#d1d5db;--lina-user:#151415;--lina-surface:#100b0c;--lina-border:#6b2a34 }
 body[data-sb-intelligence] #lina .live-orb svg { color:#ff1736 }
 .sbi-panel[open] { width:min(660px,calc(100% - 20px));max-height:88svh;background:#110c0d;color:white;border:1px solid #8e101e;border-radius:18px;box-shadow:0 12px 40px #000 }
@@ -76,59 +42,18 @@ body[data-sb-intelligence] #lina .live-orb svg { color:#ff1736 }
 .sbi-panel .sbi-actions { display:flex;flex-wrap:wrap;gap:5px;align-items:center }
 .sbi-panel canvas { display:block;max-width:100%;touch-action:none;background:white;border-radius:5px }
 .sbi-panel textarea { min-height:5.5rem }
-@media(max-width:1040px){
- .sbi-card-grid { padding-inline:clamp(12px,3vw,45px);grid-template-columns:minmax(0,1fr) minmax(60px,.48fr) minmax(0,1fr) }
- .sbi-portrait { width:40% }
- .sbi-scene { min-height:490px;grid-template-rows:minmax(310px,1fr) auto }
-}
+
 @media(max-width:760px){
  .sb-intelligence { grid-template-columns:minmax(0,1fr);gap:6px;padding:4px 7px 12px;min-height:0 }
  .sbi-sidebar { flex-direction:row;overflow-x:auto;scrollbar-width:thin;padding:5px;gap:4px;border-radius:13px;align-items:center }
  .sbi-sidebar button,.sbi-sidebar .sbi-start { flex:none;min-height:38px;gap:4px;font-size:.74rem;padding:4px 8px;white-space:nowrap }
  .sbi-sidebar svg { width:16px;height:16px }
  .sbi-sidebar-mark { display:none }
- .sbi-scene { min-height:0;grid-template-rows:auto auto auto;border-radius:17px 17px 0 0 }
- .sbi-title { align-self:start;padding:18px 9% 12px; }
- .sbi-title h1 { font-size:clamp(24px,7vw,44px);margin:.3em 0 .18em }
- .sbi-title p:last-child { margin-top:3px }
- .sbi-portraits { position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start }
- .sbi-portrait { position:relative;inset:auto;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:14px 14px 0 0 }
- .sbi-portrait img { max-width:none;height:100%;width:auto;object-fit:contain }
- .sbi-portrait-lina img { margin-inline:auto }
- .sbi-portrait-majed img { width:100%;height:auto }
- .sbi-portrait-majed .sbi-shoulder-mark { top:59%;left:81% }
- .sbi-card-grid { grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);padding:0 2px 12px;gap:5px }
- .sbi-card { border-radius:13px;padding:7px 2px }
- .sbi-card-wave { display:none }
- .sbi-card h2 { font-size:clamp(12px,3.65vw,19px) }
- .sbi-card p { font-size:clamp(8px,2.45vw,13px);margin:3px 0 6px;white-space:normal }
- .sbi-card .sbi-start { padding:4px 5px;font-size:clamp(8px,2.5vw,13px);min-height:31px;gap:4px }
- .sbi-tools { grid-template-columns:repeat(4,minmax(0,1fr));padding:0 1px;gap:5px }
- .sbi-tools :is(a,button) { min-height:52px;border-radius:11px;font-size:clamp(8px,2.5vw,12px) }
- .sbi-tools svg { width:22px }
- .sbi-emblem { grid-template-columns:minmax(0,1fr) minmax(18px,59%) minmax(0,1fr) }
- .sb-intelligence .sbi-emblem-wave { display:block }
- .sbi-hub-composer { margin:10px 2px 0 }
- .sbi-composer { padding:4px 5px;border-radius:20px }
- .sbi-composer :is(input,button) { min-height:40px }
- .sbi-composer button { min-width:40px }
+
 }
 
-#lina .sbi-lina-meter { display:none }
-body[data-sb-intelligence] #lina .live-orb>svg:not(.sbi-lina-meter) { display:none }
-body[data-sb-intelligence] #lina .live-orb>.sbi-lina-meter { display:block;width:100%;height:auto;fill:none;stroke:#ff1736;stroke-width:3;stroke-linecap:round }
 .sbi-reminder-announcement:not([hidden]) { position:fixed;inset:auto 12px 12px auto;z-index:1200;max-width:min(420px,90vw);color:#fff;background:#240d12;border:1px solid #9e2636;padding:10px;border-radius:12px }
-@media(min-width:761px){
- .sbi-portrait-lina { width:36% }
- .sbi-portrait-majed { width:38% }
- .sbi-title h1 { font-size:clamp(24px,3.27vw,55px) }
-}
-.sbi-scene { background:radial-gradient(ellipse at 50% 44%,#100c0d 0,#0a0607 56%,#050505 78%) }
-.sbi-scene::before { opacity:.42 }
-body[data-sb-intelligence] .lina-orb-actions { display:none!important }
-body[data-sb-intelligence] #lina .lina-identity .live-orb { background:#140306;box-shadow:inset 0 0 13px #b9102840;border:1px solid #b72c3f;animation:none;border-radius:50% }
-body[data-sb-intelligence] #lina .lina-identity .live-orb .sbi-lina-meter { visibility:visible }
-body[data-sb-intelligence] #lina .lina-identity .live-orb::before,body[data-sb-intelligence] #lina .lina-identity .live-orb::after { display:none }
+
 body[data-sb-intelligence] .primary [data-sbi-nav][aria-current] { color:#fff;background:#22080e;box-shadow:inset 0 -2px #fa1532 }
 body[data-sb-intelligence] #lina.lina-live.lina-mini[open] { inset:auto auto 12px 12px;transform:none }
 @media(min-width:761px){
@@ -139,17 +64,7 @@ body[data-sb-intelligence] #lina.lina-live.lina-mini[open] { inset:auto auto 12p
  body[data-sb-intelligence]:has(#lina.lina-mini[open]) .sb-intelligence { padding-bottom:100px }
 }
 
-@media(min-width:761px) and (max-width:1050px) and (min-height:950px){
- .sbi-scene { min-height:0;grid-template-rows:auto auto auto }
- .sbi-portraits { position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;max-width:620px;width:100%;margin:0 auto }
- .sbi-portrait { position:relative;inset:auto;width:100% }
- .sbi-title { padding:26px 10% 18px }
- .sbi-card-grid { padding-bottom:18px }
- .sbi-tools :is(a,button) { min-height:73px }
- .sbi-hub-composer { margin-top:16px }
-}
-
-/* Conversation surfaces share the same layout, portraits, message rows and composer. */
+/* Chat layout, message rows and composer. */
 .sbi-home-entry[hidden], [data-sbi-legacy-entry][hidden],
 #lina .sbi-name-local, #lina .sbi-chat-avatar, #lina .sbi-settings-icon,
 #lina .sbi-chat-back, #lina .sbi-chat-send > svg { display:none }
@@ -171,30 +86,29 @@ body[data-sbi-enabled] .stage .clean-sidebar .sbi-home-entry:not([hidden]) { dis
 .sbi-home-entry .sbi-entry-link { display:inline-flex;align-items:center;min-height:32px;color:#fff;text-underline-offset:4px }
 body[data-sbi-enabled] #lina.lina-mini[open] { display:none }
 
-body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]),
-body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) .sb-intelligence {
+body[data-sb-intelligence=lina],
+body[data-sb-intelligence=lina] .sb-intelligence {
  background:#090909
 }
-body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) {
+body[data-sb-intelligence=lina] {
  --sbi-chat-top:clamp(84px,10.5vh,104px);
  --sbi-chat-inset:var(--sbi-chat-top) 23px clamp(20px,4.8vh,48px) calc(var(--sbi-side) + 26px);
  --sbi-chat-outline:#d21537;
  --sbi-chat-accent:#ff284c;
 }
-body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) .sbi-sidebar {
+body[data-sb-intelligence=lina] .sbi-sidebar {
  padding-top:clamp(28px,5.8vh,60px);border-color:#4a1818;gap:clamp(8px,1.4vh,14px);
  background:#111111;
 }
 @media(min-width:1051px){
- body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) .sbi-sidebar button { font-size:clamp(15px,1.35vw,21px);min-height:clamp(49px,5.9vh,63px) }
+ body[data-sb-intelligence=lina] .sbi-sidebar button { font-size:clamp(15px,1.35vw,21px);min-height:clamp(49px,5.9vh,63px) }
 }
-body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) .sbi-sidebar .sbi-start {
+body[data-sb-intelligence=lina] .sbi-sidebar .sbi-start {
  background:radial-gradient(ellipse at 50% 0,#a91111,#580707 80%);
  box-shadow:inset 0 0 12px #ff3636aa,0 0 12px #c41111;
 }
 .sbi-sidebar-mark img { width:46px;height:auto }
 
-#sbi-majed.sbi-chat-shell,
 body[data-sb-intelligence=lina] #lina.sbi-chat-shell.lina-live.lina-writing[open]:not(.lina-mini) {
  --sbi-chat-control:clamp(44px,5.4vw,68px);
  --sbi-chat-font:clamp(16px,1.45vw,23px);
@@ -214,12 +128,12 @@ body[data-sb-intelligence=lina] #lina[data-lina-font="22"] { --sbi-chat-font:22p
 body[data-sb-intelligence=lina] #lina[data-lina-font="26"] { --sbi-chat-font:26px }
 body[data-sb-intelligence=lina] #lina.sbi-chat-shell.lina-live.lina-writing[open].lina-full { inset:8px }
 
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini)) .sbi-chat-head {
+body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini) .sbi-chat-head {
  order:0;display:flex;direction:ltr;align-items:center;justify-content:space-between;gap:12px;
  padding:0 0 8px;margin:0;border-bottom:1px solid #8c3232;
 }
 .sbi-chat-identity { display:flex;align-items:center;gap:clamp(10px,2vw,31px);min-width:0 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) .sbi-chat-avatar {
+body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-avatar {
  display:block;width:clamp(44px,6.3vw,96px);height:auto;aspect-ratio:1;
  flex:none;object-fit:cover;object-position:38% 16%;border:1px solid #ed3154;border-radius:50%;
  box-shadow:0 0 9px #fd24444a;
@@ -227,36 +141,30 @@ body[data-sb-intelligence=lina] #lina.sbi-chat-shell.lina-live.lina-writing[open
 body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-avatar { object-position:70% 16% }
 body[data-sb-intelligence=lina] #lina .sbi-name-local { display:inline }
 body[data-sb-intelligence=lina] #lina :is(.sbi-name-legacy,.lina-window-tools,.sbi-chat-send > b) { display:none }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#lina-name,.sbi-chat-name) {
+body[data-sb-intelligence=lina] #lina.lina-live :is(#lina-name,.sbi-chat-name) {
  margin:0;color:#fff;font-weight:900;font-size:clamp(20px,2.5vw,38px);line-height:1.11;
 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) .sbi-chat-role {
- display:flex;align-items:center;gap:9px;margin:7px 0 0;color:#fff;font-size:clamp(9px,1.23vw,19px);line-height:1.2;
-}
-.sbi-chat-role::before { content:"";width:.67em;height:.67em;border-radius:50%;background:#70dc61 }
+
 .sbi-chat-header-actions { display:flex;gap:clamp(8px,1.25vw,18px);align-items:center }
 .sbi-chat-head .sbi-chat-back,body[data-sb-intelligence=lina] #lina .sbi-chat-back { display:block;color:#d1d5db;font-size:clamp(12px,1.2vw,18px);text-underline-offset:4px;white-space:nowrap }
 .sbi-chat-header-actions .sbi-header-settings,
-body[data-sb-intelligence=lina] #lina.lina-live #lina-orb-options {
+body[data-sb-intelligence=lina] #lina.lina-live #lina-chat-settings {
  display:grid;place-items:center;width:var(--sbi-chat-control);height:var(--sbi-chat-control);
  flex:none;padding:0;border:1px solid #673131;border-radius:50%;background:#1b1b1b;color:white;box-shadow:none;
 }
-body[data-sb-intelligence=lina] #lina.lina-live #lina-orb-options svg { display:none }
-body[data-sb-intelligence=lina] #lina.lina-live #lina-orb-options .sbi-settings-icon { display:block;visibility:visible }
-.sbi-chat-header-actions svg,
-body[data-sb-intelligence=lina] #lina.lina-live #lina-orb-options .sbi-settings-icon {
+.sbi-chat-header-actions svg {
  width:54%;height:54%;fill:none;color:#fff;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round
 }
 
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini)) .sbi-chat-log {
+body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini) .sbi-chat-log {
  order:1;flex:1;display:block;width:100%;min-height:0;max-height:none;margin:0;padding:5px 0;overflow:auto;
  background:transparent;scrollbar-color:#633030 transparent;direction:ltr;
 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini)) .sbi-chat-log:empty { display:none }
-body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) .sbi-chat-log .sbi-message {
+body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini) .sbi-chat-log:empty { display:none }
+body[data-sb-intelligence=lina] .sbi-chat-log .sbi-message {
  display:flex;align-items:flex-start;gap:clamp(8px,1.25vw,20px);margin:4px 0 clamp(8px,1vh,14px);
 }
-body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) .sbi-chat-log .sbi-message-user { flex-direction:row-reverse }
+body[data-sb-intelligence=lina] .sbi-chat-log .sbi-message-user { flex-direction:row-reverse }
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-body { display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:64% }
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-user .sbi-message-body { max-width:70% }
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-avatar {
@@ -264,7 +172,6 @@ body[data-sb-intelligence] .sbi-chat-log .sbi-message-avatar {
  border:1px solid #de3255;border-radius:50%;background:#1b1b1b;
 }
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-avatar img { width:100%;height:100%;object-fit:cover;object-position:38% 16% }
-#lina .sbi-chat-log .sbi-message-avatar img { object-position:70% 16% }
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-user .sbi-message-avatar {
  width:clamp(30px,3.8vw,58px);height:clamp(30px,3.8vw,58px);margin-top:3px;background:#500b0b;
  box-shadow:inset 0 0 13px #ea1c1c96,0 0 9px #e600004d
@@ -279,17 +186,17 @@ body[data-sb-intelligence] .sbi-chat-log .sbi-message-user .sbi-bubble {
  border-color:#f62c4d;background:linear-gradient(147deg,#a20909,#650c0c 86%);
  box-shadow:inset 0 0 17px #f9121266,0 0 10px #d0080840
 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat,#sbi-majed-chat).sbi-chat-log .sbi-bubble p {
+body[data-sb-intelligence=lina] #lina.lina-live #chat.sbi-chat-log .sbi-bubble p {
  margin:0;padding:0;border:0;background:none;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere;
  font-size:var(--sbi-chat-font);line-height:1.5;
 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat,#sbi-majed-chat).sbi-chat-log .sbi-bubble p.user { color:#d1d5db }
+body[data-sb-intelligence=lina] #lina.lina-live #chat.sbi-chat-log .sbi-bubble p.user { color:#d1d5db }
 body[data-sb-intelligence] .sbi-chat-log .sbi-bubble time { display:block;margin-top:3px;color:#d1d5db;font-size:.7em;line-height:1.2 }
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-actions {
  display:flex;gap:7px;margin:4px 0 1px;padding:0;align-items:center
 }
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-body:has(.sbi-bubble p:empty) .sbi-message-actions { visibility:hidden }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) .sbi-chat-log .sbi-message-actions button {
+body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-log .sbi-message-actions button {
  display:grid;place-items:center;width:43px;height:43px;min-height:0;padding:0;margin:0;
  border:1px solid #533232;border-radius:14px;background:#1b1b1b;color:#fff
 }
@@ -297,59 +204,46 @@ body[data-sb-intelligence] .sbi-chat-log .sbi-message-actions button:disabled { 
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-actions button:is(:hover,[aria-pressed=true]):not(:disabled) { border-color:#ef3356 }
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-body > :is(a,button,pre) { max-width:100%;margin:4px 0;color:#e5e7eb;font-size:.83em;white-space:pre-wrap;overflow-wrap:anywhere;text-underline-offset:4px }
 body[data-sb-intelligence] .sbi-chat-log .sbi-message-body > button.lina-action { padding:5px 11px;border:1px solid #a83434;border-radius:9px;background:#301111 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) .sbi-chat-welcome {
+body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-welcome {
  order:1;display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;flex:1;margin:0;padding:10px;
 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) .sbi-chat-welcome[hidden] { display:none }
+body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-welcome[hidden] { display:none }
 .sbi-chat-welcome strong { font-size:clamp(18px,2vw,26px);line-height:1.3;color:#fff }
 .sbi-chat-welcome small { font-size:.86em;color:#d1d5db }
-body[data-sb-intelligence=lina] #lina.lina-live.lina-writing .lina-stage,
-#sbi-majed .sbi-chat-session {
- order:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;padding:0;direction:inherit
-}
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) .sbi-chat-session .sbi-chat-status {
- width:auto;flex:1 1 12em;margin:0;color:#d1d5db;font-size:.68em;line-height:1.35;text-align:start
-}
-body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-session :is(#voice-stop:disabled,#lina-end[aria-disabled=true]),
-#sbi-majed #sbi-majed-stop:disabled { display:none }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) .sbi-chat-session button:not([hidden]) { margin:0 }
-body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-session #lina-end { width:34px;height:34px;padding:5px }
-body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-session #lina-end svg { width:19px;height:19px;stroke:currentColor;fill:none }
-body[data-sb-intelligence=lina] #lina.lina-live .lina-text-controls { display:none }
+
 body[data-sb-intelligence=lina] #lina.lina-live .lina-preferences { order:5;overflow:auto }
 
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini)) .sbi-chat-composer,
+body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini) .sbi-chat-composer,
 body[data-sb-intelligence=lina] #lina.sbi-chat-shell.lina-live[open]:not(.lina-mini) #chat-form {
  order:4;display:grid;direction:ltr;flex:none;align-items:center;gap:clamp(6px,.75vw,12px);
- grid-template-columns:var(--sbi-chat-control) minmax(0,1fr) repeat(2,var(--sbi-chat-control));
+ grid-template-columns:var(--sbi-chat-control) minmax(0,1fr) var(--sbi-chat-control);
+ width:100%;
  margin:0;padding:clamp(7px,.95vw,14px);border:1px solid transparent;border-radius:clamp(21px,2.4vw,37px);
  background:#101010
 }
 body[data-sb-intelligence=lina] #lina.lina-live #chat-form :is(.lina-composer-actions,.lina-composer-actions > div) { display:contents }
-body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-settings { display:none }
+
 body[data-sb-intelligence=lina] #lina.lina-live #chat-form .sbi-chat-send > svg { display:block }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat-form,#sbi-majed-form) :is(#chat-input,#sbi-majed-input).sbi-chat-input {
+body[data-sb-intelligence=lina] #lina.lina-live #chat-form #chat-input.sbi-chat-input {
  grid-area:1/2;min-width:0;width:100%;height:var(--sbi-chat-control);min-height:0;margin:0;padding:0 clamp(10px,1.7vw,24px);
  border:1px solid #e52d43;border-radius:99px;background:#191919;color:#fff;font:inherit;line-height:1.35;
 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat-form,#sbi-majed-form) :is(#chat-input,#sbi-majed-input).sbi-chat-input::placeholder { color:#b9b9b9;opacity:1 }
-html[dir=rtl] :is(#chat-input,#sbi-majed-input):placeholder-shown { direction:rtl;text-align:right }
-.sbi-hub-composer { border-color:transparent;box-shadow:none }
-.sbi-hub-composer input { border-color:#e52d43 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat-form,#sbi-majed-form) :is(#chat-input,#sbi-majed-input).sbi-chat-input:focus,
-.sbi-hub-composer input:focus {
+body[data-sb-intelligence=lina] #lina.lina-live #chat-form #chat-input.sbi-chat-input::placeholder { color:#b9b9b9;opacity:1 }
+html[dir=rtl] #chat-input:placeholder-shown { direction:rtl;text-align:right }
+
+body[data-sb-intelligence=lina] #lina.lina-live #chat-form #chat-input.sbi-chat-input:focus {
  outline:none;border-color:#ff6574;background:#222;box-shadow:none
 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat-form,#sbi-majed-form) button:not([hidden]) {
+body[data-sb-intelligence=lina] #lina.lina-live #chat-form button:not([hidden]) {
  display:grid;place-items:center;flex:none;width:var(--sbi-chat-control);height:var(--sbi-chat-control);min-width:0;min-height:0;
  margin:0;padding:0;border:1px solid var(--sbi-control-border,#633333);border-radius:50%;background:var(--sbi-control-bg,#1d1d1d);
  box-shadow:var(--sbi-control-shadow,none);color:#fff;font:inherit;font-size:1.65em;line-height:1
 }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :is(#chat-form,#sbi-majed-form) button svg {
+body[data-sb-intelligence=lina] #lina.lina-live #chat-form button svg {
  width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round
 }
 .sbi-chat-composer .sbi-chat-tools { grid-area:1/1 }
-.sbi-chat-composer .sbi-chat-mic { grid-area:1/3 }
+
 .sbi-chat-composer .sbi-chat-send {
  grid-area:1/4;
  --sbi-control-bg:linear-gradient(145deg,#e71919,#b60707);
@@ -360,12 +254,12 @@ body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-send {
  background:var(--sbi-control-bg);border-color:var(--sbi-control-border);color:#fff
 }
 .sbi-chat-composer button:disabled { opacity:.45;cursor:default }
-:is(#sbi-majed,body[data-sb-intelligence=lina] #lina.lina-live) :focus-visible {
+body[data-sb-intelligence=lina] #lina.lina-live :focus-visible {
  outline:2px solid var(--sbi-chat-accent);outline-offset:2px
 }
 @media(max-width:760px){
- body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) { --sbi-chat-top:116px;--sbi-chat-inset:var(--sbi-chat-top) 7px 10px }
- body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) .sbi-sidebar { padding:5px }
+ body[data-sb-intelligence=lina] { --sbi-chat-top:116px;--sbi-chat-inset:var(--sbi-chat-top) 7px 10px }
+ body[data-sb-intelligence=lina] .sbi-sidebar { padding:5px }
  .sbi-chat-log .sbi-message-body,.sbi-chat-log .sbi-message-user .sbi-message-body { max-width:calc(100% - 42px) }
  .sbi-chat-log .sbi-message-actions button { width:40px;height:40px }
 }
@@ -376,7 +270,7 @@ body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-send {
  border-radius:50%;background:#70db63;pointer-events:none;
 }
 .sbi-composer-tools[hidden],.sbi-file-chip[hidden] { display:none!important }
-:is(.sbi-chat-composer,.sbi-hub-composer):has(.sbi-composer-tools:not([hidden])) { position:relative }
+
 .sbi-composer-tools {
  position:absolute;z-index:4;left:0;bottom:calc(100% + 8px);
  display:grid;grid-auto-rows:max-content;gap:4px;width:min(342px,100%);
@@ -387,16 +281,16 @@ body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-send {
  padding:8px;border:1px solid #9a2626;border-radius:16px;background:#111;
  box-shadow:0 9px 26px #000c;color:#fff;
 }
-:is(#sbi-hub-form,body[data-sb-intelligence] :is(#sbi-majed,#lina) :is(#sbi-majed-form,#chat-form)) .sbi-composer-tools button[data-sbi-tool] {
+body[data-sb-intelligence] #lina #chat-form .sbi-composer-tools button[data-sbi-tool] {
  display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:11px;direction:ltr;
  width:100%;height:auto;min-width:0;min-height:46px;margin:0;padding:8px 10px;
  border:1px solid transparent;border-radius:9px;background:#151515;color:#fff;
  font:inherit;font-size:clamp(.95rem,1.08vw,1.06rem);font-weight:650;line-height:1.35;text-align:start;text-decoration:none;
 }
-:is(#sbi-hub-form,body[data-sb-intelligence] :is(#sbi-majed,#lina) :is(#sbi-majed-form,#chat-form)) .sbi-composer-tools button[data-sbi-tool]:is(:hover,:focus-visible) {
+body[data-sb-intelligence] #lina #chat-form .sbi-composer-tools button[data-sbi-tool]:is(:hover,:focus-visible) {
  border-color:#a33333;background:#261111;outline-offset:-2px
 }
-:is(#sbi-hub-form,body[data-sb-intelligence] :is(#sbi-majed,#lina) :is(#sbi-majed-form,#chat-form)) .sbi-composer-tools button[data-sbi-tool] svg {
+body[data-sb-intelligence] #lina #chat-form .sbi-composer-tools button[data-sbi-tool] svg {
  width:24px;height:24px;flex:none;color:#ff666a;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
 }
 /* Keep tool labels plain even when the older Lina dialog applies button styles. */
@@ -407,11 +301,11 @@ body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-send {
 }
 .sbi-file-chip span { overflow-wrap:anywhere }
 .sbi-file-chip button,.sbi-image-cancel { min-height:36px;color:#fff;border:1px solid #943434;background:#211414;border-radius:8px;padding:4px 10px }
-:is(#chat,#sbi-majed-chat) .sbi-image-pending .sbi-message-actions { display:none }
+#chat .sbi-image-pending .sbi-message-actions { display:none }
 .sbi-generated-image { margin:9px 0 0;width:min(420px,100%) }
 .sbi-generated-image img { display:block;width:100%;max-height:400px;object-fit:contain;border:1px solid #493232;border-radius:12px;background:#090909 }
 .sbi-generated-image figcaption { display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px }
-:is(#chat,#sbi-majed-chat) .sbi-generated-image button {
+#chat .sbi-generated-image button {
  display:inline-flex;align-items:center;gap:5px;min-height:36px;margin:0;padding:4px 9px;
  color:#fff;background:#1a1a1a;border:1px solid #653131;border-radius:8px;font-size:.69em
 }
@@ -440,10 +334,7 @@ body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-send {
 .sbi-space-preview img { display:block;max-width:100%;max-height:300px;object-fit:contain }
 #sbi-lina-settings-panel #lina-preferences { display:grid;gap:8px;width:100% }
 #sbi-lina-settings-panel #lina-preferences > :is(summary,.actions:first-of-type) { display:none }
-.sbi-emblem span { border-color:transparent;background:radial-gradient(ellipse,#370508 1%,transparent 68%);box-shadow:none }
-.sbi-emblem-wave { opacity:.79;mask-image:linear-gradient(90deg,transparent,#000 22% 88%,transparent) }
-.sbi-portrait-lina { mask-image:linear-gradient(#000 0 78%,transparent 100%),linear-gradient(to right,#000 0 80%,transparent);mask-composite:intersect }
-.sbi-portrait-majed { mask-image:linear-gradient(#000 0 78%,transparent 100%),linear-gradient(to left,#000 0 80%,transparent);mask-composite:intersect }
+
 @media(max-width:760px) {
  .sbi-chat-log .sbi-message-body:has(.sbi-inline-tool) { width:100%;max-width:calc(100% - 42px) }
 }
@@ -507,7 +398,7 @@ html[dir=rtl] #lina .sbi-file-chip { direction:rtl }
  .sbi-sidebar { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible }
  .sbi-sidebar button,.sbi-sidebar .sbi-start { min-width:0;min-height:38px;justify-content:center;white-space:normal;text-align:center;padding:3px;line-height:1.15 }
  .sbi-sidebar button b { margin:0 }
- body:is([data-sb-intelligence=lina],[data-sb-intelligence=majed]) { --sbi-chat-top:154px }
+ body[data-sb-intelligence=lina] { --sbi-chat-top:154px }
 }
 @media(min-width:761px) and (max-width:940px) {
  body[data-sb-intelligence] .sbi-sidebar .sbi-start { padding-inline:8px;gap:6px;font-size:.85rem;min-width:0 }
@@ -533,3 +424,37 @@ html[dir=rtl] #lina .sbi-file-chip { direction:rtl }
 .sbi-file-chip button[hidden] { display:none }
 .sbi-file-chip [data-attachment-save] svg { width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6 }
 .sbi-file-chip [data-attachment-remove] { font-size:1.65em }
+
+body[data-sb-intelligence=lina] #lina .sbi-chat-avatar {
+ width:clamp(28px,6vw,48px); height:auto; padding:6px;
+ fill:none; stroke:currentColor; stroke-width:1.5;
+}
+body[data-sb-intelligence=lina] #lina #lina-chat-settings svg {
+ display:block; visibility:visible; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.5;
+}
+body[data-sb-intelligence=lina] #lina #chat-form {
+ grid-template-columns:auto minmax(0,1fr) auto;
+}
+#lina #sbi-lina-attach { grid-column:1; grid-row:1; }
+#lina #chat-input { grid-column:2; grid-row:1; min-width:0; }
+#lina #lina-send { grid-column:3; grid-row:1; }
+.sbi-response-sources { display:flex; flex-wrap:wrap; gap: .75rem; overflow-wrap:anywhere; }
+@media (max-width:520px){
+ body[data-sb-intelligence=lina] #lina .sbi-chat-head { gap:6px; }
+ body[data-sb-intelligence=lina] #lina .sbi-chat-identity { gap:5px; }
+ body[data-sb-intelligence=lina] #lina.lina-live #lina-name { font-size:clamp(.85rem,3.8vw,1.05rem); }
+ body[data-sb-intelligence=lina] #lina .sbi-chat-back { display:none; }
+ body[data-sb-intelligence=lina] #lina .sbi-chat-header-actions { gap:5px; }
+}
+
+body[data-sb-intelligence=lina] #lina[data-lina-theme="light"] {
+ background:#fff; color:#161616; color-scheme:light;
+}
+body[data-sb-intelligence=lina] #lina[data-lina-theme="light"] .sbi-chat-welcome { color:#161616; }
+body[data-sb-intelligence=lina] #lina[data-lina-theme="contrast"] {
+ background:#000; border-color:#fff; color:#fff;
+}
+body[data-sb-intelligence=lina] #lina .sbi-chat-header-actions > button[data-close] {
+ border:1px solid #82404a; border-radius:50%; background:#21171a;
+ color:#fff; font-size:1.25rem; width:2rem; height:2rem; text-decoration:none;
+}

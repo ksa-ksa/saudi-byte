@@ -8,15 +8,12 @@
   "dependencies": {
     "esbuild": "0.25.12",
     "fflate": "0.8.3",
-    "onnxruntime-node": "1.30.0",
-    "onnxruntime-web": "1.30.0",
-    "phonemizer": "1.2.1",
-    "sharp": "0.35.6",
-    "terser": "5.51.4",
-    "unpdf": "2.2.3",
+    "jsqr": "1.4.0",
     "pdf-lib": "1.17.1",
     "qrcode-generator": "1.4.4",
-    "jsqr": "1.4.0"
+    "sharp": "0.35.6",
+    "terser": "5.51.4",
+    "unpdf": "2.2.3"
   },
   "devDependencies": {
     "@sparticuz/chromium": "131.0.1",

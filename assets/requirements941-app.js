@@ -4,7 +4,7 @@ const sbTrusted = (() => {
  if(!purifier||!purifier.isSupported)throw new Error("HTML sanitizer unavailable");
  const sdk="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2";
  const clean=input=>purifier.sanitize(String(input??""),{USE_PROFILES:{html:true},ADD_ATTR:["target","rel"],FORBID_TAGS:["script","iframe","object","embed","base","form","style"],FORBID_ATTR:["srcdoc"],RETURN_TRUSTED_TYPE:false});
- const script=input=>{if(input===sdk)return sdk;const allowed=["/assets/sb-opt-v2/sections-watch.js","/assets/sb-opt-v2/anime-catalog.js","/assets/sb-opt-v2/anime.js","/assets/sb-smart-experience.js?v=7"];if(typeof input==="string"&&allowed.includes(input))return new URL(input,location.origin).href;throw new TypeError("Unapproved script URL");};
+ const script=input=>{if(input===sdk)return sdk;const allowed=["/assets/sb-opt-v2/sections-watch.js","/assets/sb-opt-v2/anime-catalog.js","/assets/sb-smart-experience.js?v=7"];if(typeof input==="string"&&allowed.includes(input))return new URL(input,location.origin).href;throw new TypeError("Unapproved script URL");};
  const tt=window.trustedTypes;
  const htmlPolicy=tt?tt.createPolicy("sb-html",{createHTML:clean}):{createHTML:clean};
  const scriptPolicy=tt?tt.createPolicy("sb-script",{createScriptURL:script}):{createScriptURL:script};
@@ -219,7 +219,7 @@ const smartSections=new Set(["anime","movies","health","lab","deals","tv","apps"
 function goPage(id,shortcut){
  const epoch=++sbNavEpoch;
  const needs=id!=="home"&&!window.sbSectionsReady;
- const needsAnime=id==="anime"&&(!window.sbAnimeCatalogReady||!window.sbAnimeWatchReady);
+ const needsAnime=id==="anime"&&!window.sbAnimeCatalogReady;
  const needsSmart=smartSections.has(id)&&!window.sbSmartExperienceReady;
  if(!needs&&!needsAnime&&!needsSmart){sbShowSectionStatus("");sbOpenPage(id,shortcut);return;}
  sbShowSectionStatus(lang==="en"?"Loading section…":"جاري فتح القسم…");
@@ -227,7 +227,6 @@ function goPage(id,shortcut){
   .then(async()=>{
    if(needsAnime){
     await sbLoadSection("/assets/sb-opt-v2/anime-catalog.js","sbAnimeCatalogReady");
-    await sbLoadSection("/assets/sb-opt-v2/anime.js","sbAnimeWatchReady");
    }
    if(needsSmart)await sbLoadSection("/assets/sb-smart-experience.js?v=7","sbSmartExperienceReady");
   })

@@ -7,39 +7,22 @@ html[data-infinity-ready="1"] #anime>.sa-anime-hero{display:none!important}
 
 .inf-tmdb-logo{width:86px;height:auto;display:block;object-fit:contain}.inf-credit{font-size:11px} .inf-channel[hidden]{display:none!important}
 
-.inf-turkish{display:grid;gap:14px}.inf-turkish-head{display:grid;gap:10px}.inf-turkish-head input{background:#120e14;border:1px solid #633142;color:#f6e5ea;border-radius:8px;padding:10px}.inf-turkish-poster{width:100%;aspect-ratio:16/9;border-radius:8px}.inf-watch-frame{width:100%;aspect-ratio:16/9;border:0;background:#000;border-radius:10px}.inf-turkish-ep{justify-content:start!important;text-align:start}.inf-turkish .inf-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-
 .inf-release-notices{border:1px solid #ab4762;background:#2a1421;border-radius:10px;padding:10px;display:grid;gap:5px}.inf-order-current{color:#ff9ab4;border-inline-start:3px solid #fa426c;padding:8px;background:#28131e}
 
-.inf-tv-thumb{width:72px;aspect-ratio:16/9;background:#36202d;border-radius:6px;overflow:hidden;flex:none}.inf-tv-thumb img{width:100%;height:100%;object-fit:cover;display:block}.inf-channel-title{flex:1;min-width:0;overflow-wrap:anywhere}.inf-channel{display:flex!important;align-items:center;gap:7px}.inf-channel[hidden],.inf-channel[data-tv-unavailable="1"]{display:none!important}.inf-turkish .inf-season-list button.selected{border-color:#f84b75;background:#672036}.inf-turkish .inf-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}@media(max-width:420px){.inf-turkish .inf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inf-tv-thumb{width:42px}}
+.inf-tv-thumb{width:72px;aspect-ratio:16/9;background:#36202d;border-radius:6px;overflow:hidden;flex:none}.inf-tv-thumb img{width:100%;height:100%;object-fit:cover;display:block}.inf-channel-title{flex:1;min-width:0;overflow-wrap:anywhere}.inf-channel{display:flex!important;align-items:center;gap:7px}.inf-channel[hidden],.inf-channel[data-tv-unavailable="1"]{display:none!important}
 
-.inf-watch-mini{position:fixed;inset:auto 12px 12px auto;z-index:1000;width:min(320px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:#14111a;box-shadow:0 6px 29px #000a}
-.inf-watch-mini .inf-watch-frame,.inf-watch-mini .inf-native-film{width:100%;max-height:min(180px,42vh)!important}
-.inf-watch-mini>.inf-episode-list,.inf-watch-mini>.inf-note,.inf-watch-mini>.inf-status,.inf-watch-mini>.inf-more{display:none}
-.inf-watch-mini>.inf-mini-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.page.inf-mini-ancestor:not(.show),.inf-mini-ancestor[hidden]{display:contents!important}
-.page.inf-mini-ancestor:not(.show)>:not(.inf-mini-ancestor),.inf-mini-ancestor[hidden]>:not(.inf-mini-ancestor):not(.inf-watch-mini){display:none!important}
-.page.inf-mini-ancestor:not(.show) .inf-mini-ancestor>:not(.inf-mini-ancestor):not(.inf-watch-mini){display:none!important}
-.inf-turkish{min-inline-size:0;grid-template-columns:minmax(0,1fr)}
-.inf-vault-recent{min-inline-size:0;margin-block:14px}
-.inf-vault-rail{display:flex;gap:10px;max-inline-size:100%;overflow:auto;overscroll-behavior-inline:contain;padding:8px 2px}
-.inf-vault-rail .inf-vault-card{display:grid;align-content:start;align-items:start;gap:6px;flex:0 0 min(220px,75%);min-inline-size:0;white-space:normal;text-align:start}
-.inf-turkish-poster{display:grid;place-items:center;aspect-ratio:3/2;background:#131318}
-.inf-turkish-poster img{object-fit:contain}
-.inf-vault-card .inf-turkish-poster{margin-block-end:8px}
+@media(max-width:420px){
+.inf-tv-thumb{width:42px}}
+
 .inf-editions{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
 .inf-editions p{margin:0;flex-basis:100%}
 .inf-editions [aria-pressed="true"]{outline:2px solid #ffc0d0}
 .inf-autoplay{display:inline-flex;align-items:center;gap:5px}
-.inf-autoplay[hidden],.inf-mini-bar[hidden]{display:none}
-html.inf-watch-mini-home,html.inf-watch-mini-home body{background:transparent!important}
-html.inf-watch-mini-home body> :not(:has(.inf-watch-mini)){visibility:hidden}
-html.inf-watch-mini-home .inf-watch-mini{visibility:visible}
 
 /* Keep the navigation order tied to document direction at every width. */
 .inf-nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .inf-nav button{min-height:44px;min-inline-size:0;white-space:normal;line-height:1.35}
-.inf-watch-availability{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 8px}
+
 @media(max-width:960px){.inf-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.inf-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 

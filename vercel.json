@@ -26,7 +26,7 @@
       ]
     },
     {
-      "source": "/((?!assets/dhlive-preview/index\\.html$|assets/dhlive-preview/avatar\\.html$).*)",
+      "source": "/(.*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -35,7 +35,7 @@
       ]
     },
     {
-      "source": "/((?!ai-assistant\\.html$|nexus/toolbox\\.html$|ai(?:/lina|/majed)?$).+)",
+      "source": "/((?!nexus/toolbox\\.html$|ai(?:/lina|/space)?$).+)",
       "headers": [
         {
           "key": "Permissions-Policy",
@@ -133,35 +133,6 @@
       ]
     },
     {
-      "source": "/ai-assistant.html",
-      "headers": [
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(self), geolocation=()"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        },
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; script-src 'self' https://cdn.jsdelivr.net; script-src-elem 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types dompurify sb-html sb-script sb-pwa sb-kokoro-worker; worker-src 'self'; manifest-src 'self'; connect-src 'self' blob:; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com; report-uri /api/csp-report"
-        },
-        {
-          "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin"
-        },
-        {
-          "key": "Cross-Origin-Embedder-Policy",
-          "value": "credentialless"
-        }
-      ]
-    },
-    {
       "source": "/assets/sb-opt-v2/:file",
       "headers": [
         {
@@ -180,36 +151,6 @@
       ]
     },
     {
-      "source": "/assets/kokoro-v1/:file*",
-      "headers": [
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600"
-        },
-        {
-          "key": "Cross-Origin-Embedder-Policy",
-          "value": "credentialless"
-        }
-      ]
-    },
-    {
-      "source": "/assets/kokoro-v1/ort/:file*",
-      "headers": [
-        {
-          "key": "Cross-Origin-Embedder-Policy",
-          "value": "credentialless"
-        },
-        {
-          "key": "Cross-Origin-Resource-Policy",
-          "value": "same-origin"
-        }
-      ]
-    },
-    {
       "source": "/admin",
       "headers": [
         {
@@ -219,48 +160,6 @@
         {
           "key": "Cache-Control",
           "value": "no-store"
-        }
-      ]
-    },
-    {
-      "source": "/assets/dhlive-preview/index.html",
-      "headers": [
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://dynamic.heygen.ai; media-src 'self' blob:; connect-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        },
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        }
-      ]
-    },
-    {
-      "source": "/assets/dhlive-preview/avatar.html",
-      "headers": [
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://dynamic.heygen.ai; media-src 'self' blob:; connect-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        },
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        },
-        {
-          "key": "Cross-Origin-Embedder-Policy",
-          "value": "credentialless"
-        },
-        {
-          "key": "Cross-Origin-Resource-Policy",
-          "value": "same-origin"
         }
       ]
     },
@@ -313,7 +212,7 @@
       "headers": [
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+          "value": "camera=(self), microphone=(), display-capture=(self), geolocation=()"
         },
         {
           "key": "Content-Security-Policy",
@@ -326,7 +225,7 @@
       "headers": [
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+          "value": "camera=(self), microphone=(), display-capture=(self), geolocation=()"
         },
         {
           "key": "Content-Security-Policy",
@@ -336,7 +235,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ]
     },
@@ -345,7 +244,7 @@
       "headers": [
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+          "value": "camera=(self), microphone=(), display-capture=(self), geolocation=()"
         },
         {
           "key": "Content-Security-Policy",
@@ -355,26 +254,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
-        }
-      ]
-    },
-    {
-      "source": "/ai/majed",
-      "headers": [
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob:; media-src 'self' blob: https://upload.wikimedia.org; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org https://player.vimeo.com https://video.blender.org https://geo.dailymotion.com"
-        }
-      ],
-      "has": [
-        {
-          "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ]
     },
@@ -383,7 +263,7 @@
       "headers": [
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+          "value": "camera=(self), microphone=(), display-capture=(self), geolocation=()"
         },
         {
           "key": "Content-Security-Policy",
@@ -393,7 +273,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ]
     },
@@ -428,24 +308,11 @@
       ]
     },
     {
-      "source": "/nexus/open-film-player.html",
-      "headers": [
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net data:; media-src https://video.blender.org https://upload.wikimedia.org; img-src 'self' data:; connect-src https://video.blender.org https://upload.wikimedia.org; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
       "source": "/ai",
       "missing": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ],
       "headers": [
@@ -460,22 +327,7 @@
       "missing": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
-        }
-      ],
-      "headers": [
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=()"
-        }
-      ]
-    },
-    {
-      "source": "/ai/majed",
-      "missing": [
-        {
-          "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ],
       "headers": [
@@ -490,7 +342,7 @@
       "missing": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ],
       "headers": [
@@ -505,7 +357,7 @@
       "headers": [
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+          "value": "camera=(self), microphone=(), display-capture=(self), geolocation=()"
         },
         {
           "key": "Content-Security-Policy",
@@ -518,7 +370,7 @@
       "headers": [
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+          "value": "camera=(self), microphone=(), display-capture=(self), geolocation=()"
         },
         {
           "key": "Content-Security-Policy",
@@ -531,7 +383,7 @@
       "headers": [
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+          "value": "camera=(self), microphone=(), display-capture=(self), geolocation=()"
         },
         {
           "key": "Content-Security-Policy",
@@ -544,24 +396,11 @@
     "api/sb-ai-image.js": {
       "maxDuration": 60
     },
-    "api/sb-ai-voice.js": {
-      "includeFiles": "{public/assets/kokoro-v1/{model.onnx,vocab.json,af_heart.bin},node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm,node_modules/onnxruntime-node/bin/napi-v6/linux/**}",
-      "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**",
-      "maxDuration": 60
-    },
-    "api/sb-lina-heart.js": {
-      "includeFiles": "{public/assets/kokoro-v1/{model.onnx,vocab.json,af_heart.bin},server-cache/lina-heart/*.wav,node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm,node_modules/onnxruntime-node/bin/napi-v6/linux/**}",
-      "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**",
-      "maxDuration": 60
-    },
-    "api/sb-infinity-watch.js": {
-      "maxDuration": 60
-    },
-    "api/sb-watch-sources.js": {
+    "api/sb-live-tv.js": {
       "maxDuration": 60
     }
   },
-  "installCommand": "ONNXRUNTIME_NODE_INSTALL=skip npm ci --no-audit --no-fund",
+  "installCommand": "npm ci --no-audit --no-fund",
   "buildCommand": "node scripts/build-release.cjs",
   "outputDirectory": "public",
   "ignoreCommand": "sh scripts/vercel-build-gate.sh",
@@ -572,7 +411,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ]
     },
@@ -582,7 +421,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ]
     },
@@ -592,17 +431,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
-        }
-      ]
-    },
-    {
-      "source": "/ai/majed",
-      "destination": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ]
     },
@@ -612,7 +441,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ]
     },
@@ -621,7 +450,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ],
       "destination": "/"
@@ -631,7 +460,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ],
       "destination": "/"
@@ -641,7 +470,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ],
       "destination": "/"
@@ -655,7 +484,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-new-[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
         }
       ]
     },

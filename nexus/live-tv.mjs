@@ -176,7 +176,7 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
   if(loading||(!force&&(Date.now()-lastAttempt<300000||Date.now()-updatedAt<10800000)))return;
   lastAttempt=Date.now();loading=true;render();
   try{
-   const res=await fetch('/api/sb-infinity-watch?mode=live',{signal:AbortSignal.timeout(55000)});
+   const res=await fetch('/api/sb-live-tv',{signal:AbortSignal.timeout(55000)});
    if(!res.ok)throw Error();
    const data=await res.json();
    if(data.status!=='connected'||!Array.isArray(data.channels))throw Error();

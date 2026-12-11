@@ -32,26 +32,14 @@ function formatTime(time,document){
   }).format(time);
 }
 
-export function labelPlayback(button,playing){
-  button.setAttribute('aria-pressed',String(playing));
-  label(button,playing?'أوقف الاستماع':'استمع',playing?'Stop listening':'Listen');
-}
-
-export function appendMessage(chat,persona,role,text,{onListen,recordTime=true}={}){
+export function appendMessage(chat,persona,role,text,{onRetry,recordTime=true}={}){
   const document=chat.ownerDocument;
   const row=document.createElement('article');
   row.className='sbi-message sbi-message-'+role;
   const avatar=document.createElement('span');
   avatar.className='sbi-message-avatar';
   avatar.setAttribute('aria-hidden','true');
-  if(role==='assistant'){
-    const image=document.createElement('img');
-    image.src='/nexus/intelligence-'+persona+'.webp';
-    image.alt='';
-    avatar.append(image);
-  }else{
-    avatar.append(messageIcon(document,'visitor'));
-  }
+  avatar.append(messageIcon(document,role==='assistant'?'message':'visitor',role==='assistant'?'':'sbi-'));
   const body=document.createElement('div');
   body.className='sbi-message-body';
   const bubble=document.createElement('div');
@@ -71,7 +59,7 @@ export function appendMessage(chat,persona,role,text,{onListen,recordTime=true}=
   body.append(bubble);
   if(role==='assistant'){
     const actions=document.createElement('div');
-    actions.className='sbi-message-actions'+(onListen?' lina-message-actions':'');
+    actions.className='sbi-message-actions';
     const copy=document.createElement('button');
     const status=document.createElement('span');
     status.className='visually-hidden';
@@ -92,13 +80,13 @@ export function appendMessage(chat,persona,role,text,{onListen,recordTime=true}=
       copy.dataset.copyResult=result[1]==='Copied'?'success':'error';
     };
     actions.append(copy);
-    if(onListen){
-      const listen=document.createElement('button');
-      listen.type='button';
-      listen.append(messageIcon(document,'speaker'));
-      labelPlayback(listen,false);
-      listen.onclick=()=>onListen(line,listen);
-      actions.append(listen);
+    if(onRetry){
+      const retry=document.createElement('button');
+      retry.type='button';
+      retry.append(messageIcon(document,'retry'));
+      label(retry,'إعادة توليد الرد','Regenerate reply');
+      retry.onclick=()=>onRetry(line,retry);
+      actions.append(retry);
     }
     actions.append(status);
     body.append(actions);

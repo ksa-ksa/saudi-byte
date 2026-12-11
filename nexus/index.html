@@ -4,7 +4,7 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>سعودي بايت | الألعاب والكمبيوتر والتقنية</title>
- <meta name="description" content="سعودي بايت منصة عربية للألعاب والمودات والبرامج وتجميعات الكمبيوتر. اكتشف العروض، افحص اتصال جهازك، وتحدث مع مساعدي SB INTELLIGENCE.">
+ <meta name="description" content="سعودي بايت منصة عربية للألعاب والمودات والبرامج وتجميعات الكمبيوتر. اكتشف العروض، افحص اتصال جهازك، وتحدث مع لينا من SB INTELLIGENCE.">
  <!-- NEXUS_ROBOTS -->
  <link rel="canonical" href="https://saudi-byte.vercel.app/">
  <meta property="og:site_name" content="سعودي بايت">
@@ -18,13 +18,10 @@
  <link rel="stylesheet" href="/nexus/nexus.css?v=cinematic-02">
  <link rel="stylesheet" href="/nexus/reference-layout.css?v=reference-compact-01">
  <link rel="stylesheet" href="/nexus/omni.css?v=sports-03">
- <link rel="stylesheet" href="/nexus/lina-orb.css?v=lina-composer-01">
  <link rel="stylesheet" href="/nexus/sports-visual.css?v=1">
  <link rel="stylesheet" href="/nexus/intelligence.css?v=9">
  <link rel="stylesheet" href="/nexus/design-preview.css">
  <script src="/nexus/nexus.js?v=intelligence-07" defer></script>
- <script type="module" src="/nexus/lina-orb.js?v=intelligence-05"></script>
- <script type="module" src="/nexus/lina-composer.js?v=14"></script>
 </head>
 <body>
  <header class="top">
@@ -32,14 +29,14 @@
    <button type="button" class="gem" data-panel="search" aria-label="البحث"><svg><use href="#i-search"/></svg></button>
    <button type="button" class="gem notice" data-panel="tasks" aria-label="الإشعارات والمهام"><svg><use href="#i-bell"/></svg><span id="task-count" hidden></span></button>
    <button type="button" class="gem" id="nexus-language" aria-label="Switch to English" lang="en">EN</button>
-   <button type="button" class="gem" id="header-assistant" data-live-entry aria-label="تحدث مع لينا من أي قسم"><svg><use href="#i-mic"/></svg></button>
+   <button type="button" class="gem" id="header-assistant" data-live-entry aria-label="افتح محادثة لينا"><svg aria-hidden="true"><use href="#i-message"/></svg></button>
   </div>
   <nav class="primary" aria-label="القائمة الرئيسية">
-   <a href="/ai" data-sbi-nav hidden data-copy-en="Intelligence"><svg aria-hidden="true"><use href="#i-message"/></svg>المساعدان</a>
+   <a href="/ai" data-sbi-nav hidden data-copy-en="Lina"><svg aria-hidden="true"><use href="#i-message"/></svg>لينا</a>
    <a data-copy-en="Home" class="is-current" href="/" aria-current="page"><svg><use href="#i-home"/></svg>الرئيسية</a>
    <a data-copy-en="Games" href="/#section=games"><svg><use href="#i-game"/></svg>الألعاب</a>
    <a data-copy-en="Tech" href="/#section=apps"><svg><use href="#i-chip"/></svg>التقنية</a>
-   <a data-copy-en="Sports and entertainment" href="/#section=movies"><svg><use href="#i-film"/></svg>الرياضة والترفيه</a>
+   <a data-copy-en="Live TV" href="/#section=tv"><svg aria-hidden="true"><use href="#i-tv-menu"/></svg>التلفزيون المباشر</a>
    <button class="nexus-more" type="button" data-panel="menu" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false"><svg aria-hidden="true"><use href="#i-grid-menu"/></svg><span data-copy-en="More">المزيد</span><svg class="more-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
   </nav>
   <a class="brand" href="/" aria-label="SAUDI BYTE"><img src="/nexus/reference-brand.png" alt="" width="335" height="51"></a>
@@ -57,89 +54,7 @@
   </aside>
 
   <div class="sbi-main">
-   <section id="sbi-chooser" aria-labelledby="sbi-title">
-    <div class="sbi-scene">
-     <div class="sbi-title">
-      <h1 id="sbi-title" dir="ltr"><em>SB</em> INTELLIGENCE</h1>
-      <p data-copy-en="Two assistants for research, creativity, analysis and work.">مساعدان ذكيان للبحث، الإبداع، التحليل، والعمل.</p>
-     </div>
-     <div class="sbi-portraits" aria-hidden="true">
-      <figure class="sbi-portrait sbi-portrait-lina">
-       <img src="/nexus/intelligence-lina.webp" alt="" width="438" height="424">
-       <svg class="sbi-shoulder-mark"><use href="#i-sbi-palm-swords"/></svg>
-      </figure>
-      <figure class="sbi-portrait sbi-portrait-majed">
-       <img src="/nexus/intelligence-majed.webp" alt="" width="516" height="424">
-       <svg class="sbi-shoulder-mark"><use href="#i-sbi-palm-swords"/></svg>
-      </figure>
-     </div>
-     <div class="sbi-card-grid">
-      <article class="sbi-card" id="sbi-card-lina">
-       <div class="sbi-card-wave" aria-hidden="true"><svg><use href="#i-sbi-wave"/></svg></div>
-       <h2 dir="auto">لينا – LINA</h2>
-       <p data-copy-en="Creative AI assistant">المساعدة الذكية الإبداعية</p>
-       <a href="/ai/lina" class="sbi-start"><span data-copy-en="Start a chat with Lina">ابدأ المحادثة مع لينا</span><span aria-hidden="true">›</span></a>
-      </article>
-      <div class="sbi-emblem" aria-hidden="true">
-       <svg class="sbi-emblem-wave" viewBox="0 0 126 32"><polyline class="sbi-voice-polyline" points="0,16 12,16 18,14 24,19 30,10 36,22 42,8 48,25 54,5 60,27 66,8 72,23 78,11 84,21 90,15 105,16 126,16"/></svg>
-       <span><img src="/nexus/intelligence-sb.webp" alt="" width="139" height="64"></span>
-       <svg class="sbi-emblem-wave" viewBox="0 0 126 32"><polyline class="sbi-voice-polyline" points="0,16 12,16 18,14 24,19 30,10 36,22 42,8 48,25 54,5 60,27 66,8 72,23 78,11 84,21 90,15 105,16 126,16"/></svg>
-      </div>
-      <article class="sbi-card" id="sbi-card-majed">
-       <div class="sbi-card-wave" aria-hidden="true"><svg><use href="#i-sbi-wave"/></svg></div>
-       <h2 dir="auto">ماجد – MAJED</h2>
-       <p data-copy-en="Analytical AI assistant">المساعد الذكي التحليلي</p>
-       <a href="/ai/majed" class="sbi-start"><span data-copy-en="Start a chat with Majed">ابدأ المحادثة مع ماجد</span><span aria-hidden="true">›</span></a>
-      </article>
-     </div>
-    </div>
-    <nav class="sbi-tools" aria-label="Intelligence tools">
-     <button data-sbi-action="image" type="button"><svg aria-hidden="true"><use href="#i-sbi-image"/></svg><span data-copy-en="Create images">إنشاء الصور</span></button>
-     <a href="/#section=games"><svg aria-hidden="true"><use href="#i-game"/></svg><span data-copy-en="Games and performance">الألعاب والأداء</span></a>
-     <button data-sbi-action="health" type="button"><svg aria-hidden="true"><use href="#i-pulse"/></svg><span data-copy-en="Device check">فحص الجهاز</span></button>
-     <button data-sbi-action="diagnosis" type="button"><svg aria-hidden="true"><use href="#i-sbi-shield"/></svg><span data-copy-en="Crash diagnosis">تشخيص الأعطال</span></button>
-     <button data-sbi-action="translate" type="button"><svg aria-hidden="true"><use href="#i-sbi-translate"/></svg><span data-copy-en="Translation">الترجمة</span></button>
-     <button data-sbi-action="search" type="button"><svg aria-hidden="true"><use href="#i-search"/></svg><span data-copy-en="Web search">البحث في الإنترنت</span></button>
-     <button data-sbi-action="library" type="button"><svg aria-hidden="true"><use href="#i-sbi-folder"/></svg><span data-copy-en="Personal library">المكتبة الشخصية</span></button>
-    </nav>
-    <form class="sbi-composer sbi-hub-composer" id="sbi-hub-form">
-     <button type="button" data-sbi-tools-toggle aria-controls="sbi-composer-tools" aria-expanded="false" aria-label="الأدوات الذكية" data-sbi-label="Intelligence tools">+</button>
-     <input id="sbi-hub-input" dir="auto" maxlength="1500" required placeholder="اكتب رسالتك هنا…" aria-label="رسالتك">
-     <button type="submit" class="sbi-send" aria-label="أرسل" data-sbi-label="Send"><svg aria-hidden="true"><use href="#i-sbi-send"/></svg></button>
-    </form>
-   </section>
-   <section id="sbi-lina-space" hidden aria-label="LINA">
-    <a href="/ai/lina" class="sbi-return-lina" data-sbi-action="open-lina" data-copy-en="Open Lina chat">افتح محادثة لينا</a>
-   </section>
-   <section id="sbi-majed" class="sbi-chat-shell" hidden aria-labelledby="sbi-majed-title">
-    <header class="sbi-chat-head">
-     <div class="sbi-chat-identity">
-      <img class="sbi-chat-avatar" src="/nexus/intelligence-majed.webp" alt="" width="48" height="48">
-      <div><h1 id="sbi-majed-title" class="sbi-chat-name" dir="ltr">MAJED – ماجد</h1><p class="sbi-chat-role">SAUDI BYTE INTELLIGENCE</p></div>
-     </div>
-     <div class="sbi-chat-header-actions"><a class="sbi-chat-back" href="/ai" data-copy-en="Assistants">المساعدان</a><button type="button" class="sbi-header-settings" data-sbi-view="settings" aria-label="الإعدادات" data-sbi-label="Settings"><svg aria-hidden="true"><use href="#i-sbi-settings"/></svg></button></div>
-    </header>
-    <div id="sbi-majed-chat" class="sbi-chat-log" role="log" aria-live="polite"></div>
-    <div id="sbi-majed-welcome" class="sbi-chat-welcome">
-     <strong data-copy-en="What would you like to check?">وش تحب نراجع؟</strong>
-     <small data-copy-en="Ask about a PC build, game compatibility, or an error message.">اسأل عن تجميعة، أو توافق لعبة، أو رسالة عطل.</small>
-    </div>
-    <div class="sbi-chat-session"><p id="sbi-majed-status" class="sbi-chat-status" role="status">جاهز للكتابة.</p><button type="button" id="sbi-majed-stop" class="sbi-chat-stop" disabled aria-label="إيقاف الرد" data-sbi-label="Stop reply"><svg aria-hidden="true"><use href="#i-sbi-stop"/></svg></button></div>
-    <div id="sbi-majed-file" class="sbi-file-chip" hidden>
-     <div data-attachment-preview class="sbi-attachment-preview"></div>
-     <div class="sbi-attachment-info"><strong data-attachment-name dir="auto"></strong>
-     <span data-attachment-meta></span><span data-attachment-status role="status"></span></div>
-     <button type="button" data-attachment-save aria-label="احفظ في SB SPACE"><svg aria-hidden="true"><use href="#i-sbi-save"/></svg></button>
-     <button type="button" data-attachment-remove aria-label="أزل المرفق"><span aria-hidden="true">×</span></button>
-    </div>
-    <input type="file" id="sbi-majed-attachment" hidden>
-    <form class="sbi-chat-composer" id="sbi-majed-form">
-     <button type="button" class="sbi-chat-tools" data-sbi-tools-toggle aria-controls="sbi-composer-tools" aria-expanded="false" aria-label="الأدوات الذكية" data-sbi-label="Intelligence tools"><svg aria-hidden="true"><use href="#i-sbi-plus"/></svg></button>
-     <input id="sbi-majed-input" class="sbi-chat-input" dir="auto" required maxlength="1500" placeholder="اكتب رسالتك هنا…" aria-label="رسالتك">
-     <button type="button" class="sbi-chat-mic" id="sbi-majed-dictation" aria-pressed="false" aria-label="إملاء محلي لماجد" data-sbi-label="Dictate locally to Majed"><svg aria-hidden="true"><use href="#i-mic"/></svg></button>
-     <button type="submit" class="sbi-chat-send" aria-label="أرسل" data-sbi-label="Send"><svg aria-hidden="true"><use href="#i-sbi-send"/></svg></button>
-    </form>
-   </section>
+   <section id="sbi-lina-space" hidden aria-label="Lina"></section>
    <section id="sbi-space-page" class="sbi-space-page" hidden aria-label="SB SPACE"></section>
   </div>
  </main>
@@ -158,7 +73,7 @@
   <nav class="quick" aria-label="أقسام سعودي بايت">
    <a data-copy-en="Gaming" href="/#section=games"><img class="design-tile-art" src="/nexus/design-art/tile-games.webp" width="96" height="50" alt="" decoding="async">عالم الألعاب</a>
    <a data-copy-en="Technology" href="/#section=apps"><img class="design-tile-art" src="/nexus/design-art/tile-tech.webp" width="96" height="50" alt="" decoding="async">عالم التقنية</a>
-   <a data-copy-en="Sports and entertainment" href="/#section=movies"><img class="design-tile-art" src="/nexus/design-art/tile-films.webp" width="96" height="50" alt="" decoding="async">الرياضة والترفيه</a>
+   <a data-copy-en="Live TV" href="/#section=tv"><svg class="design-tile-tv" aria-hidden="true"><use href="#i-tv-menu"/></svg>التلفزيون المباشر</a>
    <a data-copy-en="Anime" href="/#section=anime"><img class="design-tile-art" src="/nexus/design-art/tile-anime.webp" width="96" height="50" alt="" decoding="async">الأنمي</a>
    <a data-copy-en="Deals and freebies" href="/#section=deals"><img class="design-tile-art" src="/nexus/design-art/tile-offers.webp" width="96" height="50" alt="" decoding="async">العروض والمجانيات</a>
    <a data-copy-en="Tools center" href="/#tools" aria-haspopup="dialog" aria-controls="menu"><img class="design-tile-art" src="/nexus/design-art/tile-tools.webp" width="96" height="50" alt="" decoding="async">مركز الأدوات</a>
@@ -177,26 +92,16 @@
    </div>
    <aside class="clean-sidebar">
     <article class="surface health home-sports" aria-labelledby="home-sports-title"><header><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="m12 7 5 4-2 6H9l-2-6zM12 7V2M17 11l5-2M15 17l3 3M9 17l-3 3M7 11l-5-2"/></svg><h2 id="home-sports-title" data-copy-en="Today's matches">مباريات اليوم</h2><span class="home-sports-mark" aria-hidden="true">///</span></header><div class="health-actions speed-mini-actions" aria-label="فترة المباريات"><button type="button" id="home-sports-today" aria-pressed="true" data-copy-en="Today">اليوم</button><button type="button" id="home-sports-saudi" aria-pressed="false" data-copy-en="Saudi results">نتائج السعودي</button><button type="button" id="home-sports-world" aria-pressed="false" data-copy-en="World results">نتائج العالمي</button></div><div id="home-sports-list" class="home-sports-list"><p data-copy-en="Loading match schedule">جارٍ جلب المباريات</p></div><div class="speed-mini-status"><span id="home-sports-state" role="status" data-copy-en="Saudi Arabia time">بتوقيت السعودية</span></div><div class="health-actions speed-mini-actions"><a class="mini-start" href="/nexus/sports.html" data-copy-en="All matches">جميع المباريات</a><a href="/nexus/sports.html#favorites" data-copy-en="Favorite teams">الفرق المفضلة</a></div></article>
-    <article class="surface omni" data-sbi-legacy-entry>
-     <button type="button" class="orb" data-live-entry aria-label="افتح لينا OMNI"><svg viewBox="0 0 184 65" aria-hidden="true"><path d="M0 32H18l3 7 4-14 5 20 5-25 5 17 5-10 5 22 6-35 6 45 6-49 6 39 7-34 7 51 7-60 7 51 7-32 6 16 6-11 6 19 5-24 5 15 6-9 6 14 5-16 5 9h19"/></svg></button>
-     <div class="omni-copy">
-      <h2 lang="en">LINA <em>OMNI</em></h2>
-      <p data-copy-en="Voice and text assistant">المساعدة بالصوت والكتابة</p>
-      <button data-copy-en="Open Lina" type="button" data-live-entry>افتح لينا</button>
-     </div>
-    </article>
-    <article class="surface omni sbi-home-entry" hidden>
-     <a href="/ai" class="sbi-entry-icon" aria-label="SB INTELLIGENCE"><img src="/nexus/intelligence-sb.webp" alt="" width="139" height="64"></a>
-     <div class="omni-copy">
-      <h2 lang="en"><em>SB</em> INTELLIGENCE</h2>
-      <p data-copy-en="Chat with Lina or Majed">تحدث مع لينا أو ماجد</p>
-      <a href="/ai" class="sbi-entry-link" data-copy-en="Choose an assistant">اختر المساعد</a>
-     </div>
-    </article>
+    <a href="/#section=tv" class="surface omni sbi-home-entry design-tv-banner">
+     <span class="sbi-entry-icon"><svg aria-hidden="true"><use href="#i-tv-menu"/></svg></span>
+     <span class="omni-copy"><strong data-copy-en="Live TV">التلفزيون المباشر</strong></span>
+    </a>
+    <!-- SMART_STORE_CARD_START -->
     <article class="surface design-store">
      <h2><a href="/store" data-copy-en="Saudi Byte Smart Store">متجر سعودي بايت الذكي</a></h2>
      <a href="/store" data-copy-en="Explore the store">تصفّح المتجر</a>
     </article>
+    <!-- SMART_STORE_CARD_END -->
    </aside>
   </section>
   <section class="modules" aria-label="أدوات NEXUS">
@@ -215,7 +120,6 @@
      <a href="/#section=games&amp;game=Portal%202"><svg aria-hidden="true"><use href="#i-game"/></svg><span><small data-copy-en="Game">لعبة</small><strong>Portal 2</strong></span></a>
      <a href="/#section=apps&amp;program=GIMP"><svg aria-hidden="true"><use href="#i-layers"/></svg><span><small data-copy-en="Software">برنامج</small><strong>GIMP</strong></span></a>
      <button type="button" data-panel="blackbox"><svg aria-hidden="true"><use href="#i-box"/></svg><span><small data-copy-en="Tool">أداة</small><strong data-copy-en="Crash diagnosis">تشخيص الأعطال</strong></span></button>
-     <a href="/#section=movies&amp;view=turkish&amp;title=Pendatang"><svg aria-hidden="true"><use href="#i-film"/></svg><span><small data-copy-en="Film">فيلم</small><strong>Pendatang</strong></span></a>
      <a id="design-pick-offer" href="/store" hidden><svg aria-hidden="true"><use href="#i-tag"/></svg><span><small data-copy-en="Steam offer">عرض Steam</small><strong></strong></span></a>
     </div>
    </article>
@@ -328,22 +232,21 @@
  </dialog>
  <article id="workspace-print" hidden><h1>مساحة عمل سعودي بايت</h1><pre dir="auto"></pre></article>
  <dialog id="workbench" aria-labelledby="code-name"><header><h2 id="code-name">محرر الأكواد والملفات</h2><button type="button" data-close aria-label="إغلاق">×</button></header><p>اكتب JSON أو الصق نصًا برمجيًا. تعرض الأداة فحص البنية لـ JSON وإحصاءات النص، دون تشغيل الكود.</p><form id="code-form"><label>النوع<select id="code-type"><option value="json">JSON</option><option value="text">نص أو كود</option></select></label><label>المحتوى<textarea id="code-input" rows="8" maxlength="100000" required spellcheck="false" dir="ltr"></textarea></label><button class="red">افحص المحتوى</button></form><pre id="code-result" aria-live="polite"></pre><button type="button" id="export-code" hidden>نزّل الناتج</button></dialog>
- <dialog id="lina" class="sbi-chat-shell" aria-labelledby="lina-name"><header class="sbi-chat-head"><div class="lina-identity sbi-chat-identity"><img class="sbi-chat-avatar" src="/nexus/intelligence-lina.webp" alt="" width="48" height="48"><button type="button" class="live-orb sbi-header-settings" id="lina-orb-options" aria-label="خيارات لينا" aria-controls="lina-preferences"><svg aria-hidden="true" viewBox="0 0 184 65"><path d="M0 32H184"/></svg><svg class="sbi-lina-meter" aria-hidden="true" viewBox="0 0 126 32"><polyline class="sbi-voice-polyline" points="0,16 126,16"/></svg><svg class="sbi-settings-icon" aria-hidden="true"><use href="#i-sbi-settings"/></svg></button><div><h2 id="lina-name" class="sbi-chat-name"><span class="sbi-name-legacy" lang="en">LINA <em>OMNI</em></span><span class="sbi-name-local" dir="ltr">LINA – لينا</span></h2><small class="sbi-chat-role">SAUDI BYTE INTELLIGENCE</small></div></div>
-  <a class="sbi-chat-back" href="/ai" data-copy-en="Assistants">المساعدان</a>
-  <div class="lina-window-tools">
-   <button type="button" id="lina-voice-language" aria-label="لغة الصوت" title="لغة الصوت"><span id="lina-voice-current" dir="auto">العربية</span><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
-   <button type="button" id="lina-float" title="تصغير" aria-pressed="false"><svg aria-hidden="true"><use href="#i-minus"/></svg><span class="visually-hidden">تصغير</span></button>
-   <button type="button" id="lina-expand" title="ملء النافذة" aria-pressed="false"><svg aria-hidden="true"><use href="#i-expand"/></svg><span class="visually-hidden">ملء النافذة</span></button>
-   <button type="button" data-close aria-label="إغلاق">×</button>
-  </div></header>
-  <section class="lina-stage sbi-chat-session" aria-label="جلسة لينا الصوتية">
-    <p id="lina-welcome" class="visually-hidden" hidden></p><p id="lina-language-status" class="visually-hidden" role="status" hidden></p>
-    <p id="lina-state" class="sbi-chat-status" role="status">جاهزة للكتابة.</p>
-    <button type="button" hidden id="lina-write" title="عرض المحادثة" aria-pressed="false" aria-controls="chat chat-form"><svg aria-hidden="true"><use href="#i-message"/></svg><span class="visually-hidden">عرض المحادثة</span></button>
-  </section>
-  <div class="actions lina-text-controls"><button type="button" id="voice-start"><svg><use href="#i-mic"/></svg>جلسة صوتية</button><button type="button" id="voice-stop" disabled>إيقاف الصوت</button></div>
+ <dialog id="lina" class="sbi-chat-shell" aria-labelledby="lina-name">
+  <header class="sbi-chat-head">
+   <div class="sbi-chat-identity">
+    <svg class="sbi-chat-avatar" aria-hidden="true"><use href="#i-message"/></svg>
+    <div><h1 id="lina-name" data-copy-en="Lina — SB INTELLIGENCE">لينا — SB INTELLIGENCE</h1></div>
+   </div>
+   <div class="sbi-chat-header-actions">
+    <a href="/ai/space" class="sbi-chat-back">SB SPACE</a>
+    <button type="button" class="sbi-header-settings" id="lina-chat-settings" aria-label="إعدادات لينا" data-sbi-label="Lina settings"><svg aria-hidden="true"><use href="#i-sbi-settings"/></svg></button>
+    <button type="button" data-close aria-label="إغلاق" data-sbi-label="Close">×</button>
+   </div>
+  </header>
+  <p id="lina-state" class="visually-hidden" role="status"></p>
   <div id="chat" class="sbi-chat-log" role="log" aria-live="polite"></div>
-  <div id="lina-composer-welcome" class="sbi-chat-welcome" hidden><strong data-copy-en="How can I help you today?">كيف أقدر أساعدك اليوم؟</strong><small data-copy-en="Ask me anything">اسألني عن أي شيء</small></div>
+  <div id="lina-composer-welcome" class="sbi-chat-welcome"><strong data-copy-en="Hi, I’m Lina from SAUDI BYTE. How can I help you today?">هلا بك، أنا لينا من SAUDI BYTE. وش أقدر أساعدك فيه اليوم؟</strong></div>
   <div id="sbi-lina-file" class="sbi-file-chip" hidden>
      <div data-attachment-preview class="sbi-attachment-preview"></div>
      <div class="sbi-attachment-info"><strong data-attachment-name dir="auto"></strong>
@@ -351,15 +254,12 @@
      <button type="button" data-attachment-save aria-label="احفظ في SB SPACE"><svg aria-hidden="true"><use href="#i-sbi-save"/></svg></button>
      <button type="button" data-attachment-remove aria-label="أزل المرفق"><span aria-hidden="true">×</span></button>
     </div>
-  <input type="file" id="attachment" hidden accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,audio/*,video/*,.docx,.xlsx,.txt,.json,.js,.py,.md,.log">
+  <input type="file" id="attachment" hidden accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,video/*,.docx,.xlsx,.txt,.json,.js,.py,.md,.log">
   <form id="chat-form" class="sbi-chat-composer">
     <label class="visually-hidden" for="chat-input" data-copy-en="Your message">رسالتك</label>
     <input id="chat-input" class="sbi-chat-input" dir="auto" required maxlength="1500" autocomplete="off" placeholder="اكتب رسالتك هنا…">
-    <button type="button" class="sbi-chat-tools" id="sbi-lina-attach" hidden data-sbi-tools-toggle aria-controls="sbi-composer-tools" aria-expanded="false" aria-label="الأدوات الذكية" data-sbi-label="Intelligence tools"><svg aria-hidden="true"><use href="#i-sbi-plus"/></svg></button>
-    <div class="lina-composer-actions">
-      <button type="button" id="lina-settings" class="sbi-chat-tools" aria-label="الأدوات" data-sbi-label="Tools" title="المزيد من خيارات لينا" aria-pressed="false" aria-controls="lina-preferences"><b aria-hidden="true">+</b><span class="visually-hidden">المزيد من خيارات لينا</span></button>
-      <div><button type="button" id="lina-end" class="sbi-chat-stop" title="إنهاء الصوت"><svg aria-hidden="true"><use href="#i-end"/></svg><span class="visually-hidden">إنهاء الصوت</span></button><button type="button" id="lina-mic" class="sbi-chat-mic" title="تشغيل الميكروفون" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mic"/></svg><span class="visually-hidden">تشغيل الميكروفون</span></button><button id="lina-send" class="sbi-chat-send" type="submit"><b aria-hidden="true">↑</b><svg aria-hidden="true"><use href="#i-sbi-send"/></svg><span class="visually-hidden" data-copy-en="Send">أرسل</span></button></div>
-    </div>
+    <button type="button" class="sbi-chat-tools" id="sbi-lina-attach" data-sbi-tools-toggle aria-controls="sbi-composer-tools" aria-expanded="false" aria-label="الأدوات الذكية" data-sbi-label="Intelligence tools"><svg aria-hidden="true"><use href="#i-sbi-plus"/></svg></button>
+    <button id="lina-send" class="sbi-chat-send" type="submit"><svg aria-hidden="true"><use href="#i-sbi-send"/></svg><span class="visually-hidden" data-copy-en="Send">أرسل</span></button>
   </form>
   <details class="lina-preferences" id="lina-preferences"><summary data-copy-en="Files, memory and settings">الملفات والذاكرة والإعدادات</summary><div class="actions"><button type="button" data-panel="search" data-copy-en="Web search">بحث الويب</button><button type="button" id="lina-live-file" data-copy-en="Attach an image or file">أرفق صورة أو ملفًا</button><button type="button" data-panel="omni-tools" data-copy-en="Advanced tools">الأدوات المتقدمة</button></div>
     <div class="lina-display-tools">
@@ -368,14 +268,7 @@
     </div>
     <label><span data-copy-en="Mode">الوضع</span> <select id="lina-mode"><option value="fast">FAST</option><option value="deep">DEEP</option><option value="live">LIVE</option><option value="vision">VISION</option><option value="search">SEARCH</option><option value="creative">CREATIVE</option><option value="code">CODE</option><option value="agent">AGENT</option><option value="memory">MEMORY</option><option value="research">RESEARCH</option><option value="translate" data-copy-en="Translate to the selected language">الترجمة إلى اللغة المختارة</option></select></label>
     <label><span data-copy-en="Translation language">لغة الترجمة</span> <select id="lina-translate"><option value="en">English</option><option value="ar" data-copy-en="Arabic">العربية</option><option value="fr">Français</option><option value="es">Español</option></select></label>
-    <label class="toggle"><input type="checkbox" id="lina-translate-auto"> <span data-copy-en="Alternate voice translation between Arabic and English in cloud translation mode">ترجمة الصوت بالتناوب بين العربية والإنجليزية في وضع الترجمة السحابي</span></label>
     <label><span data-copy-en="Tone">الأسلوب</span> <select id="lina-tone"><option value="friendly" data-copy-en="Friendly">ودّي</option><option value="concise" data-copy-en="Concise">مختصر</option><option value="detailed" data-copy-en="Detailed">مفصّل</option></select></label>
-    <label><span data-copy-en="Microphone">الميكروفون</span> <select id="lina-device"><option value="" data-copy-en="Default">افتراضي</option></select></label>
-    <label><span data-copy-en="Speech speed">سرعة الصوت</span> <select id="lina-rate"><option value="0.85" data-copy-en="Slow">هادئة</option><option value="1" selected data-copy-en="Normal">عادية</option><option value="1.15" data-copy-en="Fast">سريعة</option></select></label>
-    <label><span data-copy-en="Lina language">لغة لينا</span> <select id="voice-language"><option value="ar-SA" data-copy-en="Arabic">العربية</option><option value="en-US">English</option></select></label>
-    <label><span data-copy-en="Local Lina voice">صوت لينا المحلي</span> <select id="lina-output"><option value="" data-copy-en="Automatic">تلقائي</option></select></label>
-    <label><span data-copy-en="Saudi voice">الصوت السعودي</span> <select id="lina-saudi-voice"><option value="aisha" data-copy-en="Aisha">عائشة</option><option value="lulwa" data-copy-en="Lulwa">لولوة</option><option value="noura" data-copy-en="Noura">نورة</option></select></label>
-    <label class="toggle"><input type="checkbox" id="lina-barge"> <span data-copy-en="Interrupt using headphones (when voice transcription is available)">المقاطعة الصوتية مع سماعات الرأس (عند توفر تفريغ الصوت)</span></label>
     <label class="toggle"><input type="checkbox" id="lina-private"> <span data-copy-en="Private chat for this session">محادثة خاصة لهذه الجلسة</span></label>
     <label class="toggle"><input type="checkbox" id="lina-local-model"> <span data-copy-en="Use the local browser model if installed">استخدم نموذج المتصفح المحلي إن كان مثبتًا</span></label>
     <button type="button" id="lina-memory" data-copy-en="View and edit saved conversation">عرض وتعديل المحادثة المحفوظة</button>
@@ -418,12 +311,9 @@
   <symbol id="i-sbi-wrench" viewBox="0 0 24 24"><path d="M21 5a5 5 0 0 1-6 7l-7 8a3 3 0 1 1-4-4l8-7a5 5 0 0 1 7-6l-3 3 2 2 3-3Z"/></symbol>
   <symbol id="i-sbi-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-sbi-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></symbol>
-  <symbol id="i-sbi-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4m12 0a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></symbol>
   <symbol id="i-sbi-visitor" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></symbol>
   <symbol id="i-sbi-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1"/></symbol>
-  <symbol id="i-sbi-palm-swords" viewBox="0 0 64 64"><path d="M32 44c2-11 2-20 0-30m0 7c-4-10-11-12-19-8m19 8C29 9 25 7 20 7m12 14c4-10 11-12 19-8m-19 8C36 9 40 7 45 7m-13 14c-8-4-15-2-20 3m20-3c8-4 15-2 20 3M6 42c14 0 24 7 43 17M58 42c-14 0-24 7-43 17m30-6 6 6m-32-6-6 6m29-4 6-4m-26 4-6-4"/></symbol>
   <symbol id="i-sbi-send" viewBox="0 0 24 24"><path d="m3 11 18-8-4 18-5-7-9-3zm9 3 9-11"/></symbol>
-  <symbol id="i-sbi-wave" viewBox="0 0 90 40"><path d="M2 20h86M10 18v4m7-8v12m7-15v18m7-22v26m7-31v36m7-38v40m7-35v30m7-25v20m7-17v14m7-12v10m7-7v4"/></symbol>
   <symbol id="i-cut" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 4l16 16M10 9v3a2 2 0 0 0 4 0V6a2 2 0 0 0-4 0m-3 6a5 5 0 0 0 8 4m4-4a7 7 0 0 1-7 7v3"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-2h6l2 2h4v13H3z M15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></symbol>
@@ -432,7 +322,6 @@
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-5 2v4"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
-  <symbol id="i-end" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zm6 3h4"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></symbol>

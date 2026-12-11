@@ -2,13 +2,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),chromium=require('@sparticuz/chromium'),{chromium:pw}=require('playwright-core');
 const root=path.resolve(__dirname,'../public');
 const cfg=require('../vercel.json');
-const csp=(source)=>cfg.headers.find(x=>x.source===source)?.headers.find(h=>h.key==='Content-Security-Policy')?.value;
-const mainPolicy=cfg.headers.find(x=>x.source.startsWith('/((?!assets/dhlive-preview'))?.headers.find(h=>h.key==='Content-Security-Policy')?.value;
-const aiPolicy=csp('/ai-assistant.html');
-assert(mainPolicy?.includes("require-trusted-types-for 'script'")&&aiPolicy?.includes("require-trusted-types-for 'script'"));
+const mainPolicy=cfg.headers.flatMap(rule=>rule.headers).find(h=>h.key==='Content-Security-Policy')?.value;
+assert(mainPolicy?.includes("require-trusted-types-for 'script'"));
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg','.xml':'application/xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
 (async()=>{
- const server=http.createServer(async(req,res)=>{try{let pathname=new URL(req.url,'http://localhost').pathname;if(pathname==='/')pathname='/index.html';if(pathname==='/admin')pathname='/admin.html';const file=path.resolve(root,'.'+decodeURIComponent(pathname));if(!file.startsWith(root+path.sep))throw Error('path');const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store','Content-Security-Policy':pathname==='/ai-assistant.html'?aiPolicy:mainPolicy,'X-Content-Type-Options':'nosniff'});res.end(body);}catch{res.writeHead(404);res.end();}});
+ const server=http.createServer(async(req,res)=>{try{let pathname=new URL(req.url,'http://localhost').pathname;if(pathname==='/')pathname='/index.html';if(pathname==='/admin')pathname='/admin.html';const file=path.resolve(root,'.'+decodeURIComponent(pathname));if(!file.startsWith(root+path.sep))throw Error('path');const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store','Content-Security-Policy':mainPolicy,'X-Content-Type-Options':'nosniff'});res.end(body);}catch{res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
   const dirs=['/tmp/sb-chrome-libs'];async function walk(dir){for(const x of await fs.readdir(dir,{withFileTypes:true}).catch(()=>[]))if(x.isDirectory()){const p=path.join(dir,x.name);dirs.push(p);await walk(p)}}await walk(dirs[0]);
@@ -57,17 +55,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
   console.log('SB_AUDIT_PASS mobile focus, responsive widths and enforced CSP');
   for(const name of ['trust','privacy','terms','about']){const r=await page.goto(base+'/'+name+'.html',{waitUntil:'domcontentloaded'});assert.equal(r.status(),200);await page.locator('main h1').waitFor();}
   const html=await fs.readFile(path.join(root,'index.html'),'utf8');assert.match(html,process.env.VERCEL_ENV==='production'?/<meta name="robots" content="index,follow/:/<meta name="robots" content="noindex,nofollow/);assert.match(html,/<meta property="og:image" content="https:\/\/saudi-byte\.vercel\.app\//);
-  await page.goto(base+'/ai-assistant.html?lang=ar',{waitUntil:'domcontentloaded'});assert.equal(await page.locator('html').getAttribute('lang'),'ar');
-  // The desktop privacy control is intentionally in the visible More menu.
-  await page.locator('#lite-menu > summary').click();await page.locator('#lite-privacy-menu').click();
-  await page.locator('#lite-privacy-dialog[open]').waitFor({state:'visible'});
-  assert.match(await page.locator('#privacy').textContent(),/Groq/);assert.match(await page.locator('#lite-consent-agree').textContent(),/أوافق/);
-  assert.equal(await page.locator('#sb-lina-policy-link').getAttribute('href'),'/privacy.html');
-  await page.locator('#lite-consent-decline').click();assert.equal(await page.locator('#cloud').isChecked(),false);
-  await page.locator('#lite-menu > summary').click();await page.locator('#lite-privacy-menu').click();await page.locator('#lite-consent-agree').click();assert.equal(await page.locator('#cloud').isChecked(),true);
-  await page.locator('#lite-menu > summary').click();await page.locator('#lite-privacy-menu').click();await page.locator('#lite-consent-revoke').click();assert.equal(await page.locator('#cloud').isChecked(),false);
-  await page.setViewportSize({width:390,height:844});await page.goto(base+'/ai-assistant.html?lang=ar',{waitUntil:'domcontentloaded'});await page.locator('#lite-privacy-dialog[open]').waitFor({state:'visible'});await page.locator('#lite-consent-decline').click();assert.equal(await page.locator('#cloud').isChecked(),false);
-  console.log('SB_AUDIT_PASS generated public pages and Lina Arabic privacy UI, consent and revocation on desktop and mobile');
+  console.log('SB_AUDIT_PASS generated public information pages');
   await context.close();
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

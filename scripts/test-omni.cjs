@@ -28,7 +28,7 @@ function fixturePdf() {
 
 test('Omni validates attachments and extracts bounded text',async()=>{
   const signal=new AbortController().signal;
-  assert.deepEqual(capabilities({SB_GROQ_API_KEY:'fixture'}),{assistant:true,document:true,vision:true,transcription:true});
+  assert.deepEqual(capabilities({SB_GROQ_API_KEY:'fixture'}),{assistant:true,document:true,vision:true});
   await assert.rejects(parseAttachment({mime:'image/png',data:Buffer.from('not an image').toString('base64')},signal),/invalid_attachment/);
   const text=await parseAttachment({mime:'text/plain',data:Buffer.from('α'.repeat(13000)).toString('base64')},signal);
   assert.equal(text.text.length,12000);
