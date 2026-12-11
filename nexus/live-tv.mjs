@@ -1,3 +1,5 @@
+import r2 from './tv-r2.json' with {type:'json'};
+import {createMediaSession} from './tv-media.mjs';
 const youtubeOrigin='https://www.youtube.com';
 const videoId=/^[A-Za-z0-9_-]{11}$/;
 const channelId=/^UC[A-Za-z0-9_-]{22}$/;
@@ -13,15 +15,29 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
   const {video,youtubeLive,title,sbGroup,ar,en}=row.dataset;
   return {key:video||youtubeLive,channel:video,video:youtubeLive,group:sbGroup,ar,en,name:title};
  });
- const byName=(row,name)=>[row.ar,row.en,row.name].some(x=>x?.toLowerCase()===name.toLowerCase());
  const options=[['','كل القنوات','All channels'],['arabic','أخبار عربية','Arabic news'],['world','أخبار عالمية','World news'],['saudi','السعودية','Saudi Arabia'],['mbc','MBC','MBC'],['films','أفلام مباشرة','Live movies']];
  const mbc=['MBC1','MBC2','MBC Drama'].map(name=>({key:name,group:'mbc',ar:name,en:name}));
  // MBC channels requested for the directory are listed without a player source while no official embed is available.
- const entries=()=>[...approved.map(row=>{
-  const candidate=checks.find(v=>v.channelId===row.channel||byName(row,v.publisher)||v.id===row.video);
-  return candidate?{...row,video:candidate.id,thumbnail:candidate.thumbnail,verified:true}:row;
- }),...mbc,...checks.filter(v=>!approved.some(row=>v.channelId===row.channel||byName(row,v.publisher)||v.id===row.video))
-  .map(v=>({key:v.channelId||v.id,video:v.id,group:v.group,ar:v.publisher,en:v.publisher,thumbnail:v.thumbnail,verified:true}))];
+ const canonical = value => (value || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ const entries=()=>{
+  const rows=[...approved,...mbc].map(row=>({...row}));
+  function match(item){
+   const names=[item.ar,item.en,item.publisher].filter(Boolean).map(canonical);
+   return rows.find(row=>(item.channelId && row.channel===item.channelId) ||
+    (item.id && row.video===item.id) || [row.ar,row.en].some(name=>names.includes(canonical(name))));
+  }
+  for(const item of r2){
+   const row=match(item);
+   if(row)row.source=item.source;
+   else rows.push({...item});
+  }
+  for(const item of checks){
+   const row=match(item);
+   if(row)Object.assign(row,{video:item.id,thumbnail:item.thumbnail,verified:true});
+   else rows.push({key:item.channelId||item.id,video:item.id,group:item.group,ar:item.publisher,en:item.publisher,thumbnail:item.thumbnail,verified:true});
+  }
+  return rows;
+ };
  const tools=n('div','inf-tv-tools'),search=n('input'),filters=n('div','inf-filters');
  const count=n('p','inf-status'),note=n('p','inf-note'),actions=n('div','inf-actions');
  const official=link('', 'https://aloula.sba.sa/live');
@@ -30,7 +46,7 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
  let favorites=Array.isArray(stored)?stored:[],group='',onlySaved=false,chosen=null;
  let checks=[],updatedAt=0,lastAttempt=0,loading=false,limited=false;
  let probe=null,deadline=null,firstTime=null,lastTime=null,playerState=null,playing=false,muted=true;
- let status='ready';
+ let status='ready', media=null;
  const failures=new Map();
  const favoriteIds=row=>[row.key,row.channel,row.video].filter(Boolean);
  const favorite=row=>favoriteIds(row).some(id=>favorites.includes(id));
@@ -42,9 +58,9 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
  const stopButton=button('',()=>stop());
  const muteButton=button('',()=>{
   if(!chosen)return;
-  muted=!muted;command(muted?'mute':'unMute');refreshControls();
+  muted=!muted;if(media)media.video.muted=muted;else command(muted?'mute':'unMute');refreshControls();
  });
- const fullButton=button('',()=>player.requestFullscreen?.()?.catch(()=>{}));
+ const fullButton=button('',()=>{const target=media?.video||player;if(target.requestFullscreen)target.requestFullscreen().catch(()=>{});else target.webkitEnterFullscreen?.()});
 
  const label=row=>t(row.ar,row.en);
  const statusText=()=>({
@@ -52,7 +68,8 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
   loading:t('جارٍ التحقق من تقدم البث…','Checking stream progress…'),
   playing:t('البث يعمل داخل الموقع','Stream is playing in site'),
   stalled:t('لم يتقدّم زمن البث. يمكنك المحاولة مجددًا.','Stream did not advance. You can retry.'),
-  blocked:t('تعذّر التضمين لدى المصدر.','The provider refused or could not load the embed.'),
+  blocked:t('تعذّر تحميل البث من المصدر. يمكنك إعادة المحاولة.','Could not load the stream from the provider. You can retry.'),
+  manual:t('اضغط تشغيل داخل المشغّل.','Press play in the player.'),
   noSource:t('لا يتوفر مصدر رسمي للتضمين حاليًا.','No official embed is available.')
  })[status];
  const refreshControls=()=>{
@@ -65,9 +82,10 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
   stopButton.textContent=t('■ إيقاف','■ Stop');
   muteButton.textContent=muted?t('تشغيل الصوت','Unmute'):t('كتم الصوت','Mute');
   fullButton.textContent=t('⛶ ملء الشاشة','⛶ Fullscreen');
-  muteButton.disabled=fullButton.disabled=player.getAttribute('src')==='about:blank';
+  muteButton.disabled=fullButton.disabled=!media&&player.getAttribute('src')==='about:blank';
  };
  function clearPlayer(){
+  media?.close();media=null;
   clearInterval(probe);clearTimeout(deadline);
   probe=deadline=null;firstTime=lastTime=playerState=null;playing=false;muted=true;
   if(player.getAttribute('src')!=='about:blank')player.setAttribute('src','about:blank');
@@ -83,6 +101,20 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
  function play(row){
   clearPlayer();chosen=row;
   failures.delete(row.key);
+  if(row.source){
+   status='loading';
+   const fallback=reason=>{
+    if(row.video||row.channel){play({...row,source:null});return}
+    fail(reason);
+   };
+   const watch=()=>{clearTimeout(deadline);deadline=setTimeout(()=>fallback('stalled'),30000)};
+   media=createMediaSession(player,row.source,{
+    fail:()=>fallback('blocked'), progress:()=>{watch();if(!playing){playing=true;status='playing';refreshControls();render()}},
+    volume:value=>{muted=value;refreshControls()},pause:()=>clearTimeout(deadline),resume:watch,
+    manual:()=>{clearTimeout(deadline);status='manual';refreshControls()}
+   });
+   watch();refreshControls();render();return;
+  }
   const direct=videoId.test(row.video||'');
   if(!direct&&!channelId.test(row.channel||'')){
    status='noSource';refreshControls();render();return;
@@ -144,7 +176,7 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
   const visible=rows.filter(row=>(!group||row.group===group)&&(!onlySaved||favorite(row))&&[row.ar,row.en].some(name=>name?.toLowerCase().includes(query)));
   list.replaceChildren();
   for(const row of visible){
-   const available=Boolean(row.video||row.channel),failure=failures.get(row.key);
+   const available=Boolean(row.source||row.video||row.channel),failure=failures.get(row.key);
    const selected=chosen?.key===row.key;
    const card=button('',()=>play(row),'btn btn-p tv-channel inf-channel');
    card.setAttribute('aria-pressed',String(selected));

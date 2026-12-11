@@ -1,0 +1,177 @@
+[
+  {
+    "key": "AlQuranAlKareemTV.sa",
+    "ar": "القرآن الكريم",
+    "en": "Holy Quran TV",
+    "group": "saudi",
+    "source": "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8"
+  },
+  {
+    "key": "AlSunnahAlNabawiyahTV.sa",
+    "ar": "السنة النبوية",
+    "en": "Sunnah TV",
+    "group": "saudi",
+    "source": "https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8"
+  },
+  {
+    "key": "France24.fr@Arabic",
+    "ar": "فرانس 24 عربي",
+    "en": "France 24 Arabic",
+    "group": "arabic",
+    "source": "https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master_5000.m3u8"
+  },
+  {
+    "key": "AtfalMawahebTV.sa",
+    "ar": "أطفال ومواهب",
+    "en": "Atfal & Mawaheb",
+    "group": "saudi",
+    "source": "https://5aafcc5de91f1.streamlock.net/atfal1.com/atfal2/playlist.m3u8"
+  },
+  {
+    "key": "AlHadath.sa",
+    "ar": "الحدث",
+    "en": "Al Hadath",
+    "group": "arabic",
+    "source": "https://av.alarabiya.net/alarabiapublish/alhadath.smil/playlist.m3u8"
+  },
+  {
+    "key": "OmanSportsTV.om",
+    "ar": "عمان الرياضية",
+    "en": "Oman Sports",
+    "group": "",
+    "source": "https://partneta.cdn.mgmlcdn.com/omsport/smil:omsport.stream.smil/chunklist.m3u8"
+  },
+  {
+    "key": "ElWatania1.tn",
+    "ar": "الوطنية 1",
+    "en": "El Watania 1",
+    "group": "",
+    "source": "https://sw1.tanitweb.net/TunisiaTV/_definst_/watania1/chunklist.m3u8"
+  },
+  {
+    "key": "ElWatania2.tn",
+    "ar": "الوطنية 2",
+    "en": "El Watania 2",
+    "group": "",
+    "source": "https://sw1.tanitweb.net/TunisiaTV/_definst_/watania2/chunklist.m3u8"
+  },
+  {
+    "key": "Alarabiya.ae",
+    "ar": "العربية",
+    "en": "Al Arabiya",
+    "group": "arabic",
+    "source": "https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8"
+  },
+  {
+    "key": "AlArabiyaBusiness.ae",
+    "ar": "العربية Business",
+    "en": "Al Arabiya Business",
+    "group": "arabic",
+    "source": "https://live.alarabiya.net/alarabiapublish/aswaaq.smil/playlist.m3u8"
+  },
+  {
+    "key": "CNBCArabiya.ae",
+    "ar": "CNBC عربية",
+    "en": "CNBC Arabiya",
+    "group": "arabic",
+    "source": "https://cnbc-live.akamaized.net/cnbc/master.m3u8"
+  },
+  {
+    "key": "AsharqDiscovery.sa",
+    "ar": "الشرق Discovery",
+    "en": "Asharq Discovery",
+    "group": "saudi",
+    "source": "https://svs.itworkscdn.net/asharqdiscoverylive/asharqd.smil/playlist_dvr.m3u8"
+  },
+  {
+    "key": "Sharjah2.ae",
+    "ar": "الشارقة 2",
+    "en": "Sharjah 2",
+    "group": "",
+    "source": "https://svs.itworkscdn.net/smc2live/smc2tv.smil/playlist.m3u8"
+  },
+  {
+    "key": "SharjahTV.ae",
+    "ar": "الشارقة",
+    "en": "Sharjah TV",
+    "group": "",
+    "source": "https://cdn-globecast.akamaized.net/live/eds/sharjah_tv/hls_roku/index.m3u8"
+  },
+  {
+    "key": "AlWoustaTV.ae",
+    "ar": "الوسطى",
+    "en": "Al Wousta TV",
+    "group": "",
+    "source": "https://svs.itworkscdn.net/alwoustalive/alwoustatv.smil/playlist.m3u8"
+  },
+  {
+    "key": "OmanTVCultural.om",
+    "ar": "عمان الثقافية",
+    "en": "Oman Cultural",
+    "group": "",
+    "source": "https://partwota.cdn.mgmlcdn.com/omcultural/smil:omcultural.stream.smil/chunklist.m3u8"
+  },
+  {
+    "key": "KTV2.kw",
+    "ar": "الكويت 2",
+    "en": "KTV 2",
+    "group": "",
+    "source": "https://kwtktv2ta.cdn.mangomolo.com/ktv2/smil:ktv2.stream.smil/chunklist.m3u8"
+  },
+  {
+    "key": "KTVAlQurain.kw",
+    "ar": "القرين",
+    "en": "Al Qurain",
+    "group": "",
+    "source": "https://kwtktvaqta.cdn.mangomolo.com/ktvaq/smil:tktvaq.stream.smil/chunklist.m3u8"
+  },
+  {
+    "key": "KTVSportPlus.kw",
+    "ar": "الكويت الرياضية بلس",
+    "en": "Kuwait Sports Plus",
+    "group": "",
+    "source": "https://kwtsplta.cdn.mangomolo.com/spl/smil:spl.stream.smil/chunklist.m3u8"
+  },
+  {
+    "key": "Ch4TeenDocumentary.kw",
+    "ar": "Ch4Teen Documentary",
+    "en": "Ch4Teen Documentary",
+    "group": "",
+    "source": "https://ch14.tv/live/ch4teendoc/playlist.m3u8"
+  },
+  {
+    "key": "JordanTV.jo",
+    "ar": "التلفزيون الأردني",
+    "en": "Jordan TV",
+    "group": "",
+    "source": "https://jrtv-live.ercdn.net/jordanhd/jordanhd.m3u8"
+  },
+  {
+    "key": "FutureTV.lb",
+    "ar": "Future TV",
+    "en": "Future TV",
+    "group": "",
+    "source": "https://live.kwikmotion.com/futurelive/ftv.smil/playlist.m3u8"
+  },
+  {
+    "key": "TRTArabi.tr",
+    "ar": "TRT عربي",
+    "en": "TRT Arabi",
+    "group": "arabic",
+    "source": "https://tv-trtarabi.medya.trt.com.tr/master.m3u8"
+  },
+  {
+    "key": "OmanTV.om",
+    "ar": "تلفزيون عمان",
+    "en": "Oman TV",
+    "group": "",
+    "source": "https://cdn-globecast.akamaized.net/live/eds/oman_tv/hls_roku/index.m3u8"
+  },
+  {
+    "key": "DW.de@Arabic",
+    "ar": "DW عربية",
+    "en": "DW Arabic",
+    "group": "arabic",
+    "source": "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8"
+  }
+]

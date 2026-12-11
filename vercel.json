@@ -26,11 +26,20 @@
       ]
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!nexus/content\\.html$).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
           "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; script-src 'self' https://cdn.jsdelivr.net; script-src-elem 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types dompurify sb-html sb-script sb-pwa; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://cdn.jsdelivr.net https://graphql.anilist.co; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org https://player.vimeo.com https://video.blender.org https://geo.dailymotion.com; report-uri /api/csp-report"
+        }
+      ]
+    },
+    {
+      "source": "/nexus/content.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; script-src 'self' https://cdn.jsdelivr.net; script-src-elem 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types dompurify sb-html sb-script sb-pwa; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://1a-1791.com https://5aafcc5de91f1.streamlock.net https://av.alarabiya.net https://cdn-globecast.akamaized.net https://ch14.tv https://cnbc-live.akamaized.net https://dwamdstream103.akamaized.net https://jrtv-live.ercdn.net https://kwtktv2ta.cdn.mangomolo.com https://kwtktvaqta.cdn.mangomolo.com https://kwtsplta.cdn.mangomolo.com https://live.alarabiya.net https://live.france24.com https://live.kwikmotion.com https://partneta.cdn.mgmlcdn.com https://partwota.cdn.mgmlcdn.com https://svs.itworkscdn.net https://sw1.tanitweb.net https://tv-trtarabi.medya.trt.com.tr https://cdn.jsdelivr.net https://graphql.anilist.co; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org https://player.vimeo.com https://video.blender.org https://geo.dailymotion.com; report-uri /api/csp-report"
         }
       ]
     },
