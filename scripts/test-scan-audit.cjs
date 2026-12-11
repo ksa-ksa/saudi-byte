@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),chromium=require('@sparticuz/chromium'),{chromium:pw}=require('playwright-core');
+const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),launchBrowser=require('./browser-test-launcher.cjs');
 const root=path.resolve(__dirname,'../public');
 const cfg=require('../vercel.json');
 const mainPolicy=cfg.headers.flatMap(rule=>rule.headers).find(h=>h.key==='Content-Security-Policy')?.value;
@@ -9,8 +9,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.
  const server=http.createServer(async(req,res)=>{try{let pathname=new URL(req.url,'http://localhost').pathname;if(pathname==='/')pathname='/index.html';if(pathname==='/admin')pathname='/admin.html';const file=path.resolve(root,'.'+decodeURIComponent(pathname));if(!file.startsWith(root+path.sep))throw Error('path');const body=await fs.readFile(file);res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store','Content-Security-Policy':mainPolicy,'X-Content-Type-Options':'nosniff'});res.end(body);}catch{res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
-  const dirs=['/tmp/sb-chrome-libs'];async function walk(dir){for(const x of await fs.readdir(dir,{withFileTypes:true}).catch(()=>[]))if(x.isDirectory()){const p=path.join(dir,x.name);dirs.push(p);await walk(p)}}await walk(dirs[0]);
-  browser=await pw.launch({executablePath:await chromium.executablePath(),env:{...process.env,LD_LIBRARY_PATH:dirs.join(':')},args:chromium.args.filter(a=>a!=='--disable-web-security'),headless:true});
+  browser=await launchBrowser();
   const base='http://127.0.0.1:'+server.address().port;
   const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
   const steam=[];

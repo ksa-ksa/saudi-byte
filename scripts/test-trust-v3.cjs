@@ -1,10 +1,9 @@
 'use strict';
-const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),chromium=require('@sparticuz/chromium'),{chromium:pw}=require('playwright-core');
+const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),launchBrowser=require('./browser-test-launcher.cjs');
 const root=path.resolve(__dirname,'../public'),types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'application/javascript','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
 (async()=>{
 const server=http.createServer(async(req,res)=>{try{let u=new URL(req.url,'http://localhost').pathname;if(u==='/')u='/index.html';const f=path.join(root,decodeURIComponent(u));if(!f.startsWith(root+path.sep))throw Error('path');res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(await fs.readFile(f));}catch{res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
-try{const dirs=['/tmp/sb-chrome-libs'];async function walk(d){for(const x of await fs.readdir(d,{withFileTypes:true}).catch(()=>[]))if(x.isDirectory()){const p=path.join(d,x.name);dirs.push(p);await walk(p)}}await walk(dirs[0]);
-browser=await pw.launch({executablePath:await chromium.executablePath(),env:{...process.env,LD_LIBRARY_PATH:dirs.join(':')},args:chromium.args.filter(a=>a!=='--disable-web-security'),headless:true});
+try{browser=await launchBrowser();
 const url='http://127.0.0.1:'+server.address().port+'/';const page=await browser.newPage();await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
 const file='SAUDI-BYTE-PC-Care-Beta-Setup.exe',hash=require('node:crypto').createHash('sha256').update(await fs.readFile(path.join(root,file))).digest('hex');assert.equal((await fs.readFile(path.join(root,file+'.sha256'),'utf8')).trim(),hash+'  '+file);
 for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:1440,height:900}]){

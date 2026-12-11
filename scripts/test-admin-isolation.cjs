@@ -1,5 +1,5 @@
 'use strict';
-const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),chromium=require('@sparticuz/chromium'),{chromium:pw}=require('playwright-core');
+const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),launchBrowser=require('./browser-test-launcher.cjs');
 const root=path.resolve(__dirname,'../public'),types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'application/javascript','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
 (async()=>{
 const html=await fs.readFile(path.join(root,'index.html'),'utf8'),admin=await fs.readFile(path.join(root,'admin.html'),'utf8');
@@ -8,8 +8,7 @@ assert(!html.includes('/assets/admin/admin.js'),'Public page loads admin control
 for(const file of ['assets/requirements941-app.js','assets/sb-opt-v2/main-watch.js','assets/sb-opt-v2/main.js']){const js=await fs.readFile(path.join(root,file),'utf8');assert(!/sb-auth-form|sb-admin-launch|sbAdminAfterLogin|sb-game-edit-id|sb-content-form/.test(js),'Admin logic leaked into '+file);}
 assert(admin.includes('noindex,nofollow,noarchive')&&admin.includes('id="sb-content-form"')&&admin.includes('id="sb-auth-form"')&&admin.includes('id="sb-admin" aria-hidden="true" inert'));
 const server=http.createServer(async(req,res)=>{try{let u=new URL(req.url,'http://localhost').pathname;if(u==='/')u='/index.html';if(u==='/admin')u='/admin.html';const f=path.join(root,decodeURIComponent(u));if(!f.startsWith(root+path.sep))throw Error('path');const b=await fs.readFile(f);res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store','Content-Security-Policy':"object-src 'none'; base-uri 'self'; script-src 'self' https://cdn.jsdelivr.net; require-trusted-types-for 'script'; trusted-types dompurify sb-html sb-script sb-pwa; frame-ancestors 'self'"});res.end(b);}catch{res.writeHead(404);res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
-try{const dirs=['/tmp/sb-chrome-libs'];async function walk(d){for(const x of await fs.readdir(d,{withFileTypes:true}).catch(()=>[]))if(x.isDirectory()){const p=path.join(d,x.name);dirs.push(p);await walk(p)}}await walk(dirs[0]);
-browser=await pw.launch({executablePath:await chromium.executablePath(),env:{...process.env,LD_LIBRARY_PATH:dirs.join(':')},args:chromium.args.filter(a=>a!=='--disable-web-security'),headless:true});
+try{browser=await launchBrowser();
 const page=await browser.newPage({viewport:{width:390,height:844}}),url='http://127.0.0.1:'+server.address().port+'/';let privileged=false,session=false,verified=false,adminLoads=0;const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 function mockSdk(initial){
