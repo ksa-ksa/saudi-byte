@@ -462,3 +462,79 @@ body[data-sb-intelligence=lina] #lina .sbi-chat-header-actions > button[data-clo
 body[data-sb-intelligence=lina] #lina.sbi-chat-shell.lina-live[open]:not(.lina-mini) #chat-form {position:relative;overflow:visible;z-index:6}
 body[data-sb-intelligence=lina] #lina #chat-form .sbi-composer-tools {inset:auto auto calc(100% + 8px) 0;z-index:20;pointer-events:auto}
 body[data-sb-intelligence=lina] #lina #sbi-lina-attach {pointer-events:auto;cursor:pointer}
+
+/* Lina compact conversation layout — scoped to the dedicated assistant view. */
+body[data-sb-intelligence=lina] {
+ --sbi-side:clamp(175px,13vw,215px);
+ --sbi-chat-top:clamp(72px,9vh,86px);
+ --sbi-chat-inset:var(--sbi-chat-top) 14px 14px calc(var(--sbi-side) + 24px);
+ --sbi-chat-outline:#67242d;
+}
+body[data-sb-intelligence=lina] .sbi-sidebar {padding:16px 8px 14px;gap:4px;border-radius:14px;box-shadow:none}
+body[data-sb-intelligence=lina] .sbi-sidebar button {font-size:14px;min-height:42px;gap:8px;padding:8px;border-radius:9px;font-weight:650}
+body[data-sb-intelligence=lina] .sbi-sidebar svg {width:19px;height:19px}
+body[data-sb-intelligence=lina] .sbi-sidebar .sbi-start {min-height:42px;background:#7c111e;box-shadow:none;border-color:#b62538}
+body[data-sb-intelligence=lina] .sbi-sidebar-mark {font-size:12px;padding-top:16px}
+body[data-sb-intelligence=lina] #lina[data-lina-font="15"] {--sbi-preferred-font:15px}
+body[data-sb-intelligence=lina] #lina[data-lina-font="16"] {--sbi-preferred-font:16px}
+body[data-sb-intelligence=lina] #lina[data-lina-font="18"] {--sbi-preferred-font:18px}
+body[data-sb-intelligence=lina] #lina[data-lina-font="20"] {--sbi-preferred-font:20px}
+body[data-sb-intelligence=lina] #lina[data-lina-font="22"] {--sbi-preferred-font:22px}
+body[data-sb-intelligence=lina] #lina[data-lina-font="26"] {--sbi-preferred-font:26px}
+body[data-sb-intelligence=lina] #lina.sbi-chat-shell.lina-live.lina-writing[open]:not(.lina-mini) {
+ --sbi-chat-control:42px;--sbi-chat-font:var(--sbi-preferred-font,15px);
+ gap:9px;padding:12px 20px 14px;border-radius:16px;box-shadow:0 4px 22px #0006;line-height:1.65;
+}
+body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini) .sbi-chat-head {padding:0 0 10px;border-color:#49232a}
+body[data-sb-intelligence=lina] #lina .sbi-chat-identity {gap:10px}
+body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-avatar {width:36px;height:36px;box-shadow:none}
+body[data-sb-intelligence=lina] #lina.lina-live :is(#lina-name,.sbi-chat-name) {font-size:clamp(16px,1.45vw,22px);font-weight:750;line-height:1.25}
+body[data-sb-intelligence=lina] #lina .sbi-chat-back {font-size:12px}
+body[data-sb-intelligence=lina] #lina.lina-live #lina-chat-settings,body[data-sb-intelligence=lina] #lina .sbi-chat-header-actions>button[data-close] {width:36px;height:36px;min-width:36px;min-height:36px}
+body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini) #chat.sbi-chat-log {width:100%;max-width:none;min-width:0;margin:0;padding:12px clamp(4px,2.2vw,30px);box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#594044 transparent;scrollbar-gutter:stable}
+body[data-sb-intelligence=lina] #lina.lina-live #chat.sbi-chat-log .sbi-message {width:min(100%,1040px);margin:0 auto 16px;gap:10px;box-sizing:border-box}
+body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-message-body {max-width:calc(100% - 46px);flex:0 1 auto;min-width:0}
+body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-message-user .sbi-message-body {max-width:min(78%,calc(100% - 46px))}
+body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-message-avatar {width:32px;height:32px;margin-top:2px;box-shadow:none;border-color:#74404b}
+body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-bubble {max-width:100%;box-sizing:border-box;padding:9px 13px;border-radius:12px;box-shadow:none;background:#1b1b1e;border-color:#392e32}
+body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-message-user .sbi-bubble {background:#731421;border-color:#a82b3b}
+body[data-sb-intelligence=lina] #lina.lina-live #chat.sbi-chat-log .sbi-bubble p {font-size:var(--sbi-chat-font);line-height:1.75;color:#f1f1f1}
+body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-bubble time {font-size:11px;color:#d1c5c8;margin-top:4px}
+body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-log .sbi-message-actions button {width:32px;height:32px;border-radius:8px;border-color:#423239}
+body[data-sb-intelligence=lina] #lina.lina-live .sbi-chat-log .sbi-message-actions button svg {width:16px;height:16px}
+body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-message-body:has(.sbi-inline-tool) {width:min(750px,100%)}
+body[data-sb-intelligence=lina] #lina .sbi-chat-welcome strong {font-size:19px}
+body[data-sb-intelligence=lina] #lina.sbi-chat-shell.lina-live[open]:not(.lina-mini) #chat-form {width:min(100%,1040px);max-width:100%;margin:0 auto;box-sizing:border-box;padding:7px;gap:7px;border-radius:15px;border-color:#483038;background:#131315;grid-template-columns:var(--sbi-chat-control) minmax(0,1fr) var(--sbi-chat-control)}
+body[data-sb-intelligence=lina] #lina.lina-live #chat-form #chat-input.sbi-chat-input {font-size:var(--sbi-chat-font);border:0;border-radius:8px;background:#1d1d20;padding:0 12px}
+body[data-sb-intelligence=lina] #lina.lina-live #chat-form #chat-input.sbi-chat-input:focus {outline:2px solid #b74150;outline-offset:1px}
+body[data-sb-intelligence=lina] #lina.lina-live #chat-form :is(#sbi-lina-attach,#lina-send) {box-shadow:none;border-radius:10px}
+body[data-sb-intelligence=lina] #lina.lina-live #chat-form #lina-send {background:#b91e31;border-color:#d43b50}
+body[data-sb-intelligence=lina] #lina #chat-form .sbi-composer-tools button[data-sbi-tool] {font-size:14px;min-height:42px}
+#sbi-lina-settings-panel {font-size:14px;border-radius:14px}
+#sbi-lina-settings-panel h2 {font-size:18px}
+#sbi-lina-settings-panel :is(label,select,button,p) {font-size:14px}
+body[data-sb-intelligence=lina] #lina[data-lina-theme="light"] .sbi-chat-log .sbi-bubble {background:#f2f2f4;border-color:#d8d8db}
+body[data-sb-intelligence=lina] #lina[data-lina-theme="light"].lina-live #chat.sbi-chat-log .sbi-bubble p {color:#202024}
+body[data-sb-intelligence=lina] #lina[data-lina-theme="light"] .sbi-chat-log .sbi-message-user .sbi-bubble {background:#8a1b2c;border-color:#a82b3b}
+body[data-sb-intelligence=lina] #lina[data-lina-theme="light"].lina-live #chat.sbi-chat-log .sbi-message-user .sbi-bubble p {color:#fff}
+body[data-sb-intelligence=lina] #lina[data-lina-theme="light"] .sbi-chat-log .sbi-bubble time {color:#665c61}
+body[data-sb-intelligence=lina] #lina[data-lina-theme="light"] .sbi-chat-log .sbi-message-user time {color:#f3d7dc}
+@media(max-width:760px){
+ body[data-sb-intelligence=lina] {--sbi-chat-top:116px;--sbi-chat-inset:var(--sbi-chat-top) 6px 8px}
+ body[data-sb-intelligence=lina] .sbi-sidebar {padding:5px;gap:3px}
+ body[data-sb-intelligence=lina] .sbi-sidebar button {font-size:12px;min-height:38px;gap:4px;padding:4px 6px}
+ body[data-sb-intelligence=lina] .sbi-sidebar svg {width:16px;height:16px}
+ body[data-sb-intelligence=lina] #lina.sbi-chat-shell.lina-live.lina-writing[open]:not(.lina-mini) {padding:8px;gap:7px;--sbi-chat-control:44px}
+ body[data-sb-intelligence=lina] #lina.lina-live:not(.lina-mini) #chat.sbi-chat-log {padding:8px 2px}
+ body[data-sb-intelligence=lina] #lina.lina-live #chat.sbi-chat-log .sbi-message {gap:6px;margin-bottom:12px}
+ body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-message-avatar {width:28px;height:28px}
+ body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-message-body {max-width:calc(100% - 36px)}
+ body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-message-user .sbi-message-body {max-width:min(85%,calc(100% - 36px))}
+ body[data-sb-intelligence=lina] #lina .sbi-chat-log .sbi-bubble {padding:8px 10px}
+}
+@media(max-width:520px){
+ body[data-sb-intelligence=lina] {--sbi-chat-top:154px}
+ body[data-sb-intelligence=lina] #lina.lina-live #lina-name {font-size:15px}
+ body[data-sb-intelligence=lina] #lina .sbi-chat-identity {gap:6px}
+ body[data-sb-intelligence=lina] #lina .sbi-chat-avatar {width:28px;height:28px}
+}
