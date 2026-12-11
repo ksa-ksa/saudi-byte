@@ -173,5 +173,12 @@
     "en": "DW Arabic",
     "group": "arabic",
     "source": "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8"
+  },
+  {
+    "key": "v7_beinxtra",
+    "ar": "beIN SPORTS XTRA",
+    "en": "beIN SPORTS XTRA",
+    "group": "bein",
+    "source": "https://amg01334-beinsportsllc-beinxtra-localnow-kcy6r.amagi.tv/playlist.m3u8"
   }
 ]

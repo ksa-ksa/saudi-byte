@@ -33,3 +33,18 @@ html[data-infinity-ready="1"] #anime>.sa-anime-hero{display:none!important}
 #tv .inf-channel-state { font-size: .7rem; color: #ebc5cc; }
 #tv .inf-tv-thumb { display: grid; position: relative; place-items: center; overflow: hidden; padding: 3px; font-size: .68rem; font-weight: 800; text-align: center; white-space: normal; }
 #tv .inf-tv-thumb img { position: absolute; inset: 0; }
+
+#tv #tv-channel-list > .inf-channel {
+ display:grid!important;grid-template-columns:46px minmax(0,1fr);align-items:center;
+ flex:0 0 auto;box-sizing:border-box;width:100%;min-width:0;min-height:58px;height:auto;
+ padding:8px;gap:9px;line-height:1.35;white-space:normal;text-decoration:none;overflow:hidden;
+}
+#tv #tv-channel-list .inf-channel-title {min-width:0;display:grid;gap:3px;align-content:center;overflow-wrap:anywhere}
+#tv #tv-channel-list .inf-channel-title strong {display:block;line-height:1.4;white-space:normal}
+#tv #tv-channel-list .inf-channel-state {display:block;line-height:1.4;white-space:normal}
+#tv #tv-channel-list .inf-tv-thumb {width:46px;min-width:0;height:32px;aspect-ratio:auto}
+#tv .inf-tv-favorites select {max-width:100%;min-width:0}
+@media(max-width:760px){
+ #tv #tv-channel-list > .inf-channel {grid-template-columns:32px minmax(0,1fr);padding:6px;gap:5px;min-height:64px}
+ #tv #tv-channel-list .inf-tv-thumb {width:32px;height:27px}
+}

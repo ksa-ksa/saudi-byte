@@ -1587,13 +1587,23 @@ import {mountHomeSports} from './home-sports.js';
       reply('استعلمت عن موضوع البحث. اضغط زر البحث لإرسال العبارة إلى المصادر المعروضة.');
       return;
     }
+    await cloudStatus;
     if(!get('cloud').checked || !capabilities?.assistant){
       if(get('lina-local-model').checked && !attachment.files[0]){
         await runLocalModel(question,past);
         return;
       }
-      const metadata = attachment.files[0] && get('attachment-note').value;
-      reply(metadata ? metadata + '\nالتحليل الدلالي يحتاج اتصالًا بمزوّد الذكاء الاصطناعي.' : 'أقدر أحسب، أفتح أقسام الموقع، وأجهز البحث أو التشخيص. جرّب «افتحي فحص الجهاز» أو «ابحثي عن Wi-Fi». المحادثة العامة تحتاج مزوّدًا مهيّأً.');
+      const metadata=attachment.files[0]&&get('attachment-note').value;
+      const privateMode=get('lina-private').checked;
+      const reason=privateMode?say('المحادثة الخاصة تستخدم الأدوات المحلية فقط. لم تُرسل رسالتك إلى أي مزوّد.','Private chat uses local tools only. Your message was not sent to a provider.'):
+        !capabilities?.assistant?say('المحادثة العامة غير متاحة في هذه النسخة لأن مزوّد الذكاء الاصطناعي غير مهيأ أو تعذّر الوصول إلى إعداداته. الأدوات المحلية ما زالت متاحة.','General chat is unavailable in this version because the AI provider is not configured or its settings could not be reached. Local tools remain available.'):
+        say('المزوّد متاح. فعّل موافقتك على إرسال الرسالة في الإعدادات، ثم أعد إرسالها.','The provider is available. Approve sending the message in settings, then resend it.');
+      reply(metadata?metadata+'\n'+reason:reason);
+      if(capabilities?.assistant&&!privateMode&&!get('cloud').checked){
+        const consent=node('button',say('إعدادات الموافقة','Consent settings'),'lina-action');
+        consent.type='button';consent.onclick=openLinaSettings;chat.append(consent);
+        chat.scrollTop=chat.scrollHeight;
+      }
       return;
     }
     const file=attachment.files[0];

@@ -5,6 +5,8 @@ const videoId=/^[A-Za-z0-9_-]{11}$/;
 const channelId=/^UC[A-Za-z0-9_-]{22}$/;
 const liveGroups=['saudi','arabic','world','films'];
 const cacheKey='tv-last-source-check';
+const r2Categories={AlQuranAlKareemTV:'religious',AlSunnahAlNabawiyahTV:'religious',AtfalMawahebTV:'kids',OmanSportsTV:'sports',KTVSportPlus:'sports',AlArabiyaBusiness:'business',CNBCArabiya:'business',AsharqDiscovery:'documentary',Ch4TeenDocumentary:'documentary',OmanTVCultural:'culture',KTVAlQurain:'culture'};
+const r2Category=row=>r2Categories[row.key.split('.')[0]]||(row.group||'general');
 
 export function mountLiveTV(root,{n,t,button,select,link,read,save}){
  const list=root.querySelector('#tv-channel-list'),player=root.querySelector('#tv-player');
@@ -15,12 +17,13 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
   const {video,youtubeLive,title,sbGroup,ar,en}=row.dataset;
   return {key:video||youtubeLive,channel:video,video:youtubeLive,group:sbGroup,ar,en,name:title};
  });
- const options=[['','كل القنوات','All channels'],['arabic','أخبار عربية','Arabic news'],['world','أخبار عالمية','World news'],['saudi','السعودية','Saudi Arabia'],['mbc','MBC','MBC'],['films','أفلام مباشرة','Live movies']];
- const mbc=['MBC1','MBC2','MBC Drama'].map(name=>({key:name,group:'mbc',ar:name,en:name}));
- // MBC channels requested for the directory are listed without a player source while no official embed is available.
+ const options=[['','كل القنوات','All channels'],['arabic','أخبار عربية','Arabic news'],['world','أخبار عالمية','World news'],['saudi','السعودية','Saudi Arabia'],['mbc','MBC','MBC'],['bein','beIN SPORTS','beIN SPORTS'],['films','أفلام مباشرة','Live movies'],['general','قنوات عربية عامة','General Arabic'],['sports','رياضة','Sports'],['business','اقتصاد','Business'],['documentary','وثائقيات','Documentary'],['culture','ثقافة','Culture'],['kids','أطفال','Kids'],['religious','دينية','Religious']];
+ const mbcNames=['MBC 1','MBC 1 USA [Geo-blocked]','MBC 2','MBC 3','MBC 4','MBC 5','MBC Bollywood','MBC Drama','MBC Drama USA','MBC FM','MBC Iraq','MBC Masr Drama','MBC Masr USA'];
+ const mbc=mbcNames.map(name=>({key:name==='MBC 1'?'MBC1':name==='MBC 2'?'MBC2':name,group:'mbc',ar:name,en:name}));
+ const bein=['beIN Sports English 1','beIN Sports English 2','beIN Sports English 3','beIN SPORTS XTRA'].map(name=>({key:name,group:'bein',ar:name,en:name,...(name==='beIN SPORTS XTRA'?{video:'QXw3ryva6MI'}:{})}));
  const canonical = value => (value || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
  const entries=()=>{
-  const rows=[...approved,...mbc].map(row=>({...row}));
+  const rows=[...approved,...mbc,...bein].map(row=>({...row}));
   function match(item){
    const names=[item.ar,item.en,item.publisher].filter(Boolean).map(canonical);
    return rows.find(row=>(item.channelId && row.channel===item.channelId) ||
@@ -28,8 +31,9 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
   }
   for(const item of r2){
    const row=match(item);
-   if(row)row.source=item.source;
-   else rows.push({...item});
+   const category=r2Category(item);
+   if(row)Object.assign(row,{source:item.source,category});
+   else rows.push({...item,category});
   }
   for(const item of checks){
    const row=match(item);
@@ -44,17 +48,38 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
  official.classList.add('inf-tv-official');
  const stored=read('channels',[]);
  let favorites=Array.isArray(stored)?stored:[],group='',onlySaved=false,chosen=null;
- let checks=[],updatedAt=0,lastAttempt=0,loading=false,limited=false;
+ let checks=[],updatedAt=0,lastAttempt=0,loading=false,limited=false,discoveryReason='';
  let probe=null,deadline=null,firstTime=null,lastTime=null,playerState=null,playing=false,muted=true;
  let status='ready', media=null;
  const failures=new Map();
  const favoriteIds=row=>[row.key,row.channel,row.video].filter(Boolean);
  const favorite=row=>favoriteIds(row).some(id=>favorites.includes(id));
- const favoriteButton=button('',()=>{
-  if(!chosen)return;
-  favorites=favorite(chosen)?favorites.filter(id=>!favoriteIds(chosen).includes(id)):[...favorites,chosen.key].slice(0,100);
+ function toggleFavorite(row){
+  if(!row)return;
+  favorites=favorite(row)?favorites.filter(id=>!favoriteIds(row).includes(id)):[...favorites,row.key].slice(0,100);
   save('channels',favorites);refreshControls();render();
- });
+ }
+ const favoriteButton=button('',()=>toggleFavorite(chosen));
+ const favoritePanel=n('section','sb3 sb3-panel inf-tv-favorites');
+ const favoriteHeading=n('h3'),favoriteControls=n('div','sb3-controls'),favoriteChoice=n('select');
+ const favoriteToggle=button('',()=>toggleFavorite(entries().find(row=>row.key===favoriteChoice.value)));
+ const favoriteRows=n('div','sb3-controls');
+ favoriteControls.append(favoriteChoice,favoriteToggle);
+ favoritePanel.append(favoriteHeading,favoriteControls,favoriteRows);
+ favoriteChoice.addEventListener('change',()=>renderFavorites(entries()));
+ function renderFavorites(rows){
+  favoriteHeading.textContent=t('القنوات المفضلة','Favorite channels');
+  favoriteChoice.setAttribute('aria-label',t('اختر قناة لحفظها','Choose a channel to save'));
+  const previous=favoriteChoice.value;
+  favoriteChoice.replaceChildren(...rows.map(row=>{const option=n('option','',label(row));option.value=row.key;return option;}));
+  if(rows.some(row=>row.key===previous))favoriteChoice.value=previous;
+  const row=rows.find(item=>item.key===favoriteChoice.value);
+  favoriteToggle.disabled=!row;
+  favoriteToggle.textContent=row&&favorite(row)?t('إزالة من المفضلة','Remove favorite'):t('حفظ القناة','Save channel');
+  favoriteToggle.setAttribute('aria-pressed',String(Boolean(row&&favorite(row))));
+  favoriteRows.replaceChildren(...rows.filter(favorite).map(item=>button(label(item),()=>play(item))));
+  if(!favoriteRows.children.length)favoriteRows.append(n('p','inf-note',t('اختر قناة واحفظها لتظهر هنا.','Choose a channel and save it here.')));
+ }
  const stopButton=button('',()=>stop());
  const muteButton=button('',()=>{
   if(!chosen)return;
@@ -170,10 +195,11 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
   filters.replaceChildren(select(t('تصنيف القنوات','Channel category'),options,group,value=>{group=value;render()}));
   const saved=button(onlySaved?t('✓ المفضلة فقط','✓ Favorites only'):t('المفضلة فقط','Favorites only'),()=>{onlySaved=!onlySaved;render()});
   saved.setAttribute('aria-pressed',String(onlySaved));
-  const refresh=button(t('↻ فحص البث','↻ Check live streams'),()=>load(true));
+  const refresh=button(t('↻ تحديث مصادر YouTube','↻ Refresh YouTube sources'),()=>load(true));
   refresh.disabled=loading;filters.append(saved,refresh);
   const query=search.value.trim().toLowerCase(),rows=[...new Map(entries().map(row=>[row.key,row])).values()];
-  const visible=rows.filter(row=>(!group||row.group===group)&&(!onlySaved||favorite(row))&&[row.ar,row.en].some(name=>name?.toLowerCase().includes(query)));
+  renderFavorites(rows);
+  const visible=rows.filter(row=>(!group||row.group===group||row.category===group)&&(!onlySaved||favorite(row))&&[row.ar,row.en].some(name=>name?.toLowerCase().includes(query)));
   list.replaceChildren();
   for(const row of visible){
    const available=Boolean(row.source||row.video||row.channel),failure=failures.get(row.key);
@@ -181,7 +207,7 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
    const card=button('',()=>play(row),'btn btn-p tv-channel inf-channel');
    card.setAttribute('aria-pressed',String(selected));
    card.classList.toggle('active',selected);
-   const thumb=n('span','inf-tv-thumb',label(row));
+   const thumb=n('span','inf-tv-thumb','▣');
    thumb.setAttribute('aria-hidden','true');
    let thumbnail;
    try{
@@ -194,14 +220,17 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
     img.addEventListener('error',()=>img.remove(),{once:true});img.src=thumbnail;thumb.append(img);
    }
    const copy=n('span','inf-channel-title');
-   const badge=selected&&playing?t('يعمل الآن','Playing'):failure?t('تعذّر التشغيل · أعد المحاولة','Unavailable · Retry'):available?(row.verified?t('مصدر مفحوص','Source checked'):t('مصدر محفوظ · اضغط للتحقق','Saved source · Select to check')):t('التضمين غير متاح','Embed unavailable');
-   copy.append(n('strong','',label(row)),n('small','inf-channel-state',badge));
+   const badge=selected&&playing?t('يعمل الآن','Playing'):selected&&status==='loading'?t('جارٍ التشغيل…','Starting…'):failure?t('تعذّر التشغيل','Playback failed'):available?'':t('غير متاح داخل الموقع','Unavailable in site');
+   copy.append(n('strong','',label(row)));
+   if(badge)copy.append(n('small','inf-channel-state',badge));
+   if(!available&&(row.group==='mbc'||row.group==='bein'))card.title=t('لا يتوفر بث مباشر معتمد للتضمين؛ استخدم منصة الناشر الرسمية.','No approved embedded stream is available; use the official provider.');
    card.append(thumb,copy);list.append(card);
   }
   if(!visible.length)list.append(n('p','inf-note',t('لا توجد قنوات مطابقة.','No matching channels.')));
-  count.textContent=visible.length+' '+t('قناة في القائمة','channels listed')+
+  const candidates=visible.filter(row=>row.source||row.video||row.channel).length;
+  count.textContent=visible.length+' '+t('قناة في القائمة','channels listed')+' · '+candidates+' '+t('بمصدر مدرج','with a source')+
    (updatedAt?' · '+t('آخر فحص: ','Last check: ')+new Date(updatedAt).toLocaleString(t('ar-SA-u-ca-gregory','en-GB'),{timeZone:'Asia/Riyadh'}):'');
-  note.textContent=loading?t('جارٍ فحص المصادر الرسمية…','Checking official sources…'):limited?t('الفحص التلقائي غير متاح حاليًا. اختر قناة لتجربة مصدرها الداخلي.','Automatic checks are unavailable. Select a channel to try its embedded source.'):t('يُتحقق من التشغيل بعد تقدّم زمن الفيديو.','Playback is confirmed when the video clock advances.');
+  note.textContent=loading?t('جارٍ تحديث مصادر YouTube…','Refreshing YouTube sources…'):discoveryReason==='not-configured'?t('تحديث YouTube غير مهيأ. المصادر المباشرة مستقلة عنه.','YouTube discovery is not configured. Direct sources are independent.'):limited?t('تعذّر تحديث بعض مصادر YouTube.','Some YouTube sources could not be refreshed.'):'';
   official.textContent=t('البث الرسمي على منصة الأولى','Official live TV on Aloula');
  }
  async function load(force=false){
@@ -211,7 +240,9 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
    const res=await fetch('/api/sb-live-tv',{signal:AbortSignal.timeout(55000)});
    if(!res.ok)throw Error();
    const data=await res.json();
+   discoveryReason=data.reason||'';
    if(data.status!=='connected'||!Array.isArray(data.channels))throw Error();
+   discoveryReason='';
    checks=normalized(data.channels);updatedAt=Date.parse(data.updatedAt)||Date.now();
    limited=Boolean(data.partial);save(cacheKey,{at:updatedAt,channels:checks});
   }catch{limited=true}
@@ -219,7 +250,17 @@ export function mountLiveTV(root,{n,t,button,select,link,read,save}){
  }
  search.type='search';search.addEventListener('input',render);
  actions.append(favoriteButton,muteButton,stopButton,fullButton);
- tools.append(search,filters,count,note,official);list.before(tools);
+ const mbcOfficial=link(t('منصة شاهد الرسمية','Official Shahid platform'),'https://shahid.mbc.net/ar/livestream');
+ const beinOfficial=link(t('منصة beIN الرسمية','Official beIN platform'),'https://www.bein.com/');
+ tools.append(search,filters,count,note,official,mbcOfficial,beinOfficial);list.before(tools);
+ root.querySelector('#tv-layout')?.before(favoritePanel);
+ if(!read('tv-favorites-migrated',false)){
+  let legacy=[];try{legacy=JSON.parse(localStorage.getItem('sb3-tv-saved')||'[]')}catch{}
+  if(Array.isArray(legacy))for(const row of entries()){
+   if(!favorite(row)&&legacy.some(value=>typeof value==='string'&&[row.name,row.ar,row.en].filter(Boolean).some(name=>value===name||value.startsWith(name+name))))favorites.push(row.key);
+  }
+  favorites=[...new Set(favorites)].slice(0,100);save('channels',favorites);save('tv-favorites-migrated',true);
+ }
  player.parentElement?.parentElement?.append(actions);
  root.addEventListener('sb-tv-stop',stop);
  window.addEventListener('sb-infinity-leave',stop);

@@ -458,3 +458,7 @@ body[data-sb-intelligence=lina] #lina .sbi-chat-header-actions > button[data-clo
  border:1px solid #82404a; border-radius:50%; background:#21171a;
  color:#fff; font-size:1.25rem; width:2rem; height:2rem; text-decoration:none;
 }
+
+body[data-sb-intelligence=lina] #lina.sbi-chat-shell.lina-live[open]:not(.lina-mini) #chat-form {position:relative;overflow:visible;z-index:6}
+body[data-sb-intelligence=lina] #lina #chat-form .sbi-composer-tools {inset:auto auto calc(100% + 8px) 0;z-index:20;pointer-events:auto}
+body[data-sb-intelligence=lina] #lina #sbi-lina-attach {pointer-events:auto;cursor:pointer}

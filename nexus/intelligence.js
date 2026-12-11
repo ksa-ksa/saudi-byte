@@ -255,10 +255,11 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
   let toolTrigger=null;
   function closeTools(restoreFocus=false){
     if(!toolTrigger)return;
-    toolTrigger.setAttribute('aria-expanded','false');
-    composerTools.hidden=true;
-    if(restoreFocus&&toolTrigger.isConnected)toolTrigger.focus();
+    const previous=toolTrigger;
     toolTrigger=null;
+    previous.setAttribute('aria-expanded','false');
+    composerTools.hidden=true;
+    if(restoreFocus&&previous.isConnected)previous.focus({preventScroll:true});
   }
   function renderTools(){
     composerTools.setAttribute('aria-label',say('الأدوات الذكية','Intelligence tools'));
@@ -278,17 +279,23 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
   function toggleTools(trigger){
     if(trigger===toolTrigger){closeTools(true);return;}
     closeTools();
+    const host=trigger.closest('#chat-form')||get('chat-form');
+    if(!host)return;
     toolTrigger=trigger;
     renderTools();
-    trigger.form.append(composerTools);
+    host.append(composerTools);
     composerTools.hidden=false;
     trigger.setAttribute('aria-expanded','true');
-    composerTools.firstElementChild?.focus();
+    composerTools.firstElementChild?.focus({preventScroll:true});
   }
+  const plus=get('sbi-lina-attach');
+  plus.addEventListener('click',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    toggleTools(plus);
+  });
   document.addEventListener('click',event=>{
-    const trigger=event.target.closest('[data-sbi-tools-toggle]');
-    if(trigger){toggleTools(trigger);return;}
-    if(!composerTools.contains(event.target))closeTools();
+    if(!plus.contains(event.target)&&!composerTools.contains(event.target))closeTools();
   });
   document.addEventListener('focusin',event=>{
     if(toolTrigger&&event.target!==toolTrigger&&!composerTools.contains(event.target))closeTools();
@@ -325,8 +332,8 @@ export function mountIntelligence({get,say,navigate,openLina,show,runHealth,setL
     if(value==='open-lina'){navigate(linaRoute);openLina();return;}
     if(view==='space'&&!['library','projects','reminders'].includes(value))navigate(linaRoute);
     if(value==='design'){drawing(linaImageContext);return;}
+    if(value==='attach'){get('attachment').click();return;}
     if(inlineTools.open(value,linaImageContext))return;
-    if(value==='attach')get('attachment').click();
   }
 
   root.addEventListener('click',event=>{
