@@ -90,19 +90,19 @@ jobs:
         continue-on-error: true
         run: npm ls --all
 
-      - name: Run complete Node test suite
-        id: tests
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          node --test 2>&1 | tee node-test.log
-
       - name: Run the exact Vercel build command
         id: build
         continue-on-error: true
         run: |
           set -o pipefail
           node scripts/build-release.cjs 2>&1 | tee vercel-build.log
+
+      - name: Run complete Node test suite
+        id: tests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node --test --test-concurrency=1 2>&1 | tee node-test.log
 
       - name: Upload audit and test evidence
         if: always()
