@@ -6,8 +6,8 @@
     "test:context": "node scripts/test-ai-context.cjs"
   },
   "dependencies": {
-    "sharp": "0.34.3",
-    "terser": "5.43.1",
+    "sharp": "0.35.6",
+    "terser": "5.51.4",
     "esbuild": "0.25.12",
     "onnxruntime-web": "1.30.0",
     "onnxruntime-node": "1.30.0",
