@@ -1,0 +1,150 @@
+name: SAUDI BYTE security preflight
+
+on:
+  push:
+    branches:
+      - sb-security-preflight-20261215
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/**"
+      - "tests/**"
+      - "vercel.json"
+      - ".github/workflows/security-preflight.yml"
+      - "docs/SECURITY-PREFLIGHT-2026-12-15.md"
+
+permissions:
+  contents: write
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout isolated security branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Record toolchain
+        run: |
+          node --version
+          npm --version
+
+      - name: Resolve a reproducible lockfile
+        id: resolve
+        continue-on-error: true
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Verify every registry tarball has an integrity digest
+        id: integrity
+        continue-on-error: true
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const missing = Object.entries(lock.packages || {})
+            .filter(([name, item]) => name && item.resolved && !item.integrity)
+            .map(([name, item]) => ({ name, version: item.version, resolved: item.resolved }));
+          if (missing.length) {
+            console.error(JSON.stringify(missing, null, 2));
+            process.exit(1);
+          }
+          console.log('LOCK_INTEGRITY_OK', Object.keys(lock.packages || {}).length, 'entries');
+          NODE
+
+      - name: Clean install from lockfile
+        id: install
+        continue-on-error: true
+        run: npm ci --no-fund
+
+      - name: Full npm security audit
+        id: audit
+        continue-on-error: true
+        run: |
+          set +e
+          npm audit --json > npm-audit.json
+          code=$?
+          echo "npm audit exit: $code"
+          node <<'NODE'
+          const fs = require('node:fs');
+          try {
+            const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+            console.log('AUDIT_COUNTS', JSON.stringify(report.metadata?.vulnerabilities || {}));
+            console.log('AUDIT_ADVISORIES', JSON.stringify(report.vulnerabilities || {}, null, 2));
+          } catch (error) {
+            console.error('Audit report was not valid JSON:', error.message);
+            process.exitCode = 1;
+          }
+          NODE
+          exit $code
+
+      - name: Verify dependency tree
+        id: tree
+        continue-on-error: true
+        run: npm ls --all
+
+      - name: Run complete Node test suite
+        id: tests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node --test 2>&1 | tee node-test.log
+
+      - name: Run the exact Vercel build command
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/build-release.cjs 2>&1 | tee vercel-build.log
+
+      - name: Upload audit and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saudi-byte-security-preflight-20261215
+          if-no-files-found: warn
+          path: |
+            package-lock.json
+            npm-audit.json
+            node-test.log
+            vercel-build.log
+
+      - name: Commit lockfile only after all gates pass
+        if: steps.resolve.outcome == 'success' && steps.integrity.outcome == 'success' && steps.install.outcome == 'success' && steps.audit.outcome == 'success' && steps.tree.outcome == 'success' && steps.tests.outcome == 'success' && steps.build.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(security): add verified npm lockfile [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "Lockfile already committed."
+          fi
+
+      - name: Enforce final gate and report status
+        if: always()
+        env:
+          RESOLVE: ${{ steps.resolve.outcome }}
+          INTEGRITY: ${{ steps.integrity.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+          AUDIT: ${{ steps.audit.outcome }}
+          TREE: ${{ steps.tree.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          printf 'resolve=%s\nintegrity=%s\ninstall=%s\naudit=%s\ntree=%s\ntests=%s\nbuild=%s\n' "$RESOLVE" "$INTEGRITY" "$INSTALL" "$AUDIT" "$TREE" "$TESTS" "$BUILD"
+          test "$RESOLVE" = success
+          test "$INTEGRITY" = success
+          test "$INSTALL" = success
+          test "$AUDIT" = success
+          test "$TREE" = success
+          test "$TESTS" = success
+          test "$BUILD" = success
