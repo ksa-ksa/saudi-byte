@@ -1,71 +1,66 @@
-# SAUDI BYTE — Security Preflight Execution Results
+# SAUDI BYTE — Security Preflight Final Results
 
 **Date:** 15 December 2026  
 **Branch:** `sb-security-preflight-20261215`  
 **Base:** `main` at `145de57b755f5d271c5b8c186da1a4a3e004cf49`  
-**Scope:** Dependency security patch, reproducible install, audit, test/build evidence, backup verification, and release readiness.
+**Final branch HEAD at handoff:** `fd1b52b6cf9389932d19573806aae7e77cb04716`  
+**Successful GitHub Actions run:** [49579263972](https://github.com/ksa-ksa/saudi-byte/actions/runs/49579263972)
 
-## Changes made on the isolated branch
+## Final changes on the isolated branch
 
 - Updated `sharp` from `0.34.3` to `0.35.6`.
 - Updated `terser` from `5.43.1` to `5.51.4`.
-- Added an isolated GitHub Actions preflight workflow.
-- Added a branch-specific Vercel ignore rule for `sb-security-preflight-20261215`.
-- Added this execution record.
+- Added a reproducible `package-lock.json` (lockfileVersion 3; 126 package entries).
+- Added an isolated GitHub Actions workflow for lock integrity, clean install, npm audit, dependency-tree verification, release build, and the complete Node test suite.
+- Corrected the Vercel ignore rule so this security-preflight branch is skipped (ignore command exit code 0); no Vercel deployment was created for this branch.
+- Updated the trust-page browser test so it validates the intended paused PC Care distribution state when the installer is absent, without skipping or deleting the test.
 
-No merge, production deployment, Supabase change, or local-port interaction was performed.
+## Successful CI results
 
-## Security advisory verification
+GitHub Actions run **49579263972** completed with conclusion **success**. All seven gates passed:
 
-- sharp 0.34.x is affected by a high-severity librsvg dependency advisory; the sharp 0.35.5 line contains the fix. The branch uses 0.35.6.
-- terser 5.x versions before 5.51.3 are affected by CVE-2026-140012 / GHSA-6jpm-p5cq-9q44; the branch uses 5.51.4.
+| Gate | Result |
+|---|---|
+| Lockfile resolution | Success |
+| Lockfile integrity | 126 entries; all registry tarballs have integrity digests |
+| Clean install | `npm ci` installed 79 packages |
+| Online security audit | 0 vulnerabilities (info 0, low 0, moderate 0, high 0, critical 0) |
+| Dependency tree | `npm ls --all` success |
+| Exact Vercel release build | Success |
+| Complete Node test suite | 10 tests, 10 passed, 0 failed |
 
-## CSP and Vercel
+Additional trust/browser checks:
+- Trust pages and 14 section links checked at 390px, 820px, and 1440px.
+- No horizontal overflow was detected at those widths.
+- PC Care public distribution remains paused: no installer/checksum exposed in the public output.
+- The installer file's PE header was inspected, but its certificate table had 0 bytes. This is **not** a malware scan or Authenticode signature validation. The installer is not approved for distribution by this preflight.
 
-- The current `main/vercel.json` includes the exact Supabase HTTPS and WSS origins in `connect-src`; no wildcard was needed.
-- The branch-specific ignore rule was tested locally: Vercel ignore command returned exit code 1 for this branch (ignore deployment).
-- Vercel deployment listing for this branch returned zero deployments.
+Non-blocking runtime warnings observed:
+- Node `punycode` deprecation warning.
+- `url.parse()` deprecation/security caution from a dependency.
 
-## Dependency lock and audit blockers
+## Vercel and production boundaries
 
-- Current `main` has no `package-lock.json`.
-- The execution environment cannot resolve `registry.npmjs.org` or alternate npm registries (DNS `EAI_AGAIN`).
-- `npm ci --offline` fails with `ENOTCACHED` because required tarballs are not cached.
-- `npm audit --offline` reported zero vulnerabilities from the local offline context, but this is **not** an authoritative online audit and is not counted as a pass.
-- A GitHub Actions preflight workflow was added to generate the lockfile, verify integrity hashes, run a clean install, run full audit, execute tests, and run the exact Vercel build. No workflow run was returned for the branch commits, so no CI result or generated main lockfile is claimed.
-- The separate RC4 archive's lockfile has 7 registry entries without integrity fields; this lockfile is not the main branch lockfile and must not be substituted for it.
+- Vercel deployment listing for `sb-security-preflight-20261215`: zero deployments.
+- No merge to `main`.
+- No Production deployment.
+- No Supabase changes.
+- No interaction with local ports 8244–8249.
+- No changes to the separate RC6 RADAR PATCH 1 work.
 
-## Local RC4 archive checks
+## Backup/source integrity
 
-These checks were run against the attached `SAUDI-BYTE-RC4-FINAL.zip` extracted into an isolated workspace, not against a fresh checkout of main:
+Original RC4 archives and reports were not modified. Their SHA-256 digests were recorded in the preflight evidence package.
 
-- JavaScript syntax: 165/165 passed.
-- JSON parsing: 12/12 passed.
-- `scripts/test-ai-context.cjs`: passed.
-- `scripts/test-nexus-final-release.cjs`: 4/4 passed.
-- `scripts/test-image-route.cjs`: passed.
-- `node --test`: 52 passed, 8 blocked by missing installed packages:
-  - `@sparticuz/chromium`
-  - `playwright-core`
-  - `fflate`
-  - `pdf-lib`
-- `scripts/test-scan-audit.cjs`: blocked because `@sparticuz/chromium` is not installed.
-- `scripts/build-release.cjs`: reached the build step, then stopped because `terser` is not installed in the isolated environment. No build success is claimed.
+## Handoff status
 
-## Backup verification
+**Security dependency preflight and CI build/test gates passed on the isolated branch.** This is not yet a production release approval.
 
-The following source archives/reports were not modified; their SHA-256 values were recorded:
+Before merge/release:
+1. Compare this branch with the latest intended integration base (the other AI's Discord/community work may advance the base).
+2. Resolve conflicts carefully; do not overwrite either workstream.
+3. Re-run the same full CI gates against the combined integration branch.
+4. Complete a fresh Preview review of the merged site.
+5. Obtain Bandar's explicit approval before Production deployment.
 
-- `SAUDI-BYTE-RC4-FINAL.zip`: `7ca2494cfd4ee92e142d75dcffc596baba8e10ad7ff4570fa7133286b0134da4`
-- `SAUDI-BYTE-RC4-FINAL-QA.zip`: `eec20892a72b7c4b9d7fde9fa721161280f01ac5383f4bb760daf9da93964cf2`
-- `SAUDI-BYTE-RC4-FINAL-AR.md`: `f66aa707e8f9831bc300871d49c9e5b6bc2ba0d0325c4d8d58acc9d014d8322c`
-- `BANDAR-MEMO-SITE-RC4-FINAL.txt`: `55a7b63f301b93ba05d5de2c749905c6898fdc36b7a0eb008071c629cf6ae39b`
-- `before (1).zip`: `3fad45bb9f7efc41c1df172cdfbc5fcac8c9f6f67056a8d1510dc3f2982a526a`
-
-## Final status
-
-**Not ready for production deployment yet.**
-
-The direct dependency versions are patched on the isolated branch, but a trustworthy lockfile, online npm audit, clean install, complete test suite, and release build are still unverified because npm registry access and a GitHub Actions run were unavailable in this execution. Do not merge or deploy this branch until those gates pass.
-
-The separate RC6 RADAR PATCH 1 project and local ports 8244–8249 were not touched.
+The branch is the source of truth for the exact changes. Do not apply this branch twice if it has already been merged.
