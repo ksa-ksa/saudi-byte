@@ -6,7 +6,14 @@ const server=http.createServer(async(req,res)=>{try{let u=new URL(req.url,'http:
 try{const dirs=['/tmp/sb-chrome-libs'];async function walk(d){for(const x of await fs.readdir(d,{withFileTypes:true}).catch(()=>[]))if(x.isDirectory()){const p=path.join(d,x.name);dirs.push(p);await walk(p)}}await walk(dirs[0]);
 browser=await pw.launch({executablePath:await chromium.executablePath(),env:{...process.env,LD_LIBRARY_PATH:dirs.join(':')},args:chromium.args.filter(a=>a!=='--disable-web-security'),headless:true});
 const url='http://127.0.0.1:'+server.address().port+'/';const page=await browser.newPage();await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
-const file='SAUDI-BYTE-PC-Care-Beta-Setup.exe',hash=require('node:crypto').createHash('sha256').update(await fs.readFile(path.join(root,file))).digest('hex');assert.equal((await fs.readFile(path.join(root,file+'.sha256'),'utf8')).trim(),hash+'  '+file);
+const file='SAUDI-BYTE-PC-Care-Beta-Setup.exe',installerPath=path.join(root,file),installerBytes=await fs.readFile(installerPath).catch(error=>{if(error.code==='ENOENT')return null;throw error;}),hash=installerBytes?require('node:crypto').createHash('sha256').update(installerBytes).digest('hex'):null;
+if(hash){assert.equal((await fs.readFile(installerPath+'.sha256','utf8')).trim(),hash+'  '+file);}
+else{
+ const home=await fs.readFile(path.join(root,'index.html'),'utf8'),trust=await fs.readFile(path.join(root,'trust.html'),'utf8');
+ assert(home.includes('id="sb-pc-care-review"'),'PC Care pause notice missing from homepage');
+ assert(!home.includes(file),'Paused installer must not be linked from homepage');
+ assert(!trust.includes('sb-exe-sha')&&!trust.includes(file),'Paused installer or checksum remains on trust page');
+}
 for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:1440,height:900}]){
  await page.setViewportSize(viewport);await page.goto(url,{waitUntil:'domcontentloaded'});
  await page.locator('#sb-premiere-open').waitFor({state:'visible'});
@@ -70,20 +77,26 @@ for(const viewport of [{width:390,height:844},{width:820,height:1180},{width:144
  for(const name of ['trust','privacy','about','terms']){
   await page.locator('footer .sb-trust-links a[href="/'+name+'.html"]').click();await page.waitForURL(url+name+'.html');await page.locator('main h1').waitFor({state:'visible'});
   if(name==='trust'){
-   const details=page.locator('#sb-checksum-details');
-   assert.equal(await details.evaluate(e=>e.open),false);
-   assert.equal(await page.locator('#sb-exe-sha').isVisible(),false);
    assert(!/Trusted Types|Authenticode|MFA|حساب الإدارة|صلاحيات قاعدة البيانات/.test(await page.locator('main').textContent()));
-   await details.locator('summary').click();
-   assert(await page.locator('#sb-exe-sha').isVisible());
-   assert.equal(await page.locator('#sb-exe-sha').textContent(),hash);
-   await details.locator('summary').click();
-   assert.equal(await page.locator('#sb-exe-sha').isVisible(),false);
+   if(hash){
+    const details=page.locator('#sb-checksum-details');
+    assert.equal(await details.evaluate(e=>e.open),false);
+    assert.equal(await page.locator('#sb-exe-sha').isVisible(),false);
+    await details.locator('summary').click();
+    assert(await page.locator('#sb-exe-sha').isVisible());
+    assert.equal(await page.locator('#sb-exe-sha').textContent(),hash);
+    await details.locator('summary').click();
+    assert.equal(await page.locator('#sb-exe-sha').isVisible(),false);
+   }else{
+    assert.equal(await page.locator('#sb-checksum-details').count(),0);
+    assert.match(await page.locator('main').textContent(),/التحميل متوقف مؤقتًا/);
+    assert.equal(await page.locator('main a[href="/'+file+'"]').count(),0);
+   }
   }
   const w=await page.evaluate(()=>({w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(w.scroll<=w.w+2,'Info page overflow');
   await page.locator('header a[href="/"]').first().click();await page.waitForURL(url);
  }
 }
 for(const id of ['games','free','deals','upcoming'])assert.equal(await page.locator('#'+id+' .sb-trust-source a[href="https://store.steampowered.com/"]').count(),1);
-console.log('SB_TRUST_LINKS_OK all four pages, hash, Steam attribution and 14 section links verified at 390/820/1440px');
+console.log('SB_TRUST_LINKS_OK all four pages, installer hash or paused distribution state, Steam attribution and 14 section links verified at 390/820/1440px');
 }finally{if(browser)await browser.close();server.close();}})().catch(e=>{console.error('SB_TRUST_TEST_FAILED',e);process.exitCode=1;});
