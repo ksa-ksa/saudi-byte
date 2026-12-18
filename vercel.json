@@ -26,7 +26,7 @@
       ]
     },
     {
-      "source": "/((?!nexus/content\\.html$).*)",
+      "source": "/((?!nexus/content\\.html$|nexus/speed-pro\\.html$).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
