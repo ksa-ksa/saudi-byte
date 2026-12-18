@@ -39,7 +39,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; script-src 'self' https://cdn.jsdelivr.net; script-src-elem 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types dompurify sb-html sb-script sb-pwa; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://shd-gcp-live.edgenextcdn.net https://amg01334-beinsportsllc-beinxtra-localnow-kcy6r.amagi.tv https://1a-1791.com https://5aafcc5de91f1.streamlock.net https://av.alarabiya.net https://cdn-globecast.akamaized.net https://ch14.tv https://cnbc-live.akamaized.net https://dwamdstream103.akamaized.net https://jrtv-live.ercdn.net https://kwtktv2ta.cdn.mangomolo.com https://kwtktvaqta.cdn.mangomolo.com https://kwtsplta.cdn.mangomolo.com https://live.alarabiya.net https://live.france24.com https://live.kwikmotion.com https://partneta.cdn.mgmlcdn.com https://partwota.cdn.mgmlcdn.com https://svs.itworkscdn.net https://sw1.tanitweb.net https://tv-trtarabi.medya.trt.com.tr https://cdn.jsdelivr.net https://graphql.anilist.co; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org https://player.vimeo.com https://video.blender.org https://geo.dailymotion.com; report-uri /api/csp-report"
+          "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; script-src 'self' https://cdn.jsdelivr.net; script-src-elem 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types dompurify sb-html sb-script sb-pwa; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://amg01334-beinsportsllc-beinxtra-localnow-kcy6r.amagi.tv https://5aafcc5de91f1.streamlock.net https://av.alarabiya.net https://cdn-globecast.akamaized.net https://cnbc-live.akamaized.net https://dwamdstream103.akamaized.net https://jrtv-live.ercdn.net https://kwtktv2ta.cdn.mangomolo.com https://kwtktvaqta.cdn.mangomolo.com https://kwtsplta.cdn.mangomolo.com https://live.alarabiya.net https://live.france24.com https://live.kwikmotion.com https://partneta.cdn.mgmlcdn.com https://partwota.cdn.mgmlcdn.com https://svs.itworkscdn.net https://sw1.tanitweb.net https://tv-trtarabi.medya.trt.com.tr https://cdn.jsdelivr.net https://graphql.anilist.co; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org https://player.vimeo.com https://video.blender.org https://geo.dailymotion.com; report-uri /api/csp-report"
         }
       ]
     },
@@ -200,19 +200,6 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=3600, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/SAUDI-BYTE-PC-Care-Beta-Setup.exe.sha256",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "text/plain; charset=utf-8"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-cache, must-revalidate"
         }
       ]
     },
@@ -399,6 +386,15 @@
           "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob:; media-src 'self' blob: https://upload.wikimedia.org; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org https://player.vimeo.com https://video.blender.org https://geo.dailymotion.com"
         }
       ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "functions": {
@@ -410,10 +406,17 @@
     }
   },
   "installCommand": "npm ci --no-audit --no-fund",
-  "buildCommand": "node scripts/build-release.cjs",
+  "buildCommand": "node --check api/lina-readiness.js",
   "outputDirectory": "public",
-  "ignoreCommand": "sh scripts/vercel-build-gate.sh",
   "rewrites": [
+    {
+      "source": "/api/radar/v1/status",
+      "destination": "/mods-catalog-status.json"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
     {
       "source": "/store",
       "destination": "/",
@@ -514,5 +517,6 @@
       "destination": "/",
       "permanent": true
     }
-  ]
+  ],
+  "ignoreCommand": "sh scripts/vercel-build-gate.sh"
 }

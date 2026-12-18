@@ -1,0 +1,7 @@
+/* Mobile-only LCP image. Preserve the prior crop geometry and overlay. */
+#home .sb-mobile-hero-art{display:none!important}
+@media(max-width:1024px){
+ #home .hero:before{display:none!important;content:none!important;background:none!important}
+ #home .hero>.sb-mobile-hero-art{display:block!important;position:absolute;inset:0 auto 0 0;width:68%;height:100%;z-index:0;pointer-events:none;overflow:hidden}
+ #home .hero>.sb-mobile-hero-art img{display:block;width:100%;height:100%;max-width:none;object-fit:fill;object-position:center}
+}

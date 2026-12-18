@@ -1,0 +1,147 @@
+@font-face{font-family:Cairo Nexus;src:url('/nexus/cairo-arabic.woff2') format('woff2');font-style:normal;font-weight:500 900;font-display:swap}
+.nexus-section-page{color-scheme:dark}
+.nexus-section-page body{background:#080609;color:#f9f0f3;font-family:"Cairo Nexus",Tahoma,Arial,sans-serif}
+.nexus-section-page .shell{display:block;max-width:1540px;margin:auto}
+.nexus-section-page .sidebar{display:none!important}
+.nexus-section-page .topbar{position:relative;inset:auto;min-height:52px;height:auto;padding:8px clamp(12px,3vw,44px);gap:10px;background:#10080d;border-bottom:1px solid #51212a}
+.nexus-section-page .topbar :is(.sb-new-brand,.crumb,.lang-switch){display:none!important}
+.nexus-section-page .topbar :is(.top-actions,.sb-header-tools){min-width:0}
+.nexus-section-page .main{margin-inline:0;max-width:none;width:auto}
+.nexus-section-page main.content{padding:0 clamp(12px,3vw,44px) 32px}
+.nexus-section-page .page :is(.card,.panel,.launch,.item,.game,.sb-stream-card){background-color:#150a0d;border-color:#52242b;border-radius:14px}
+.nexus-section-page .page :is(button,input,select,textarea){border-radius:8px;font-family:inherit}
+.nexus-section-page .page :is(input,select,textarea){color:#fff;background-color:#190d12;border-color:#68313a}
+.nexus-section-page .page :is(h1,h2,h3){line-height:1.35}
+.nexus-section-page a:focus-visible,.nexus-section-page button:focus-visible{outline:2px solid #ff8290;outline-offset:3px}
+
+/* The outer Nexus document owns the page header, navigation and scroll position. */
+html.nexus-section-page,
+.nexus-section-page body {
+  margin: 0;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: hidden !important;
+  background: #080607;
+}
+.nexus-section-page .shell,
+.nexus-section-page .main,
+.nexus-section-page main.content { height: auto; min-height: 0; overflow: visible }
+.nexus-section-page body .main { margin: 0 !important; width: 100% !important; padding: 0 !important; min-height: 0 !important }
+.nexus-section-page main.content { padding: 0 0 12px }
+.nexus-section-page :is(.topbar,.sb-mobile-bottom,.sb-home-return,.sb-sections-return,#home > .hero,body > footer,.sb-trust-links,#sb-companion-open,.sb-head-ai) {
+  display: none !important;
+}
+.nexus-section-page #home a[href^="/ai-assistant"] { display: none !important }
+.nexus-section-page .page.show { margin: 0; padding: 0; min-height: 0 }
+.nexus-section-page .page > :is(.section-head,.games-head) { margin: 0 0 10px; gap: 10px }
+.nexus-section-page .page > :is(.section-head,.games-head) :is(.section-kicker,h2) { display: none }
+.nexus-section-page .page :is(.section-head p,.games-head p) { color: #c0aeb6; font-size: .875rem }
+.nexus-section-page .page :is(h2,h3) { font-size: clamp(.9375rem,1.4vw,1.125rem) }
+.nexus-section-page .page :is(button,input,select,textarea) { font-size: .875rem }
+.nexus-section-page .page :is(.btn,input,select) { min-height: 40px }
+.nexus-section-page .page :is(.card,.game,.item,.launch,.sa-anime-card,.sb-stream-card,.sb-aw-card) {
+  background-color: #130d10;
+  border-color: #542631;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.nexus-section-page .page :is(.btn-red,.btn-p) {
+  background: #270810;
+  border: 1px solid #8c2b3d;
+  box-shadow: none;
+}
+.nexus-section-page .page .cacts { display: flex; flex-wrap: wrap; gap: 6px }
+.nexus-section-page .page .cacts > :is(a,button) { min-width: 0; width: auto; flex: 1 1 76px }
+.nexus-section-page .page :is(#appGrid,#gameGrid,#dealsGrid,#freeGrid,#movieGrid,#upcomingGrid,#saAnimeGrid,#sb-aw-grid) {
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,196px),1fr));
+  gap: clamp(10px,1.5vw,18px);
+}
+.nexus-section-page .nx-section-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block: 6px 12px;
+}
+.nexus-section-page .nx-section-toolbar :is(input,select) { max-width: 100% }
+.nexus-section-page #apps .toolbar .sbox { flex: 1 1 220px }
+.nexus-section-page #modal.show {
+  align-items: flex-start;
+  padding-block-start: calc(var(--nexus-viewport-top, 0px) + 58px);
+}
+.nexus-section-page #modal #box { max-height: max(220px,calc(var(--nexus-viewport-height, 700px) - 66px)) }
+@media (max-width: 760px) {
+  .nexus-section-page[data-nx-filters="closed"] .nx-foldable-filter { display: none !important }
+  .nexus-section-page .page :is(#appGrid,#gameGrid,#dealsGrid,#freeGrid,#movieGrid,#upcomingGrid,#saAnimeGrid,#sb-aw-grid) {
+    grid-template-columns: repeat(auto-fill,minmax(min(100%,145px),1fr));
+  }
+  .nexus-section-page .page :is(.btn,input,select) { min-height: 44px }
+}
+
+/* NEXUS UNIFIED PRO — retain catalogue DOM and all functional hooks. */
+html.nexus-section-page,html.nexus-section-page body {color-scheme:dark;background:#080607!important}
+html.nexus-section-page body {--red:#ee243c;--m:#bcaeb5;--border:#542631;font-size:14px}
+html.nexus-section-page body :is(.shell,.main,main.content) {width:100%!important;max-width:none!important;margin:0!important;padding:0!important;min-width:0!important}
+html.nexus-section-page main.content {padding-bottom:18px!important}
+html.nexus-section-page .page.show {width:100%!important;max-width:none!important;margin:0!important;padding:0!important;animation:none;min-width:0}
+html.nexus-section-page .page > :is(.section-head,.games-head) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 16px;margin:0 0 12px;background:linear-gradient(115deg,#1d1016,#100b0e);border:1px solid #47242e;border-radius:12px;max-width:none}
+html.nexus-section-page .page > :is(.section-head,.games-head) > div{min-width:0;flex:1 1 220px}
+html.nexus-section-page .page > :is(.section-head,.games-head) p {font-size:13px;line-height:1.65;color:#c7b9c0;margin:0}
+html.nexus-section-page .page > .sb-trust-source {font-size:12px;line-height:1.7;margin:0 0 10px;padding:8px 12px;border-inline-start:2px solid #a43346;background:#140e12;border-radius:8px}
+html.nexus-section-page .page :is(.games-search,.toolbar) {display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:8px;max-width:none!important;width:100%;margin:0 0 10px}
+html.nexus-section-page .page .games-search input {width:auto!important;flex:1 1 180px;min-width:0;padding:10px 14px!important}
+html.nexus-section-page .page .games-search button {flex:none;min-height:42px;padding:8px 22px;border:1px solid #aa3a4d;background:#81172b;color:white;border-radius:9px}
+html.nexus-section-page .page .toolbar .sbox {flex:1 1 240px;min-width:0;max-width:none!important}
+html.nexus-section-page .page .toolbar .sbox input {width:100%;min-width:0}
+html.nexus-section-page .page .toolbar > .sb-category-line {flex:0 1 300px;margin:0}
+html.nexus-section-page .page :is(.sb-filterbar,.sb-category-line,.sb-facets) {min-width:0;max-width:none!important}
+html.nexus-section-page .page :is(.sb-category-line,.sb-facets) label {min-width:0;max-width:none!important;font-size:12px;line-height:1.45;color:#c9b8c0;gap:4px}
+html.nexus-section-page .page :is(.sb-category-line,.sb-facets) select {min-width:0;width:100%;max-width:100%}
+html.nexus-section-page .page :is(.sb-filterbar,.sb-category-line,.sb-facets) :is(select,input) {min-height:42px;padding:8px 12px;background:#1a1016;border:1px solid #66303e;border-radius:9px;color:#fff}
+html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps) {display:flex;flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:8px 12px}
+html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps) > * {flex:0 0 100%;min-width:0;max-width:100%}
+html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps) > :is(.sb-filterbar,.sb-category-line,.sb-facets) {display:flex;flex:1 1 170px;width:auto;align-items:end;gap:8px;margin:0;padding:9px 12px;background:#140e12;border:1px solid #492630;border-radius:10px}
+html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps) > .sb-facets {flex:2 1 340px;flex-wrap:wrap}
+html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps) > .sb-filterbar select {width:100%}
+html.nexus-section-page .page :is(.games-status,.sb-sync-status,.sb-trust-source,.note) {overflow-wrap:anywhere}
+html.nexus-section-page .page .games-status {font-size:12px;color:#bbaeb5;margin:2px 0}
+html.nexus-section-page .page :is(.grid,#saAnimeGrid,#sb-aw-grid) {width:100%;max-width:none;min-width:0;gap:14px}
+html.nexus-section-page .page :is(#appGrid,#modGrid,#gameGrid,#dealsGrid,#freeGrid,#movieGrid,#upcomingGrid,#themeGrid,#guidesGrid,#trendingGrid,#labGrid,#saAnimeGrid,#sb-aw-grid,#sb-curated-game-grid) {grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));align-items:stretch}
+html.nexus-section-page .page :is(.card,.sa-anime-card,.sb-aw-card,.sb-stream-card) {background:linear-gradient(150deg,#1b1117,#0e0a0d 75%);border:1px solid #542631;border-radius:12px;box-shadow:none;min-width:0;transition:border-color .18s,box-shadow .18s}
+html.nexus-section-page .page :is(.card,.sa-anime-card,.sb-aw-card,.sb-stream-card):hover {border-color:#d14458;box-shadow:0 3px 14px #ef153a1c;transform:none}
+html.nexus-section-page .page :is(.card h3,.ctitle h3,.game-content h3,.sa-anime-card-body h3) {font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+html.nexus-section-page .page :is(.cdesc,.card .note,.game-content .note) {font-size:12px;line-height:1.65;color:#bcaeb5}
+html.nexus-section-page .page .game-content {padding:12px;gap:7px}
+html.nexus-section-page .page .game-links {flex-wrap:wrap}
+html.nexus-section-page .page :is(.game-links a,.cacts a,.cacts button,.btn) {font-size:12px;min-height:38px;border-radius:8px}
+html.nexus-section-page .page :is(.btn-red,.btn-p) {background:#291018;border:1px solid #8b3647;color:#fff}
+html.nexus-section-page .page :is(.btn-red,.btn-p):hover {background:#57152a;border-color:#d34a60}
+html.nexus-section-page .page :is(.sb-smart-panel,.sb-price-panel,.panel,.cinema-live) {background:#130d11;border-color:#542631;border-radius:12px;max-width:100%;min-width:0}
+html.nexus-section-page .page :is(.sb-smart-panel,.sb-price-panel) {margin:12px 0;padding:16px}
+html.nexus-section-page .page .sb-lab-category {background:#150d12;border:1px solid #542631;border-radius:10px;padding:12px}
+html.nexus-section-page .page .sa-anime-hero {border-color:#69303a;border-radius:14px;background-color:#140d12}
+html.nexus-section-page #tv-layout > div {background:#130d11!important;border-color:#542631!important;border-radius:12px!important}
+html.nexus-section-page #tv-channel-list {max-height:680px;overscroll-behavior:contain}
+html.nexus-section-page :is(.sb-mobile-bottom,.sb-home-return,.sb-sections-return,.topbar,.sidebar) {display:none!important}
+@media(max-width:760px){
+  html.nexus-section-page[data-nx-filters="closed"] .nx-foldable-filter{display:none!important}
+  html.nexus-section-page .page :is(#appGrid,#modGrid,#gameGrid,#dealsGrid,#freeGrid,#movieGrid,#upcomingGrid,#themeGrid,#guidesGrid,#trendingGrid,#labGrid,#saAnimeGrid,#sb-aw-grid,#sb-curated-game-grid){grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr));gap:9px}
+  html.nexus-section-page .page.show:is(#games,#free,#deals,#upcoming,#apps)>:is(.sb-filterbar,.sb-category-line,.sb-facets){flex:1 1 135px;padding:8px}
+  html.nexus-section-page .page .toolbar > .sb-category-line {flex:1 1 100%}
+  html.nexus-section-page .page :is(.section-head,.games-head){padding:10px 12px}
+  html.nexus-section-page #tv-layout{grid-template-columns:minmax(0,1fr)!important}
+  html.nexus-section-page .page :is(.btn,input,select){min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){html.nexus-section-page .page *{transition:none!important;animation:none!important}}
+
+/* Single owner for tools in Nexus. Legacy hooks remain hidden for initialization compatibility. */
+html.nexus-section-page #lab #sb-upgrade,html.nexus-section-page #lab #sb-fix,html.nexus-section-page #lab #c-mode,html.nexus-section-page #lab label:has(#c-mode),html.nexus-section-page #lab label:has(#c-fa),html.nexus-section-page #lab label:has(#c-fb){display:none!important}
+
+/* ULTIMATE EDITION — contextual visitor improvements */
+html.nexus-section-page .nx-ultimate-panel{background:linear-gradient(140deg,#25131d,#100c11 70%);border:1px solid #6a3040;border-radius:14px;padding:16px;margin:12px 0;color:#f8edf1}
+.nx-ultimate-panel h3{margin:0 0 8px;color:#fff;font-size:1.12rem}.nx-ultimate-panel .note{color:#d5bac4;line-height:1.7}.nx-ultimate-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.nx-ultimate-actions label,.nx-ultimate-search label{display:grid;gap:4px;font-size:.85rem;color:#e2c8d0}.nx-ultimate-actions input,.nx-ultimate-actions select,.nx-ultimate-search input{background:#100c11;border:1px solid #693142;color:#fff;border-radius:8px;padding:9px;max-width:100%}.nx-ultimate-search{margin:12px 0}.nx-ultimate-excluded{display:none!important}.nx-ultimate-panel ol{padding-inline-start:24px;line-height:1.9}.nx-budget-grid,.nx-news-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.nx-budget-cell,.nx-news-card{display:grid;gap:5px;padding:12px;background:#140d13;border:1px solid #54303b;border-radius:10px;min-width:0}.nx-budget-cell strong{color:#ff6680;font-variant-numeric:tabular-nums}.nx-budget-cell small,.nx-news-card small{color:#c1a0ad;font-size:12px}.nx-news-card a{font-weight:700;color:#f8e5eb;overflow-wrap:anywhere}.nx-news-card a:hover{color:#ff6480}.nx-ultimate-panel details{padding:10px;border:1px solid #58313c;border-radius:8px;margin:7px 0}.nx-ultimate-panel summary{cursor:pointer;font-weight:700}.nx-expiry{margin:8px 0 0;font-size:12px;color:#d9b4c0}.nx-ultimate-panel button:focus-visible,.nx-ultimate-panel a:focus-visible{outline:2px solid #ff607d;outline-offset:3px}
+@media(max-width:650px){.nx-budget-grid,.nx-news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-ultimate-panel{padding:10px}.nx-ultimate-actions>*{max-width:100%}}
+
+/* EVOLUTION: consistent fallback and keyboard focus in catalogue sections. */
+.nx-image-fallback{display:grid;place-items:center;min-height:84px;aspect-ratio:2/3;max-height:200px;padding:8px;text-align:center;color:#c8a5b1;background:linear-gradient(140deg,#32151f,#110d12);border:1px solid #54303b;border-radius:8px;font-size:12px}.nx-ultimate-search input:focus-visible,.nexus-section-page button:focus-visible,.nexus-section-page a:focus-visible{outline:2px solid #ff728b;outline-offset:3px}.nx-ultimate-search{max-width:520px}

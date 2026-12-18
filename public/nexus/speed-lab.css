@@ -1,0 +1,198 @@
+/* SAUDI BYTE — Performance Lab (speed test) */
+#byte section.speed-lab-wrap { width: min(1240px, 100%); max-width: 1240px; line-height: 1.65; }
+.speed-lab .sl-grid {
+  display: grid;
+  grid-template-columns: 300px 1fr 300px;
+  gap: 18px;
+  align-items: stretch;
+  margin-bottom: 18px;
+}
+.speed-lab .sl-panel {
+  background: linear-gradient(165deg, rgba(230,35,60,.12), rgba(255,255,255,.02) 42%, rgba(0,0,0,.28));
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -16px 30px rgba(0,0,0,.35), 0 18px 36px rgba(0,0,0,.45);
+}
+.speed-lab .sl-panel h3 { margin: 0; font-size: 1.05rem; }
+.speed-lab .sl-panel small { opacity: .65; line-height: 1.7; }
+
+.speed-lab .sl-map { position: relative; }
+.speed-lab .sl-map-img {
+  display: block; width: 100%; height: auto; border-radius: 14px;
+  border: 1px solid rgba(255,90,112,.35);
+  box-shadow: 0 14px 30px rgba(0,0,0,.55), 0 0 34px rgba(230,35,60,.18), inset 0 0 0 1px rgba(255,255,255,.04);
+}
+.speed-lab .sl-map-dot { position: absolute; transform: translate(-50%, -50%); width: 0; height: 0; z-index: 2; }
+.speed-lab .sl-map-dot-core {
+  position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+  background: #ffd7de; box-shadow: 0 0 10px 3px rgba(255,60,90,.85);
+}
+.speed-lab .sl-map-dot-ring {
+  position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid rgba(255,90,112,.75);
+  animation: sl-ring-pulse 2.2s ease-out infinite;
+}
+@keyframes sl-ring-pulse {
+  0% { transform: scale(.45); opacity: .95; }
+  70% { transform: scale(1.5); opacity: 0; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.speed-lab .sl-map-dot-label {
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+  font-size: .78rem; font-weight: 800; color: #fff; white-space: nowrap;
+  background: rgba(10,5,8,.72); border: 1px solid rgba(255,90,112,.4);
+  padding: 1px 8px; border-radius: 99px;
+  text-shadow: 0 1px 3px #000;
+}
+.speed-lab .sl-map-dot.label-above .sl-map-dot-label { top: auto; bottom: 14px; }
+.speed-lab .sl-map-dot.active .sl-map-dot-core { background: #fff; box-shadow: 0 0 16px 6px rgba(255,60,90,1); }
+.speed-lab .sl-map-dot.active .sl-map-dot-label { background: rgba(230,35,60,.85); border-color: #ff8fa3; }
+.speed-lab .sl-server-status { margin: 0; font-weight: 700; color: #ffb3c0; }
+
+.speed-lab .sl-gauge-panel { align-items: center; text-align: center; }
+.speed-lab .sl-gauge { position: relative; width: min(300px, 80%); aspect-ratio: 1; flex: none; margin-inline: auto; filter: drop-shadow(0 16px 22px rgba(0,0,0,.55)); }
+#byte .speed-lab .sl-gauge-svg { display: block; width: 100%; height: 100%; }
+.speed-lab .sl-gauge-bezel { fill: none; stroke: url(#sl-bezel); stroke-width: 4; filter: drop-shadow(0 3px 5px rgba(0,0,0,.6)); }
+.speed-lab .sl-gauge-track { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 13; }
+.speed-lab .sl-gauge-gloss { fill: none; stroke: rgba(255,255,255,.10); stroke-width: 14; stroke-linecap: round; }
+.speed-lab .sl-gauge-progress {
+  fill: none; stroke: url(#sl-grad); stroke-width: 13; stroke-linecap: round;
+  filter: drop-shadow(0 0 10px rgba(230,35,60,.65));
+  transition: stroke-dashoffset .35s ease;
+  transform: rotate(-90deg); transform-box: fill-box; transform-origin: center;
+}
+.speed-lab .sl-heart { fill: #e6233c; transform-origin: 130px 118px; animation: sl-beat 1.6s ease-in-out infinite; }
+.speed-lab .sl-pulse-line { fill: none; stroke: #ffd7de; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes sl-beat { 0%, 100% { transform: scale(1); } 18% { transform: scale(1.12); } 36% { transform: scale(1); } }
+.speed-lab .sl-gauge-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding-top: 112px;
+}
+.speed-lab .sl-big-number { font-size: 2.8rem; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.45), 0 0 28px rgba(230,35,60,.5); }
+.speed-lab .sl-big-unit { color: #ff8fa3; font-weight: 700; }
+.speed-lab .sl-big-label { opacity: .7; font-size: .85rem; }
+.speed-lab .sl-stage { margin: 4px 0 0; font-weight: 700; min-height: 1.5em; }
+.speed-lab .sl-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+#byte .speed-lab .sl-start {
+  font-size: 1.05rem; padding-inline: 28px; color: #fff;
+  background: linear-gradient(180deg, #ff5a70, #d3102c 55%, #9c0c20);
+  border: 1px solid rgba(255,150,165,.55); border-radius: 12px;
+  box-shadow: 0 10px 22px rgba(230,35,60,.42), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -3px 0 rgba(0,0,0,.28);
+  text-shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+
+.speed-lab .sl-gauge-row { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
+.speed-lab .sl-mini-col { display: flex; flex-direction: column; gap: 12px; flex: 1; max-width: 168px; }
+.speed-lab .sl-mini {
+  background: linear-gradient(165deg, rgba(230,35,60,.14), rgba(255,255,255,.02) 55%, rgba(0,0,0,.25));
+  border: 1px solid rgba(255,255,255,.11); border-radius: 14px; padding: 11px 12px;
+  display: flex; flex-direction: column; gap: 2px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 10px 18px rgba(0,0,0,.4);
+}
+.speed-lab .sl-mini-name { opacity: .75; font-weight: 700; font-size: .85rem; }
+.speed-lab .sl-mini-value { display: flex; align-items: baseline; gap: 5px; flex-wrap: nowrap; white-space: nowrap; }
+.speed-lab .sl-mini-value b { font-size: 1.32rem; color: #fff; white-space: nowrap; text-shadow: 0 0 16px rgba(230,35,60,.35); }
+.speed-lab .sl-mini-unit { color: #ff8fa3; font-weight: 700; font-size: .7rem; white-space: nowrap; }
+.speed-lab .sl-tick { stroke: rgba(255,255,255,.16); stroke-width: 1.4; }
+.speed-lab .sl-tick.major { stroke: rgba(255,110,135,.55); stroke-width: 2; }
+
+.speed-lab .sl-rank-panel { align-items: center; text-align: center; }
+.speed-lab .sl-badge {
+  position: relative; width: 148px; height: 166px; flex: none;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(160deg, #ff5a70, #5c0a16 42%, #20060b 58%, #e6233c);
+  filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(230,35,60,.5));
+}
+.speed-lab .sl-badge-in {
+  position: absolute; inset: 5px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: radial-gradient(circle at 50% 30%, rgba(230,35,60,.38), rgba(13,13,19,.97) 70%);
+  display: flex; align-items: center; justify-content: center;
+}
+.speed-lab .sl-badge-img { width: 84%; height: auto; mix-blend-mode: screen; }
+.speed-lab .sl-rank-name { font-size: 1.5rem; color: #ffb3c0; }
+.speed-lab .sl-rank-verdict { margin: 0; opacity: .8; }
+.speed-lab .sl-progress { width: 100%; height: 9px; border-radius: 99px; background: rgba(255,255,255,.09); overflow: hidden; }
+.speed-lab .sl-progress-bar { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ff4d6a, #e6233c); transition: width .5s ease; }
+.speed-lab .sl-percentile { margin: 0; font-weight: 700; }
+.speed-lab .sl-points, .speed-lab .sl-history-line { margin: 0; opacity: .8; font-size: .9rem; line-height: 1.8; }
+
+.speed-lab .sl-details { margin-top: 6px; border-top: 1px solid rgba(255,255,255,.08); padding-top: 12px; }
+.speed-lab .sl-details-title { margin: 0 0 8px; font-size: .95rem; }
+.speed-lab .sl-detail-rows { display: flex; flex-direction: column; }
+.speed-lab .sl-detail-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 7px 2px; border-bottom: 1px dashed rgba(255,255,255,.07);
+}
+.speed-lab .sl-detail-row:last-child { border-bottom: 0; }
+.speed-lab .sl-detail-label { opacity: .65; font-size: .84rem; white-space: nowrap; }
+.speed-lab .sl-detail-value { font-size: .9rem; color: #fff; text-align: end; overflow-wrap: anywhere; }
+.speed-lab .sl-detail-value.ltr { direction: ltr; font-family: ui-monospace, Consolas, monospace; font-size: .82rem; }
+
+.speed-lab .sl-recent-title { margin: 8px 0 4px; font-size: .95rem; }
+.speed-lab .sl-recent-list { display: flex; flex-direction: column; width: 100%; }
+.speed-lab .sl-recent-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 6px 2px; border-bottom: 1px dashed rgba(255,255,255,.07);
+}
+.speed-lab .sl-recent-row:last-child { border-bottom: 0; }
+.speed-lab .sl-recent-when { opacity: .6; font-size: .8rem; direction: ltr; }
+.speed-lab .sl-recent-vals { font-size: .88rem; color: #ffb3c0; white-space: nowrap; }
+.speed-lab .sl-recent-empty { margin: 0; opacity: .65; font-size: .85rem; }
+
+.speed-lab .sl-result {
+  padding: 16px 18px;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: space-between;
+}
+.speed-lab .sl-result-title { display: flex; flex-direction: column; }
+.speed-lab .sl-result-title span { opacity: .65; font-size: .85rem; }
+.speed-lab .sl-result-nums { display: flex; gap: 20px; flex-wrap: wrap; }
+.speed-lab .sl-result-cell { display: flex; flex-direction: column; align-items: center; }
+.speed-lab .sl-result-cell span { opacity: .65; font-size: .8rem; }
+.speed-lab .sl-result-cell b { font-size: 1.05rem; }
+
+@media (max-width: 1020px) {
+  .speed-lab .sl-grid { grid-template-columns: 1fr 1fr; }
+  .speed-lab .sl-gauge-panel { grid-column: 1 / -1; order: -1; }
+}
+@media (max-width: 640px) {
+  .speed-lab .sl-grid { grid-template-columns: 1fr; }
+  .speed-lab .sl-gauge-row { flex-wrap: wrap; }
+  .speed-lab .sl-gauge { order: -1; }
+  .speed-lab .sl-mini-col { max-width: none; flex: 1 1 42%; }
+}
+
+.speed-lab .sl-pulse-strip { width: 100%; margin-top: 10px; border-top: 1px solid rgba(255,255,255,.08); padding-top: 12px; }
+.speed-lab .sl-pulse-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.speed-lab .sl-pulse-label { font-weight: 700; font-size: .92rem; opacity: .85; }
+.speed-lab .sl-pulse-value { color: #ffb3c0; font-size: 1.2rem; text-shadow: 0 0 14px rgba(230,35,60,.45); }
+#byte .speed-lab .sl-pulse-svg { display: block; width: 100%; height: 64px; }
+.speed-lab .sl-pulse-line-live { fill: none; stroke: url(#sl-wave-grad); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 5px rgba(230,35,60,.55)); animation: sl-line-glow 2.6s ease-in-out infinite; }
+@keyframes sl-line-glow { 0%, 100% { filter: drop-shadow(0 0 3px rgba(230,35,60,.4)); } 50% { filter: drop-shadow(0 0 9px rgba(230,35,60,.85)); } }
+.speed-lab .sl-pulse-dot { fill: #ff8fa3; }
+.speed-lab .sl-pulse-area { fill: url(#sl-pulse-grad); }
+.speed-lab .sl-pulse-halo { fill: rgba(255,77,106,.35); transform-box: fill-box; transform-origin: center; animation: sl-halo-beat 1.3s ease-in-out infinite; }
+@keyframes sl-halo-beat { 0%, 100% { transform: scale(1); opacity: .8; } 30% { transform: scale(2.1); opacity: 0; } }
+#byte .speed-lab .sl-pulse-heart-svg { display: block; width: 22px; height: 16px; flex: none; align-self: center; }
+.speed-lab .sl-heart-mini { fill: #e6233c; transform-origin: 130px 100px; animation: sl-beat 1.3s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(230,35,60,.8)); }
+.speed-lab .sl-pulse-head { align-items: center; }
+.speed-lab .sl-pulse-label { margin-inline-end: auto; }
+.speed-lab .sl-tip { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; text-align: start; }
+.speed-lab .sl-tip-tag {
+  flex: none; font-size: .72rem; font-weight: 800; color: #fff;
+  background: linear-gradient(180deg, #ff5a70, #b30d24); border-radius: 99px; padding: 2px 9px; margin-top: 2px;
+}
+.speed-lab .sl-tip-text { opacity: .78; font-size: .86rem; line-height: 1.8; }
+
+.speed-lab .sl-pulse-grid { stroke: rgba(255,255,255,.05); stroke-width: 1; }
+.speed-lab .sl-tip-text { transition: opacity .28s ease; }
+.speed-lab .sl-map-dot.you-marker .sl-map-dot-core { left: -7px; top: -7px; width: 14px; height: 14px; }
+.speed-lab .sl-map-dot.you-marker .sl-map-dot-ring { left: -19px; top: -19px; width: 38px; height: 38px; }
+.speed-lab .sl-map-dot.you-marker .sl-map-dot-label { font-size: .84rem; padding: 2px 10px; }
+
+.speed-lab .sl-map-dot[hidden],.speed-lab .sl-map-country-status:empty{display:none}.speed-lab .sl-map-country-status{font-size:.85rem;font-weight:600}

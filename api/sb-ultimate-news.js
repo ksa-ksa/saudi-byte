@@ -22,9 +22,9 @@ function articleImage(item,feed){
  }
  return '';
 }
-function parse(xml,feed){const items=[];for(const match of xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)){const item=match[1],title=value(item,'title').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').slice(0,240),date=Date.parse(value(item,'pubDate'));let url;try{url=new URL(value(item,'link'))}catch{continue}if(!title||!Number.isFinite(date)||date>Date.now()+86400000||url.protocol!=='https:'||url.hostname!==feed.host||url.username||url.password)continue;const image=articleImage(item,feed);items.push({title,date:new Date(date).toISOString(),url:url.href,source:feed.name,...(image&&{image})});if(items.length>=12)break}return items}
+function parse(xml,feed){const items=[];for(const match of xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)){const item=match[1],title=value(item,'title').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').slice(0,240),date=Date.parse(value(item,'pubDate'));let url;try{url=new URL(value(item,'link'))}catch{continue}if(!title||!Number.isFinite(date)||date>Date.now()||url.protocol!=='https:'||url.hostname!==feed.host||url.port||url.username||url.password)continue;const image=articleImage(item,feed);items.push({title,date:new Date(date).toISOString(),url:url.href,source:feed.name,...(image&&{image})});if(items.length>=12)break}return items}
 async function load(feed){
- const options={signal:AbortSignal.timeout(7000),redirect:'manual',headers:{Accept:'application/rss+xml,application/xml,text/xml'}};
+ const options={signal:AbortSignal.timeout(14500),redirect:'manual',headers:{Accept:'application/rss+xml,application/xml,text/xml'}};
  let res=await fetch(feed.url,options);
  if([301,302,307,308].includes(res.status)){
   const location=res.headers.get('location');
@@ -33,5 +33,43 @@ async function load(feed){
   if(next.protocol!=='https:'||next.hostname!==feed.host||next.username||next.password||next.port)throw Error('redirect');
   await res.body?.cancel();
   res=await fetch(next,{...options,redirect:'error'});
- }if(!res.ok||!res.body)throw Error('source');const chunks=[];let n=0;for await(const chunk of res.body){n+=chunk.length;if(n>1024*1024)throw Error('size');chunks.push(chunk)}const xml=Buffer.concat(chunks,n).toString('utf8');if(!/<rss\b/i.test(xml))throw Error('format');const items=parse(xml,feed);if(!items.length)throw Error('empty');return items}
-module.exports=async function(req,res){if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed'})}const results=await Promise.allSettled(feeds.map(load)),items=[],unavailable=[];results.forEach((r,i)=>{if(r.status==='fulfilled')items.push(...r.value);else unavailable.push(feeds[i].name)});const unique=[...new Map(items.map(x=>[x.url,x])).values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,12);res.setHeader('Cache-Control',unique.length?'public, s-maxage=300, stale-while-revalidate=600':'no-store');return res.status(200).json({items:unique,unavailable,fetchedAt:new Date().toISOString()})};module.exports.parse=parse;
+ }
+ if(!res.ok||!res.body)throw Error('source');
+ // Windows Insider can exceed 3 MB. Parse only complete entries from a bounded prefix.
+ const limit=1024*1024, decoder=new TextDecoder();
+ let xml='',bytes=0,scanned=0,complete=0;
+ for await(const chunk of res.body){
+  const piece=chunk.subarray(0,limit-bytes);
+  xml+=decoder.decode(piece,{stream:true});bytes+=piece.byteLength;
+  let pos;
+  while((pos=xml.indexOf('</item>',scanned))!==-1){
+   scanned=pos+7;
+   if(++complete===16)break;
+  }
+  if(complete>=16||bytes===limit)break;
+ }
+ if(!/<rss\b/i.test(xml))throw Error('format');
+ const items=parse(xml,feed);if(!items.length)throw Error('empty');
+ return items;
+}
+
+let lastGood,inFlight;
+async function refresh(){
+ const results=await Promise.allSettled(feeds.map(load)),items=[],unavailable=[];
+ results.forEach((r,i)=>{if(r.status==='fulfilled')items.push(...r.value);else unavailable.push(feeds[i].name)});
+ const unique=[...new Map(items.map(x=>[x.url,x])).values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,12);
+ if(!unique.length){
+  if(lastGood&&Date.now()-Date.parse(lastGood.fetchedAt)<7*86400000)return {...lastGood,unavailable,archived:true};
+  return {items:[],unavailable,fetchedAt:null};
+ }
+ lastGood={items:unique,unavailable,fetchedAt:new Date().toISOString()};
+ return lastGood;
+}
+module.exports=async function(req,res){
+ if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed'})}
+ if(!inFlight)inFlight=refresh().finally(()=>{inFlight=null});
+ const data=await inFlight;
+ res.setHeader('Cache-Control',data.items.length&&!data.archived?'public, s-maxage=300, stale-while-revalidate=600':'no-store');
+ return res.status(data.items.length?200:503).json(data);
+};
+module.exports.parse=parse;

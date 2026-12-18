@@ -1,0 +1,142 @@
+[
+  {
+    "file": "libreoffice.png",
+    "credit": "LibreOffice contributors • The Document Foundation",
+    "source": "https://github.com/LibreOffice/core/blob/master/sysui/desktop/icons/hicolor/256x256/apps/main.png",
+    "terms": "https://www.mozilla.org/MPL/2.0/",
+    "conversion": "original",
+    "w": 256,
+    "h": 256,
+    "sha256": "b9b116e770031040e653370a025d3e97290192f653f018fb08f82a23d7e218cf"
+  },
+  {
+    "file": "obs.png",
+    "credit": "OBS Project • official Linux application icon",
+    "source": "https://raw.githubusercontent.com/obsproject/obs-studio/master/frontend/cmake/linux/icons/obs-logo-256.png",
+    "terms": "https://github.com/obsproject/obs-studio/blob/master/COPYING",
+    "conversion": "original",
+    "w": 256,
+    "h": 256,
+    "sha256": "b56657342921cefcb7aac7f9ac34def73974ade8bbd49e60c8e1230863fe307b"
+  },
+  {
+    "file": "python.png",
+    "credit": "Python Software Foundation • Python logo",
+    "source": "https://www.python.org/community/logos/",
+    "terms": "https://www.python.org/psf/trademarks/",
+    "conversion": "original",
+    "w": 269,
+    "h": 326,
+    "sha256": "4008a934b415c152bfa513be3e9b05de4212ae41549a27f2c6c8d41b3a24a4da"
+  },
+  {
+    "file": "git.png",
+    "credit": "Git • Jason Long",
+    "source": "https://git-scm.com/community/logos",
+    "terms": "https://creativecommons.org/licenses/by/3.0/",
+    "conversion": "original",
+    "w": 383,
+    "h": 383,
+    "sha256": "3585b2ebe81259786804764bdf0777d34c1f40264f9826f8835ffd1063be4959"
+  },
+  {
+    "file": "7600.webp",
+    "credit": "Rainer Knäpper (Smial) • AMD Ryzen 5 7600",
+    "source": "https://commons.wikimedia.org/wiki/File:AMD_Ryzen_5_7600_top_IMGP6773_smial_wp.jpg",
+    "terms": "https://artlibre.org/licence/lal/en/",
+    "conversion": "WebP resized, no artwork changes",
+    "w": 480,
+    "h": 480,
+    "sha256": "315a9d46c3ebc0858df278843c56bc523ba175cfd225601cdd8d84c0035b4c28"
+  },
+  {
+    "file": "ssd2.webp",
+    "credit": "Jacek Halicki • Kingston NV2 2 TB",
+    "source": "https://commons.wikimedia.org/wiki/File:2023_Dysk_SSD_Kingston_NV2_2TB.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "conversion": "WebP resized, no artwork changes",
+    "w": 480,
+    "h": 187,
+    "sha256": "f7f4d8ea08166b21f3b77c664e8a447e7cbf6fb4829a4003077b4010238c68c6"
+  },
+  {
+    "file": "ssd1.webp",
+    "credit": "Jacek Halicki • PNY XLR8 CS3030 1 TB",
+    "source": "https://commons.wikimedia.org/wiki/File:2023_Napęd_PNY_XLR8_CS3030_1TB_(1).jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "conversion": "WebP resized, no artwork changes",
+    "w": 480,
+    "h": 181,
+    "sha256": "f2ee045260b0e0949dfcb781c970fd0641723b197aa3dea9f7b06a1305b8e3b1"
+  },
+  {
+    "file": "atx.webp",
+    "credit": "Bretwa • ATX case",
+    "source": "https://commons.wikimedia.org/wiki/File:ATX_computer_case_-_front_-_2018-05-12.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "conversion": "WebP resized, no artwork changes",
+    "w": 360,
+    "h": 480,
+    "sha256": "c7ced1e02f632535d90bcd506888b70722f05baa74839e721136542cf4f19b4f"
+  },
+  {
+    "file": "227300-p.png",
+    "credit": "SCS Software • Euro Truck Simulator 2 • editorial only",
+    "source": "https://www.scssoft.com/press/euro_truck_simulator_2/images/assets/capsula_vertical_ETS2.png",
+    "terms": "https://www.scssoft.com/press/sheet?lang=en&p=euro_truck_simulator_2",
+    "conversion": "original",
+    "w": 748,
+    "h": 896,
+    "sha256": "ff0f5db83bbc0126115d9fe37425c6f4164d39fc92df5a00fc83b3520351aa75"
+  },
+  {
+    "file": "227300-h.png",
+    "credit": "SCS Software • Euro Truck Simulator 2 • editorial only",
+    "source": "https://www.scssoft.com/press/euro_truck_simulator_2/images/assets/capsula_header_ETS2.png",
+    "terms": "https://www.scssoft.com/press/sheet?lang=en&p=euro_truck_simulator_2",
+    "conversion": "original",
+    "w": 920,
+    "h": 430,
+    "sha256": "1e0db08f9340b78cbe4c6980714224b44486f4caeb4e53608f9b35b6e3b3548d"
+  },
+  {
+    "file": "1091500-p.jpg",
+    "credit": "CD PROJEKT RED • unofficial non-commercial fan content, no endorsement",
+    "source": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1091500/library_600x900.jpg",
+    "terms": "https://www.cdprojektred.com/en/fan-content",
+    "conversion": "original",
+    "w": 300,
+    "h": 450,
+    "sha256": "a1573da17e1df32341f5f3cb9989ff29cf828015b40c2e312180d7f6e9be0dba"
+  },
+  {
+    "file": "1091500-h.jpg",
+    "credit": "CD PROJEKT RED • unofficial non-commercial fan content, no endorsement",
+    "source": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1091500/header.jpg",
+    "terms": "https://www.cdprojektred.com/en/fan-content",
+    "conversion": "original",
+    "w": 460,
+    "h": 215,
+    "sha256": "068fb873c89d18b5b1bffa148722957f6446a8b6d080335e4595c08ec0685988"
+  },
+  {
+    "file": "292030-h.jpg",
+    "credit": "CD PROJEKT RED • unofficial non-commercial fan content, no endorsement",
+    "source": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/292030/header.jpg",
+    "terms": "https://www.cdprojektred.com/en/fan-content",
+    "conversion": "original",
+    "w": 460,
+    "h": 215,
+    "sha256": "4daa8e38c4611dda60b4dd48382f1e58f39f9e00101bd363e7390fec3aa9f3a6"
+  },
+  {
+    "file": "1245620-h.webp",
+    "credit": "ELDEN RING • Bandai Namco Entertainment / FromSoftware • Screenshot 5, editorial use",
+    "source": "https://static.bandainamcoent.eu/press-kits/2021/ER/2021.12.10_Elden_Ring_screenshots.zip",
+    "terms": "https://en.bandainamcoent.eu/elden-ring/elden-ring/press",
+    "conversion": "WebP resized, no artwork changes",
+    "w": 720,
+    "h": 405,
+    "sha256": "53fd131e94a9c160c6175784f1f5025c52c2f024451639ab8dcc90e0807b9c1c"
+  }
+]

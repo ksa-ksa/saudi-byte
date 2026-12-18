@@ -1,0 +1,310 @@
+/* Dedicated Lina route in the local Saudi Byte build. */
+body[data-sb-intelligence="lina"] {
+  --sbi-side: clamp(198px, 16vw, 236px);
+  --sbi-chat-outline: #2a282c;
+  --sbi-chat-accent: #ef5367;
+}
+
+body[data-sb-intelligence="lina"],
+body[data-sb-intelligence="lina"] #sb-intelligence {
+  background: #101012;
+}
+
+body[data-sb-intelligence="lina"] .top {
+  box-shadow: 0 1px 0 #2a282c;
+}
+
+body[data-sb-intelligence="lina"] .sbi-sidebar {
+  background: #131315;
+  border-color: #2b292d;
+  padding-inline: 12px;
+}
+
+body[data-sb-intelligence="lina"] .sbi-sidebar button {
+  color: #f0edef;
+}
+
+body[data-sb-intelligence="lina"] .sbi-sidebar button[data-sbi-view="conversations"] {
+  background: #302126;
+}
+
+body[data-sb-intelligence="lina"] .sbi-sidebar button:not(.sbi-start):hover {
+  background: #2d282c;
+  border-color: #494147;
+}
+
+body[data-sb-intelligence="lina"] .sbi-sidebar .sbi-start {
+  background: #9c1832;
+  border-color: #ae243d;
+}
+
+body[data-sb-intelligence="lina"] .sbi-sidebar .sbi-start:hover {
+  background: #b8233f;
+}
+
+@media (min-width: 761px) {
+  html[dir="rtl"] body[data-sb-intelligence="lina"] {
+    --sbi-chat-inset: var(--sbi-chat-top) calc(var(--sbi-side) + 24px) 14px 14px;
+  }
+
+  html[dir="rtl"] body[data-sb-intelligence="lina"] #sb-intelligence {
+    grid-template-columns: minmax(0, 1fr) var(--sbi-side);
+  }
+
+  html[dir="rtl"] body[data-sb-intelligence="lina"] .sbi-sidebar {
+    grid-column: 2;
+    grid-row: 1;
+    direction: rtl;
+  }
+
+  html[dir="rtl"] body[data-sb-intelligence="lina"] .sbi-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+body[data-sb-intelligence="lina"] #lina.sbi-chat-shell.lina-live.lina-writing[open]:not(.lina-mini) {
+  --lina-column: 800px;
+  --lina-bg: #101012;
+  --lina-surface: #202024;
+  --lina-user: #27262b;
+  --lina-assistant-bubble: #19262e;
+  --lina-assistant-text: #d5f1f6;
+  --lina-assistant-badge: #94dbe8;
+  --lina-assistant-edge: #5aaabb;
+  --lina-visitor-bubble: #572035;
+  --lina-visitor-text: #ffe2eb;
+  --lina-visitor-badge: #ffb5ce;
+  --lina-visitor-edge: #ec789e;
+  --lina-muted: #b2acb2;
+  --lina-fg: #f7f4f5;
+  --lina-border: #303036;
+  --lina-control-bg: #19191d;
+  --lina-send: #a91934;
+  background: var(--lina-bg);
+  border-color: var(--lina-border);
+  color: var(--lina-fg);
+  box-shadow: none;
+}
+
+body[data-sb-intelligence="lina"] #lina.sbi-chat-shell.lina-live.lina-writing[open][data-lina-theme="light"]:not(.lina-mini) {
+  --lina-bg: #faf9fa;
+  --lina-surface: #efedf1;
+  --lina-user: #e5e2e8;
+  --lina-muted: #5f575f;
+  --lina-fg: #231e23;
+  --lina-border: #d7d1d8;
+  --lina-control-bg: #f3eff4;
+  --lina-assistant-bubble: #e6f4f7;
+  --lina-assistant-text: #163742;
+  --lina-assistant-badge: #215f6e;
+  --lina-assistant-edge: #317c8c;
+  --lina-visitor-bubble: #f6e2eb;
+  --lina-visitor-text: #592038;
+  --lina-visitor-badge: #842a4d;
+  --lina-visitor-edge: #a53b65;
+}
+
+body[data-sb-intelligence="lina"] #lina.sbi-chat-shell.lina-live.lina-writing[open][data-lina-theme="contrast"]:not(.lina-mini) {
+  --lina-bg: #000;
+  --lina-surface: #111;
+  --lina-user: #1c1c1c;
+  --lina-muted: #eee;
+  --lina-fg: #fff;
+  --lina-border: #fff;
+  --lina-control-bg: #111;
+  --lina-assistant-bubble: #08181d;
+  --lina-assistant-text: #dcfaff;
+  --lina-assistant-badge: #a6efff;
+  --lina-assistant-edge: #a6efff;
+  --lina-visitor-bubble: #27101a;
+  --lina-visitor-text: #fff0f6;
+  --lina-visitor-badge: #ffbddd;
+  --lina-visitor-edge: #ffbddd;
+}
+
+html[dir="rtl"] body[data-sb-intelligence="lina"] #lina.lina-live:not(.lina-mini) .sbi-chat-head {
+  direction: rtl;
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live:not(.lina-mini) .sbi-chat-head {
+  border-color: var(--lina-border);
+}
+
+#lina .sbi-lina-brandline {
+  display: block;
+  color: var(--lina-muted, #aaa4a9);
+  font: 600 .68rem/1.5 "Segoe UI", sans-serif;
+  letter-spacing: .035em;
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #lina-name {
+  color: var(--lina-fg);
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live :is(#lina-chat-settings, .sbi-chat-header-actions > button[data-close]) {
+  background: var(--lina-control-bg);
+  border-color: var(--lina-border);
+  color: var(--lina-fg);
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live :is(.sbi-chat-header-actions svg, .sbi-chat-back) {
+  color: var(--lina-muted);
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live:not(.lina-mini) #chat.sbi-chat-log {
+  padding: 13px 0;
+  scrollbar-color: var(--lina-border) transparent;
+  scrollbar-gutter: stable both-edges;
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-message {
+  width: min(100%, var(--lina-column, 800px));
+  margin: 0 auto 12px;
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat .sbi-message-avatar {
+  display: none;
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat .sbi-message-body {
+  max-width: min(88%, 650px);
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat .sbi-message-user .sbi-message-body {
+  align-items: flex-end;
+  max-width: min(80%, 615px);
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat .sbi-message-body:has(.sbi-inline-tool) {
+  max-width: 100%;
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-message .sbi-bubble {
+  padding: 11px 15px;
+  border-color: transparent;
+  background: var(--lina-surface);
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-message-assistant {
+  --message-surface: var(--lina-assistant-bubble);
+  --message-text: var(--lina-assistant-text);
+  --message-badge: var(--lina-assistant-badge);
+  --message-edge: var(--lina-assistant-edge);
+  --message-label: "لينا";
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-message-user {
+  --message-surface: var(--lina-visitor-bubble);
+  --message-text: var(--lina-visitor-text);
+  --message-badge: var(--lina-visitor-badge);
+  --message-edge: var(--lina-visitor-edge);
+  --message-label: "أنت";
+}
+
+html[lang="en"] body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-message-assistant {
+  --message-label: "Lina";
+}
+
+html[lang="en"] body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-message-user {
+  --message-label: "You";
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-message-assistant .sbi-bubble {
+  background: var(--message-surface);
+  border-left: 3px solid var(--message-edge);
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-message-user .sbi-bubble {
+  background: var(--message-surface);
+  border-right: 3px solid var(--message-edge);
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-bubble::before {
+  display: block;
+  content: var(--message-label, "");
+  color: var(--message-badge);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+
+html[dir="rtl"] body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-bubble::before {
+  direction: rtl;
+  text-align: right;
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-message .sbi-bubble :is(p.user, p.assistant) {
+  color: var(--message-text, var(--lina-fg));
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat .sbi-bubble time {
+  color: var(--lina-muted);
+  font-size: 10px;
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat.sbi-chat-log .sbi-message-actions button {
+  color: var(--lina-muted);
+  background: transparent;
+  border-color: transparent;
+}
+
+body[data-sb-intelligence="lina"] #lina.sbi-chat-shell.lina-live[open]:not(.lina-mini) #chat-form {
+  width: min(100%, var(--lina-column, 800px));
+  background: var(--lina-control-bg);
+  border-color: var(--lina-border);
+  border-radius: 14px;
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat-form #chat-input.sbi-chat-input {
+  background: var(--lina-control-bg);
+  color: var(--lina-fg);
+  font-size: max(16px, var(--sbi-chat-font));
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat-form #chat-input.sbi-chat-input::placeholder,
+body[data-sb-intelligence="lina"] #lina #chat-form .sbi-send-note {
+  color: var(--lina-muted);
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat-form #sbi-lina-attach {
+  background: var(--lina-bg);
+  border-color: var(--lina-border);
+  color: var(--lina-fg);
+}
+
+body[data-sb-intelligence="lina"] #lina.lina-live #chat-form #lina-send {
+  background: var(--lina-send);
+  border-color: #b93049;
+}
+
+body[data-sb-intelligence="lina"] #lina #chat-form .sbi-composer-tools {
+  background: var(--lina-bg);
+  border-color: var(--lina-border);
+  scrollbar-color: var(--lina-border) transparent;
+}
+
+body[data-sb-intelligence="lina"] #lina #chat-form .sbi-composer-tools button[data-sbi-tool] {
+  background: var(--lina-surface);
+  color: var(--lina-fg);
+}
+
+body[data-sb-intelligence="lina"] #lina #chat-form .sbi-composer-tools button[data-sbi-tool]:is(:hover, :focus-visible) {
+  background: var(--lina-user);
+}
+
+@media (max-width: 760px) {
+  body[data-sb-intelligence="lina"] .sbi-sidebar {
+    padding-inline: 5px;
+  }
+
+  body[data-sb-intelligence="lina"] #lina.lina-live:not(.lina-mini) #chat.sbi-chat-log {
+    scrollbar-gutter: auto;
+    padding: 8px 0;
+  }
+
+  body[data-sb-intelligence="lina"] #lina.lina-live #chat .sbi-message .sbi-bubble {
+    padding: 8px 10px;
+  }
+}

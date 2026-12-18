@@ -1,0 +1,1 @@
+:root{color-scheme:dark}body{background:#080808!important;color:#fff!important}body h1,body h2,body h3{color:#fff!important}body :is(button,a,input,textarea):focus-visible{outline:2px solid #ff777f!important;outline-offset:3px} @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}

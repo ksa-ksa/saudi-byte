@@ -33,8 +33,29 @@ module.exports = async function handler(req, res) {
     if (!term.trim() && !filter && !specials && !maxprice) url.searchParams.set('sort_by', 'Released_DESC');
   }
 
+  const featured=path==='/api/featuredcategories/';
   try {
-    const reply = await fetch(url, {headers: {Accept:'application/json'}, signal: AbortSignal.timeout(7500), redirect:'error'});
+    const data=featured?await catalogue(l,url):await request(url,false);
+    if(featured){
+      res.setHeader('Cache-Control','public, s-maxage=120, stale-while-revalidate=600');
+      return res.json(data);
+    }
+    if (path === '/api/storesearch/') return res.json({items:(Array.isArray(data.items) ? data.items : []).slice(0,24)});
+    res.setHeader('Cache-Control', term ? 'no-store' : 'public, s-maxage=120, stale-while-revalidate=600');
+
+    return res.json({results_html:data.results_html ?? data.resultsHtml, total_count:data.total_count});
+  } catch {
+    const saved=featured&&recent.get(l);
+    if(saved&&Date.now()-Date.parse(saved.fetchedAt)<48*3600000){
+      const items=saved.specials.items.filter(x=>Number.isSafeInteger(x?.discount_expiration)&&x.discount_expiration*1000>Date.now());
+      if(items.length)return res.json({specials:{items},fetchedAt:saved.fetchedAt,archived:true});
+    }
+    return res.status(502).json({error:'Steam temporarily unavailable'});
+  }
+};
+
+async function request(url,featured){
+    const reply = await fetch(url, {headers: {Accept:'application/json'}, signal: AbortSignal.timeout(featured?14500:7500), redirect:'error'});
     if (!reply.ok || !reply.body) throw Error('Steam unavailable');
     const chunks = [];
     let bytes = 0;
@@ -45,11 +66,21 @@ module.exports = async function handler(req, res) {
     }
     const data = JSON.parse(Buffer.concat(chunks, bytes));
     if (!data || typeof data !== 'object' || data.success === false) throw Error('Invalid Steam response');
-    if (path === '/api/storesearch/') return res.json({items:(Array.isArray(data.items) ? data.items : []).slice(0,24)});
-    res.setHeader('Cache-Control', term ? 'no-store' : 'public, s-maxage=120, stale-while-revalidate=600');
-    if (path === '/api/featuredcategories/') return res.json({specials:data.specials,new_releases:data.new_releases,fetchedAt:new Date().toISOString()});
-    return res.json({results_html:data.results_html ?? data.resultsHtml, total_count:data.total_count});
-  } catch {
-    return res.status(502).json({error:'Steam temporarily unavailable'});
+    return data;
+}
+
+// Only public, fixed regional catalogues are shared. Search terms never enter these maps.
+const recent=new Map(),pending=new Map();
+function catalogue(language,url){
+  if(!pending.has(language)){
+    const loading=request(url,true).then(data=>{
+      if(!Array.isArray(data.specials?.items))throw Error('Invalid featured catalogue');
+      if(!data.specials.items.length&&recent.get(language)?.specials.items.length)throw Error('Empty catalogue');
+      const result={specials:data.specials,coming_soon:data.coming_soon,new_releases:data.new_releases,fetchedAt:new Date().toISOString()};
+      recent.set(language,result);
+      return result;
+    }).finally(()=>pending.delete(language));
+    pending.set(language,loading);
   }
-};
+  return pending.get(language);
+}
