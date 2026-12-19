@@ -1,11 +1,11 @@
-/* SAUDI BYTE PLUS — additive enhancements by Nabrah. Loaded after byte.mjs.
+/* SAUDI VIA PLUS — additive enhancements by Nabrah. Loaded after byte.mjs.
    Never edits existing design: only appends panels inside existing sections. */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const AR = document.documentElement.lang !== 'en';
 const t=(ar,en)=>AR?ar:en;
 if(!document.querySelector('link[data-sbp]')){const lk=document.createElement('link'); lk.rel='stylesheet'; lk.href='/nexus/sb-plus.css'; lk.setAttribute('data-sbp','1'); document.head.append(lk)}
 window.__sbpStage='loaded';
-window.addEventListener('error',e=>{const b=document.querySelector('#sbp-badge'); if(b) b.textContent='SB+ ERR: '+String(e.message||'error').slice(0,90)});
+window.addEventListener('error',e=>{const b=document.querySelector('#sbp-badge'); if(b) b.textContent='SV+ ERR: '+String(e.message||'error').slice(0,90)});
 const el=(tag,cls,txt)=>{const e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e};
 const panel=(title)=>{const p=el('div','sbp-panel sbp'); const h=el('h3'); h.append(el('span','dot'),document.createTextNode(title)); p.append(h); return p};
 
@@ -28,7 +28,7 @@ async function cfDownload(bytes=15e6){const s=performance.now(); const r=await f
 async function cfUpload(bytes=5e6){const s=performance.now(); await fetch(CF+'/__up',{method:'POST',body:new Blob([new Uint8Array(bytes)])}); const sec=(performance.now()-s)/1000; return bytes*8/sec/1e6}
 function rankOf(d){return d>=500?t('ذهبية • ممتاز','Gold • Excellent'):d>=200?t('فضية • سريع جدًا','Silver • Very fast'):d>=50?t('برونزية • جيد','Bronze • Good'):t('أساسية • يحتاج تحسين','Basic • Needs improvement')}
 function speedPanel(){
-  const p=panel(t('قياس سرعة سعودي بايت الحقيقي','Real Saudi Byte speed test'));
+  const p=panel(t('قياس سرعة سعودي فيا الحقيقي','Real Saudi Via speed test'));
   const gauge=el('div','sbp-gauge'); const gb=el('b','—'), gs=el('span',t('جاهز للقياس عبر شبكة Cloudflare','Ready — measured via Cloudflare network')); gauge.append(gb,gs);
   const grid=el('div','sbp-grid');
   const cards={};
@@ -122,7 +122,7 @@ async function healthPanel(){
   mbox.onclick=()=>{ if(!mt){clicks=0; mbox.textContent='0'; mt=setTimeout(()=>{mbox.textContent=t('نتيجتك: ','Your score: ')+clicks+t(' نقرة (',' clicks (')+(clicks/5).toFixed(1)+' CPS)'; mt=null},5000)} clicks++; if(mt)mbox.textContent=clicks };
   ms.append(mbox); p.append(ms);
   const rep=el('button','sbp-btn',t('نسخ تقرير الجهاز','Copy device report'));
-  rep.onclick=()=>{const lines=[...grid.children].map(c=>c.querySelector('span:last-child').textContent+': '+c.querySelector('b').textContent); navigator.clipboard?.writeText('SAUDI BYTE — '+t('تقرير الجهاز','Device report')+'\n'+lines.join('\n')); rep.textContent=t('تم النسخ ✓','Copied ✓')};
+  rep.onclick=()=>{const lines=[...grid.children].map(c=>c.querySelector('span:last-child').textContent+': '+c.querySelector('b').textContent); navigator.clipboard?.writeText('SAUDI VIA — '+t('تقرير الجهاز','Device report')+'\n'+lines.join('\n')); rep.textContent=t('تم النسخ ✓','Copied ✓')};
   p.append(rep);
   return p;
 }
@@ -158,7 +158,7 @@ async function homeExtras(){
     }catch{ p.append(el('p','sbp-history','—')) } finally{ window.__sbpStatusBuilding=false } })();
   }
 }
-function plusBadge(){if($('#sbp-badge'))return;const b=el('div','',t('SB بلس يعمل','SB Plus on'));b.id='sbp-badge';b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9998;background:#16181d;border:1px solid #e11d2e;color:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.4)';document.body.append(b)}
+function plusBadge(){if($('#sbp-badge'))return;const b=el('div','',t('SV بلس يعمل','SV Plus on'));b.id='sbp-badge';b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9998;background:#16181d;border:1px solid #e11d2e;color:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.4)';document.body.append(b)}
 function linaFloat(){
   if($('#sbp-lina')) return;
   const b=el('button','L'); b.id='sbp-lina'; b.title='Lina'; b.setAttribute('aria-label','Lina');
@@ -234,7 +234,7 @@ function playerPanel(){
     x.strokeStyle='#ff3348'; x.lineWidth=4; x.strokeRect(24,24,1152,627);
     x.fillStyle='#ff3348'; x.fillRect(24,24,1152,8);
     x.textAlign='center';
-    x.fillStyle='#fff'; x.font='900 54px Arial'; x.fillText('SAUDI BYTE',600,110);
+    x.fillStyle='#fff'; x.font='900 54px Arial'; x.fillText('SAUDI VIA',600,110);
     x.fillStyle='#ffb3ba'; x.font='800 26px Arial'; x.fillText(t('بطاقة لاعب • شارك بروفايلك','PLAYER CARD'),600,152);
     x.fillStyle='#fff'; x.font='900 72px Arial'; x.fillText(nameI.value.trim()||t('اسم اللاعب','Player name'),600,262);
     x.fillStyle='#ff5267'; x.font='800 34px Arial'; x.fillText(gameI.value.trim()||t('اللعبة المفضلة','Favourite game'),600,322);
@@ -252,12 +252,12 @@ function playerPanel(){
       x.fillStyle='#cdbfd0'; x.font='700 23px Arial'; x.fillText(label,bx+160,482);
       x.fillStyle='#fff'; x.font='900 36px Arial'; x.fillText(String(value).slice(0,22),bx+160,535);
     });
-    x.fillStyle='#ffb3ba'; x.font='800 24px Arial'; x.fillText('#SAUDI_BYTE',600,622);
+    x.fillStyle='#ffb3ba'; x.font='800 24px Arial'; x.fillText('#SAUDI_VIA',600,622);
     localStorage.setItem('sbp-player',JSON.stringify({name:nameI.value,game:gameI.value,build:buildI.value}));
   };
   [nameI,gameI,buildI].forEach(i=>i.addEventListener('input',draw));
   const save=el('button','sbp-btn',t('احفظ البطاقة صورة','Save card as image'));
-  save.onclick=()=>{draw(); const a=el('a'); a.download='saudi-byte-player-card.png'; a.href=canvas.toDataURL('image/png'); a.click()};
+  save.onclick=()=>{draw(); const a=el('a'); a.download='saudi-via-player-card.png'; a.href=canvas.toDataURL('image/png'); a.click()};
   p.append(canvas,save); draw();
   return p;
 }
@@ -267,5 +267,5 @@ function inject3(){
 new MutationObserver(()=>{inject3()}).observe(document.documentElement,{childList:true,subtree:true});
 inject3();
 
-/* SB Plus keep-alive (update 9) */
+/* SV Plus keep-alive (update 9) */
 setInterval(()=>{try{inject()}catch{} try{inject2()}catch{} try{inject3()}catch{}},2000);

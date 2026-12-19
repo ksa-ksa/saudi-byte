@@ -14,7 +14,7 @@ const find=k=>navButtons().find(b=>keyOf(b)===k);
 const nameOf=b=>b?.querySelector('[data-ar]')?.textContent||b?.textContent||'';
 const go=k=>find(k)?.click();
 const crown=document.querySelector('.sb-new-brand');
-if(crown)crown.setAttribute('aria-label','SAUDI BYTE · Home');
+if(crown)crown.setAttribute('aria-label','SAUDI VIA · Home');
 
 const groupControls=[], originalButtons=new Map(navButtons().map(b=>[keyOf(b),b]));
 const defs=[

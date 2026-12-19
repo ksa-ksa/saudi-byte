@@ -242,7 +242,7 @@ html[data-isolated-design] {
 }
 
 /* Artwork is cropped from the four supplied reference images. Text, links and
-   data continue to come from the actual Saudi Byte interface. */
+   data continue to come from the actual Saudi Via interface. */
 :root {
   --ref-black: #090606;
   --ref-edge: #6c2026;

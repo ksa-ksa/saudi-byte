@@ -1,4 +1,4 @@
-/* SAUDI BYTE 9.1: explicit Trusted Types policies; no permissive default. */
+/* SAUDI VIA 9.1: explicit Trusted Types policies; no permissive default. */
 const sbTrusted = (() => {
  const purifier=window.DOMPurify;
  if(!purifier||!purifier.isSupported)throw new Error("HTML sanitizer unavailable");
@@ -20,7 +20,7 @@ function sbInitClient(){if(window.sbSupabase)return window.sbSupabase;window.sbS
 );window.dispatchEvent(new Event('sb-sdk-ready'));return window.sbSupabase;}
 
 function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password?u.href:"#"}catch{return "#"}}
-// SAUDI BYTE Admin MVP: browser-local content and reporting.
+// SAUDI VIA Admin MVP: browser-local content and reporting.
 (function(){
  const $a=id=>document.getElementById(id), ADMIN_KEY="sb_admin_items_v1", STATS_KEY="sg_stats_v3";
  const safeRead=(key,fallback)=>{try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}};
@@ -53,7 +53,7 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
   if(location.hostname!=="saudi-99-preview-git-nexus-reference-preview-saudi-byte.vercel.app"||$a("sb-preview-observability"))return;
   const panel=document.createElement("div"),title=document.createElement("h3"),link=document.createElement("a"),copy=document.createElement("p");
   panel.id="sb-preview-observability";panel.className="sb-panel";
-  title.textContent="استهلاك مزوّدي SB INTELLIGENCE";
+  title.textContent="استهلاك مزوّدي SV INTELLIGENCE";
   link.href="https://vercel.com/saudi-byte/saudi-99-preview/logs";link.target="_blank";link.rel="noopener noreferrer";
   link.textContent="فتح سجلات المعاينة المحمية في Vercel";
   copy.className="sb-muted";copy.textContent="ابحث عن SB_AI_USAGE لمراجعة المقاييس التي أبلغ عنها المزوّد. تظل الفوترة والحدود الكاملة في حسابات المزوّدين.";
@@ -201,7 +201,7 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
  function clearMfa(){clearSetup();mfaFactor=null;$a("sb-mfa-form").hidden=true;$a("sb-mfa-challenge").hidden=true;$a("sb-mfa-code").disabled=true;$a("sb-mfa-enroll").hidden=true;mfaStatus().textContent="";}
  function closeAdmin(){adminAttempt++;lockPanel();clearMfa();$a("sb-auth-password").value="";location.replace("/");}
  function showPassword(message){lockPanel();clearMfa();$a("sb-auth-gate").style.display="flex";$a("sb-auth-form").hidden=false;$a("sb-auth-status").textContent=message;}
- function showChallenge(factor,setup=false){mfaFactor=factor;$a("sb-mfa-enroll").hidden=true;$a("sb-mfa-challenge").hidden=false;$a("sb-mfa-code").disabled=false;$a("sb-mfa-title").textContent=setup?"ربط Microsoft Authenticator":"التحقق بخطوتين";$a("sb-mfa-description").textContent=setup?"أضف الحساب في تطبيق المصادقة، ثم أدخل الرمز الذي يظهر لك.":"افتح تطبيق المصادقة وأدخل رمز SAUDI BYTE الحالي.";mfaStatus().textContent="";}
+ function showChallenge(factor,setup=false){mfaFactor=factor;$a("sb-mfa-enroll").hidden=true;$a("sb-mfa-challenge").hidden=false;$a("sb-mfa-code").disabled=false;$a("sb-mfa-title").textContent=setup?"ربط Microsoft Authenticator":"التحقق بخطوتين";$a("sb-mfa-description").textContent=setup?"أضف الحساب في تطبيق المصادقة، ثم أدخل الرمز الذي يظهر لك.":"افتح تطبيق المصادقة وأدخل رمز SAUDI VIA الحالي.";mfaStatus().textContent="";}
  async function openAdmin(){
   const attempt=++adminAttempt,panel=$a("sb-admin"),gate=$a("sb-auth-gate");
   lockPanel();clearMfa();gate.style.display="flex";$a("sb-auth-form").hidden=false;$a("sb-auth-status").textContent="جارٍ التحقق من جلسة الدخول...";
@@ -232,7 +232,7 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
    if((factors.all||[]).some(x=>x.status==="verified")){await openAdmin();return;}
    for(const pending of (factors.all||[]).filter(x=>x.status==="unverified"&&x.factor_type==="totp")){if(attempt!==adminAttempt)return;const {error}=await client.unenroll({factorId:pending.id});if(error)throw error;}
    if(attempt!==adminAttempt)return;
-   const {data,error}=await client.enroll({factorType:"totp",friendlyName:"SAUDI BYTE Admin",issuer:"SAUDI BYTE"});
+   const {data,error}=await client.enroll({factorType:"totp",friendlyName:"SAUDI VIA Admin",issuer:"SAUDI VIA"});
    if(error||!data?.id||!data.totp?.secret)throw Error();if(attempt!==adminAttempt)return;
    const raw=data.totp.qr_code;
    if(typeof raw==="string"&&/^data:image\/svg\+xml(?:[;,])/i.test(raw))$a("sb-mfa-qr").src=raw;
@@ -286,9 +286,9 @@ function sbSafeHttp(value){try{const u=new URL(String(value||""));return ["https
   }catch(err){status.style.color="#ff747b";status.textContent="لم يتم الحفظ: "+(err.message||"تحقق من الاتصال والصلاحيات");}
  });;
  $a("sb-cancel-edit").onclick=resetForm;
- async function exportBackup(){try{await syncAdminContent();await loadAdminGames();const payload={product:"SAUDI BYTE",schema:2,exportedAt:new Date().toISOString(),customItems:readItems(),games:adminGames,stats:stats()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="saudi-byte-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(err){$a("sb-backup-status").textContent="تعذر تصدير النسخة: "+(err.message||"تحقق من الاتصال والصلاحيات");}}
+ async function exportBackup(){try{await syncAdminContent();await loadAdminGames();const payload={product:"SAUDI VIA",schema:2,exportedAt:new Date().toISOString(),customItems:readItems(),games:adminGames,stats:stats()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="saudi-byte-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(err){$a("sb-backup-status").textContent="تعذر تصدير النسخة: "+(err.message||"تحقق من الاتصال والصلاحيات");}}
  $a("sb-export").onclick=exportBackup;$a("sb-export-2").onclick=exportBackup;
- $a("sb-import-file").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{await requireAdmin();if(f.size>5*1024*1024)throw Error("حجم الملف يتجاوز 5MB");const data=JSON.parse(await f.text());if(data.product!=="SAUDI BYTE"||!data.stats||typeof data.stats!=="object"||Array.isArray(data.stats))throw Error("ملف غير صالح");const clean=Object.create(null);for(const [k,v] of Object.entries(data.stats)){if(["__proto__","prototype","constructor"].includes(k)||k.length>120)continue;if(k==="_sv"){if(Number.isSafeInteger(v)&&v>=0)clean[k]=v;continue}if(!v||typeof v!=="object"||Array.isArray(v))continue;clean[k]={};for(const field of ["views","downs","likes"])if(Number.isSafeInteger(v[field])&&v[field]>=0)clean[k][field]=v[field];clean[k].liked=v.liked===true;}if(!confirm("استعادة إحصائيات هذا المتصفح فقط؟ لن يتغير أي محتوى سحابي."))return;localStorage.setItem(STATS_KEY,JSON.stringify(clean));$a("sb-backup-status").textContent="تم استيراد الإحصائيات المحلية فقط.";}catch(err){$a("sb-backup-status").textContent="تعذر الاستيراد: "+(err.message||"ملف غير صالح");}finally{e.target.value="";}});
+ $a("sb-import-file").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{await requireAdmin();if(f.size>5*1024*1024)throw Error("حجم الملف يتجاوز 5MB");const data=JSON.parse(await f.text());if(!["SAUDI BYTE","SAUDI VIA"].includes(data.product)||!data.stats||typeof data.stats!=="object"||Array.isArray(data.stats))throw Error("ملف غير صالح");const clean=Object.create(null);for(const [k,v] of Object.entries(data.stats)){if(["__proto__","prototype","constructor"].includes(k)||k.length>120)continue;if(k==="_sv"){if(Number.isSafeInteger(v)&&v>=0)clean[k]=v;continue}if(!v||typeof v!=="object"||Array.isArray(v))continue;clean[k]={};for(const field of ["views","downs","likes"])if(Number.isSafeInteger(v[field])&&v[field]>=0)clean[k][field]=v[field];clean[k].liked=v.liked===true;}if(!confirm("استعادة إحصائيات هذا المتصفح فقط؟ لن يتغير أي محتوى سحابي."))return;localStorage.setItem(STATS_KEY,JSON.stringify(clean));$a("sb-backup-status").textContent="تم استيراد الإحصائيات المحلية فقط.";}catch(err){$a("sb-backup-status").textContent="تعذر الاستيراد: "+(err.message||"ملف غير صالح");}finally{e.target.value="";}});
  $a("sb-reset-stats").onclick=()=>{if(!confirm("هل أنت متأكد من مسح كل الإحصائيات المحلية؟"))return;localStorage.removeItem(STATS_KEY);refresh();$a("sb-settings-status").textContent="تم مسح الإحصائيات المحلية.";};
 
  window.addEventListener("keydown",e=>{if(e.key==="Escape"){if($a("sb-admin").classList.contains("open"))closeAdmin();else cancelLogin();}});window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});openAdmin();

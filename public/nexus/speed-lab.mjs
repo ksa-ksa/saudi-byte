@@ -1,4 +1,5 @@
-// SAUDI BYTE — Performance Lab (مختبر الأداء)
+import {measureWithCloudflare} from './cloudflare-engine.mjs';
+// SAUDI VIA — Performance Lab (مختبر الأداء)
 // Real internet speed measurement against Cloudflare's public speed endpoints.
 // Replaces the old local-only lab tools inside the performance page.
 // No innerHTML anywhere (Trusted Types safe): the UI is built with DOM APIs only.
@@ -305,7 +306,7 @@ export function buildSpeedLab(host, { el, btn, t }) {
   };
   const pulseTimer = setInterval(async () => {
     if (!host.isConnected) { clearInterval(pulseTimer); return; }
-    if (controller || document.hidden || typeof fetch !== 'function') return;
+    if (!lastResult || controller || document.hidden || typeof fetch !== 'function') return;
     try {
       const start = performance.now();
       const res = await fetch(CF + '/__down?bytes=0', { cache: 'no-store' });
@@ -379,8 +380,8 @@ export function buildSpeedLab(host, { el, btn, t }) {
   const badge = el('div', '', 'sl-badge');
   const badgeIn = el('div', '', 'sl-badge-in');
   const badgeImg = el('img', '', 'sl-badge-img');
-  badgeImg.src = '/nexus/visual24/SB-crown-logo.webp';
-  badgeImg.alt = 'SAUDI BYTE';
+  badgeImg.src = '/assets/saudi-via/sv-crown.svg';
+  badgeImg.alt = 'SAUDI VIA';
   badgeIn.append(badgeImg);
   badge.append(badgeIn);
   const rankName = el('b', '—', 'sl-rank-name');
@@ -503,7 +504,7 @@ export function buildSpeedLab(host, { el, btn, t }) {
       marker.hidden=true;
       origin.textContent='';
       detailVisitor.textContent='—';
-      const tracePromise = fetchTrace(fetch).then(trace => {
+      const tracePromise = fetchTrace((url, options) => fetch(url, {...options, signal: AbortSignal.any([signal, AbortSignal.timeout(2200)])})).then(trace => {
         if (signal.aborted || !mapBox.isConnected) return trace;
         const visitorCode=/^[A-Z]{2}$/.test(trace.loc)&&!['XX','T1'].includes(trace.loc)?trace.loc:'';
         let visitor=F('الموقع غير متاح','Location unavailable');
@@ -519,17 +520,21 @@ export function buildSpeedLab(host, { el, btn, t }) {
         detailVisitor.textContent=visitor;
         return trace;
       });
-      const { ping, jitter } = await measureLatency(fetch, signal);
-      statValues.ping.textContent = String(ping);
-      statValues.jitter.textContent = String(jitter);
-      stageText.textContent = F('جارٍ قياس التنزيل…', 'Measuring download…');
-      const down = await measureDownload(fetch, v => { bigNumber.textContent = String(Math.round(v)); setGauge(v); }, signal);
-      statValues.down.textContent = String(down);
-      bigNumber.textContent = String(down);
+      const {ping,jitter,down,up}=await measureWithCloudflare(signal,(stage,value)=>{
+        if(stage==='latency'){
+          statValues.ping.textContent=String(Math.round(value));
+        }else if(stage==='download'||stage==='upload'){
+          stageText.textContent=stage==='download'?F('جارٍ قياس التنزيل…','Measuring download…'):F('جارٍ قياس الرفع…','Measuring upload…');
+          statValues[stage==='download'?'down':'up'].textContent=String(value);
+          if(stage==='download'){bigNumber.textContent=String(value);setGauge(value);}
+        }
+      });
+      statValues.ping.textContent=String(ping);
+      statValues.jitter.textContent=jitter===null?'—':String(jitter);
+      statValues.down.textContent=String(down);
+      statValues.up.textContent=String(up);
+      bigNumber.textContent=String(down);
       setGauge(down);
-      stageText.textContent = F('جارٍ قياس الرفع…', 'Measuring upload…');
-      const up = await measureUpload(fetch, () => {}, signal);
-      statValues.up.textContent = String(up);
       const trace = await tracePromise;
       const city = CITY_NAMES[trace.colo];
       serverStatus.textContent=F('نقطة الاختبار','Test server')+': '+(trace.colo||'—')+(city?' · '+F(city[0],city[1]):'');
@@ -570,11 +575,11 @@ export function buildSpeedLab(host, { el, btn, t }) {
     ctx.strokeStyle = 'rgba(230,35,60,.6)'; ctx.lineWidth = 3;
     ctx.strokeRect(18, 18, 1164, 594);
     const img = new Image();
-    await new Promise(resolve => { img.onload = resolve; img.onerror = resolve; img.src = '/nexus/visual24/SB-crown-logo.webp'; });
+    await new Promise(resolve => { img.onload = resolve; img.onerror = resolve; img.src = '/assets/saudi-via/sv-crown.svg'; });
     if (img.width) ctx.drawImage(img, 500, 36, 200, 120);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
     ctx.font = '700 44px Cairo, sans-serif';
-    ctx.fillText(F('مختبر الأداء — سعودي بايت', 'SAUDI BYTE Performance Lab'), 600, 210);
+    ctx.fillText(F('مختبر الأداء — سعودي فيا', 'SAUDI VIA Performance Lab'), 600, 210);
     ctx.font = '800 150px Cairo, sans-serif';
     ctx.fillStyle = '#ff3355';
     ctx.fillText(String(r.down), 600, 380);
@@ -588,12 +593,12 @@ export function buildSpeedLab(host, { el, btn, t }) {
     ctx.fillText(F('الرتبة', 'Rank') + ': ' + F(rank.ar, rank.en), 600, 552);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) return;
-    const file = new File([blob], 'saudi-byte-speed.png', { type: 'image/png' });
+    const file = new File([blob], 'saudi-via-speed.png', { type: 'image/png' });
     if (!saveOnly && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'SAUDI BYTE' }); return; } catch { /* fall through to download */ }
+      try { await navigator.share({ files: [file], title: 'SAUDI VIA' }); return; } catch { /* fall through to download */ }
     }
     const url = URL.createObjectURL(blob);
-    const a = el('a'); a.href = url; a.download = 'saudi-byte-speed.png';
+    const a = el('a'); a.href = url; a.download = 'saudi-via-speed.png';
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }

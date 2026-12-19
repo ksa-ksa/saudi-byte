@@ -7,7 +7,7 @@ function draw(){
  document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';b.textContent=en?'العربية':'English';
  a.textContent='';
  if(!valid(x))return add('p',t('تعذر عرض المود','Mod unavailable'));
- document.title=x.name+' • SAUDI BYTE';
+ document.title=x.name+' • SAUDI VIA';
  add('strong',x.game+' / '+x.source);add('h1',x.name);
  const icon=artwork(x)||modArt[x.id]?.[1];if(icon&&!x.archived){const im=add('img','');im.referrerPolicy='no-referrer';im.alt=x.name;im.width=180;im.src=icon;im.onerror=()=>im.hidden=true}
  add('p',t(x.ar,x.en));

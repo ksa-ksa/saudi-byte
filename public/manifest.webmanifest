@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "سعودي بايت | SAUDI BYTE",
-  "short_name": "SAUDI BYTE",
+  "name": "سعودي فيا | SAUDI VIA",
+  "short_name": "SAUDI VIA",
   "description": "الألعاب والبرامج والأدوات التقنية في مكان واحد.",
   "lang": "ar",
   "dir": "rtl",
@@ -17,13 +17,13 @@
   ],
   "icons": [
     {
-      "src": "/assets/pwa93/icon-192.png",
+      "src": "/assets/saudi-via/sv-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/pwa93/icon-512.png",
+      "src": "/assets/saudi-via/sv-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

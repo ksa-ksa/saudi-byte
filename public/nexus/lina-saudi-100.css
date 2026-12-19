@@ -1,4 +1,4 @@
-/* Dedicated Lina route in the local Saudi Byte build. */
+/* Dedicated Lina route in the local Saudi Via build. */
 body[data-sb-intelligence="lina"] {
   --sbi-side: clamp(198px, 16vw, 236px);
   --sbi-chat-outline: #2a282c;

@@ -1,4 +1,4 @@
-/* SAUDI BYTE Premiere: scoped styles, independent of homepage layout. */
+/* SAUDI VIA Premiere: scoped styles, independent of homepage layout. */
 #sb-premiere-open{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px 8px 16px;border:1px solid #ed405b8c;border-radius:12px;background:linear-gradient(115deg,#280d15e8,#111014f5);color:#fff;cursor:pointer;box-shadow:0 5px 25px #c5162726;transition:border-color .2s,box-shadow .2s,transform .2s;text-align:start;font:inherit;max-width:100%;direction:ltr}
 #sb-premiere-open:hover{border-color:#ff667b;box-shadow:0 5px 30px #ed244b45;transform:translateY(-2px)}
 #sb-premiere-open:focus-visible,#sb-premiere button:focus-visible{outline:2px solid #ff8fa3;outline-offset:4px}

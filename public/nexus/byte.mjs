@@ -134,14 +134,14 @@ function icon(id){
  use.setAttribute('href','#i-'+id);svg.setAttribute('aria-hidden','true');svg.append(use);return svg;
 }
 const pages={
- home:['الرئيسية','Home','home'],games:['الألعاب والمودات','Games & mods','game'],apps:['البرامج والأدوات','Software & tools','grid-menu'],lab:['تجميعات الكمبيوتر','PC builds','chip'],deals:['العروض والمجانيات','Deals & freebies','tag'],tv:['التلفزيون المباشر','Live TV','tv-menu'],health:['فحص الجهاز','Device check','pulse'],performance:['مختبر الأداء','Performance lab','radar'],guides:['الأخبار والشروحات','News & guides','book'],discord:['ديسكورد','Discord','message'],lina:['لينا','Lina','message'],support:['الدعم','Support','sbi-wrench'],about:['عن سعودي بايت','About Saudi Byte','sbi-globe']
+ home:['الرئيسية','Home','home'],games:['الألعاب والمودات','Games & mods','game'],apps:['البرامج والأدوات','Software & tools','grid-menu'],lab:['تجميعات الكمبيوتر','PC builds','chip'],deals:['العروض والمجانيات','Deals & freebies','tag'],tv:['التلفزيون المباشر','Live TV','tv-menu'],health:['فحص الجهاز','Device check','pulse'],performance:['مختبر الأداء','Performance lab','radar'],guides:['الأخبار والشروحات','News & guides','book'],discord:['ديسكورد','Discord','message'],lina:['لينا','Lina','message'],support:['الدعم','Support','sbi-wrench'],about:['عن سعودي فيا','About Saudi Via','sbi-globe']
 };
 const route=id=>id==='lina'?'/ai/lina':id==='home'?'/':'/#section='+id;
 function tile(id,cls='',title=t(...pages[id])){
  const a=link('',route(id),cls);a.append(icon(pages[id][2]),el('span',title));return a;
 }
 function wordmark(){
- const brand=el('span','','word'),img=el('img');img.src='/nexus/visual24/SAUDI-BYTE-full-logo.webp';img.alt='SAUDI BYTE';img.width=443;img.height=168;brand.append(img);return brand;
+ const brand=el('span','','word'),img=el('img');img.src='/assets/saudi-via/sv-crown.svg';img.alt='SAUDI VIA';img.width=443;img.height=168;brand.append(img);return brand;
 }
 const cache=new Map();
 async function read(path,ttl=300000){
@@ -184,7 +184,7 @@ function header(page){
  nav.append(tile('home'),menu,tile('guides','',t('الأخبار','News')),tile('discord','',t('المجتمع','Community')),tile('support'),tile('about'));
  const lang=btn(t('EN','ع'),()=>{const legacy=document.getElementById('nexus-language');if(legacy.onclick)legacy.click();else{document.documentElement.lang=t('en','ar');document.documentElement.dir=t('rtl','ltr')}});
  const tools=el('div','','tools');tools.append(lang);if(page!=='guides')tools.append(link(t('أدوات إضافية','More tools'),'/#tools'));
- if(page!=='home'){const logo=link('','/');logo.append(wordmark());head.append(logo)}
+ {const logo=link('','/');logo.append(wordmark());head.append(logo)}
  head.append(nav,tools);root.append(head);
  for(const a of nav.querySelectorAll('a'))if(a.getAttribute('href')===route(page))a.classList.add('on');
 }
@@ -198,7 +198,11 @@ function hero(title,sub){
 }
 function home(){
  const intro=hero('',t('الألعاب والكمبيوتر، بمكان واحد.','Games and computers, all in one place.'));
- intro.firstChild.append(wordmark());
+ intro.classList.add('via-home-intro');
+ const logo=el('span','','word'),img=el('img');
+ img.src='/assets/saudi-via/home-banner.jpg';img.alt='SAUDI VIA';img.fetchPriority='high';
+ logo.append(img);intro.firstChild.append(logo);
+
  const q=input(t('ابحث عن لعبة، برنامج، شرح، أو أي محتوى تقني…','Search games, programs and tools…')),results=el('div','','choices');
  const search=el('div','','lookup');search.append(icon('search'),q,results);intro.append(search);
  const index=[...Object.entries(pages).map(([k,row])=>[t(...row),route(k)]),...[...programs,...extraPrograms].map(([a,b])=>[a,'https://'+b]),...[...games,...extraGames].map(([a,b])=>[a,steam(b)]),...mods.map(([a,b])=>[a,'https://'+b])];
@@ -213,12 +217,12 @@ function home(){
  }
  intro.append(traits);
  const hub=link('',route('discord'),'sb-hub');
- hub.append(icon('message'),el('strong','SB COMMUNITY HUB'),el('span',t('ناقش لعبتك أو تجميعتك مع مجتمع سعودي بايت','Discuss games and PC builds on Discord')),el('b',t('افتح المجتمع ←','Open community →')));
+ hub.append(icon('message'),el('strong','SV COMMUNITY HUB'),el('span',t('ناقش لعبتك أو تجميعتك مع مجتمع سعودي فيا','Discuss games and PC builds on Discord')),el('b',t('افتح المجتمع ←','Open community →')));
  root.append(hub);
  const tiles=el('section','','tiles');
  for(const id of ['tv','deals','lab','apps','games','lina','discord','guides','performance','health']){
   const card=tile(id,'tile');
-  if(id==='lina'){card.append(el('small',t('ابدأ المحادثة','Start chat')));card.prepend(el('b','SB INTELLIGENCE','lina-type'))}
+  if(id==='lina'){card.append(el('small',t('ابدأ المحادثة','Start chat')));card.prepend(el('b','SV INTELLIGENCE','lina-type'))}
   else card.prepend(art('tile_'+id,'tile-art',true));
   tiles.append(card);
  }
@@ -263,7 +267,7 @@ function home(){
   }catch{scores.textContent=t('تعذّر تحديث المباريات','Could not refresh matches')}
  }
  matches();every(matches,120000);news(headlines,true);
- root.append(el('h2',t('أبرز ما في سعودي بايت','Saudi Byte highlights'),'heading'));
+ root.append(el('h2',t('أبرز ما في سعودي فيا','Saudi Via highlights'),'heading'));
  const picks=el('div','','picks');
 
  for(const [id,title,detail,cta,src] of [
@@ -377,7 +381,7 @@ async function news(host,ticker=false){
  }
  ribbon.append(track);redraw();
  let current=calendar.format(new Date());every(()=>{const next=calendar.format(new Date());if(track.isConnected&&next!==current){current=next;redraw()}},60000);
- if(ticker){host.append(el('strong',t('أخبار سعودي بايت','Saudi Byte news')),ribbon,link(t('كل الأخبار ←','All news →'),route('guides'),'home-update-link'));return}
+ if(ticker){host.append(el('strong',t('أخبار سعودي فيا','Saudi Via news')),ribbon,link(t('كل الأخبار ←','All news →'),route('guides'),'home-update-link'));return}
  restore.hidden=true;strip.append(el('strong',t('آخر الأخبار','Latest headlines')),ribbon,hide);host.prepend(strip,restore);
  const q=input(t('بحث في الأخبار','Search news')),list=el('div','','cards'),category=select([[t('جميع المواضيع','All topics'),''],[t('الألعاب','Games'),'game'],[t('تقنية','Tech'),'tech'],[t('الشروحات','Guides'),'guides']],t('التصنيف','Category'));
 
@@ -503,8 +507,11 @@ function info(page){
  const host=el('section','','narrow');
  if(page==='discord'){
   const wrap=el('div','','community'),join=el('aside','','box invite');
-  join.append(wordmark(),art('discord','join-art'),el('h2',t('انضم الآن إلى سيرفر سعودي بايت على ديسكورد','Join Saudi Byte on Discord')),el('p','SAUDI BYTE | SB COMMUNITY'),link(t('انضم إلى السيرفر الآن','Join the server'),invite,'cta'));
-  host.append(el('small',t('مجتمع سعودي بايت على ديسكورد','Saudi Byte community')),el('h1','SB COMMUNITY HUB','sb-title'),el('h2',t('انضم إلى مجتمع سعودي بايت','Join Saudi Byte')),el('p',t('مساحة تجمع عشاق الألعاب والتقنية والبرامج والمودات. شارك تجاربك واسأل المجتمع وتابع التحديثات.','Discuss games, technology, software and mods. Share experiences and follow updates.')),el('small',t('استكشف أقسام الموقع','Explore site sections'),'topic-label'));
+  const artLink=link('',invite,'sv-invite-link');
+  artLink.setAttribute('aria-label',t('انضم إلى ديسكورد سعودي فيا','Join Saudi Via on Discord'));
+  artLink.append(art('discord','join-art'));
+  join.append(wordmark(),artLink,el('h2',t('انضم الآن إلى سيرفر سعودي فيا على ديسكورد','Join Saudi Via on Discord')),el('p','SAUDI VIA | SV COMMUNITY'),link(t('انضم إلى السيرفر الآن','Join the server'),invite,'cta'));
+  host.append(el('small',t('مجتمع سعودي فيا على ديسكورد','Saudi Via community')),el('h1','SV COMMUNITY HUB','sb-title'),el('h2',t('انضم إلى مجتمع سعودي فيا','Join Saudi Via')),el('p',t('مساحة تجمع عشاق الألعاب والتقنية والبرامج والمودات. شارك تجاربك واسأل المجتمع وتابع التحديثات.','Discuss games, technology, software and mods. Share experiences and follow updates.')),el('small',t('استكشف أقسام الموقع','Explore site sections'),'topic-label'));
   const features=el('div','','perks');
   for(const [ar,en,id] of [['نقاشات الألعاب','Gaming','game'],['تجميعات الكمبيوتر','PC builds','chip'],['العروض','Deals','tag'],['الدعم','Support','sbi-wrench']]){
    const section=({game:'games',chip:'lab',tag:'deals','sbi-wrench':'support'})[id];
@@ -549,7 +556,7 @@ function info(page){
   host.append(features,status);host.prepend(art('discordBanner','scene'));wrap.append(join,host,channels);root.append(wrap);return;
  }
  root.append(host);
- if(page==='about')host.append(wordmark(),el('p',t(about,'SAUDI BYTE is a Saudi platform for games, mods, software and PC tools. We help visitors discover technology, choose builds and find reliable sources. Our vision is a Saudi community that shares knowledge, innovation and entertainment.')));
+ if(page==='about')host.append(wordmark(),el('p',t(about,'SAUDI VIA is a Saudi platform for games, mods, software and PC tools. We help visitors discover technology, choose builds and find reliable sources. Our vision is a Saudi community that shares knowledge, innovation and entertainment.')));
  if(page==='support'){
   const q=input(t('ابحث في الأسئلة الشائعة','Search FAQs'));host.append(q);
   const list=el('div');host.append(list);
@@ -571,7 +578,7 @@ function catalog(page,params){
  function highlight(){buttons.forEach((x,i)=>x.setAttribute('aria-pressed',(i?types[i-1][1]:'')===category))}
  highlight();filters.append(...buttons);
  const os=select([[t('كل الأنظمة','All systems'),''],['Windows','W'],['macOS','M'],['Linux','L'],['Android','A']],'OS');
- const sort=select([[t('اختيارات سعودي بايت','Staff picks'),'default'],[t('أبجديًا','A–Z'),'az']],'Order');
+ const sort=select([[t('اختيارات سعودي فيا','Staff picks'),'default'],[t('أبجديًا','A–Z'),'az']],'Order');
  const store=select([[t('كل المتاجر','All stores'),''],['Steam','Steam'],[t('الناشر الرسمي','Publisher'),'publisher']],'Store'),discount=select([['0% +','0'],['25% +','25'],['50% +','50'],['75% +','75']],'Discount');
  q.oninput=os.onchange=sort.onchange=store.onchange=discount.onchange=draw;
  panel.append(el('h3',t('تصفية النتائج','Filters')));
@@ -742,7 +749,7 @@ function catalog(page,params){
    card.prepend(picture(apps||row.publisher?'apps':'games',sale?row.id:play?row[1]:null,apps?row[1]:row.publisher,title.textContent,play,meta?.capsule||row.header_image,upcoming));
    if(apps&&row[0]==='7-Zip')title.append(el('small',' · 26.06 Windows'));
    if(apps)title.after(el('small',[...row[4]].map(x=>({W:'Windows',M:'macOS',L:'Linux',A:'Android'})[x]).join(' · ')));
-   if(sale&&row.listedAt&&row.listingEndsAt)card.append(el('small',t('إدراج سعودي بايت: ','Saudi Byte listing: ')+stamp(row.listedAt)+' · '+t('ينتهي عرضه هنا: ','Listing ends: ')+stamp(row.listingEndsAt)));
+   if(sale&&row.listedAt&&row.listingEndsAt)card.append(el('small',t('إدراج سعودي فيا: ','Saudi Via listing: ')+stamp(row.listedAt)+' · '+t('ينتهي عرضه هنا: ','Listing ends: ')+stamp(row.listingEndsAt)));
     if(sale&&!archived&&row.discount_expiration)card.append(el('small',t('ينتهي ','Ends ')+new Date(row.discount_expiration*1000).toLocaleString(undefined,{timeZone:'Asia/Riyadh'})+' KSA'));
    if(play&&(!separate||!games.some(x=>x[1]===row[1])))allCards.append(card);else grid.append(card);
   }

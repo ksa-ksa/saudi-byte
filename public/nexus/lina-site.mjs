@@ -49,27 +49,27 @@ function intent(question,previous){
     .replace(/^(?:(?:hey|hi)\s+)?(?:Lina|لينا)(?:[\s,،:!]+|$)/iu,'')
     .trim().replace(/[?!.,؟]+$/u,'');
   const query=normalize(text);
-  if(/^(?:what is saudi byte|tell me about saudi byte|ما هو سعودي بايت|ما سعودي بايت)$/.test(query))return {kind:'about'};
-  if(/^(?:what sections(?: do you have)?|list (?:the )?(?:public )?sections|(?:what are )?(?:the )?site sections|أقسام الموقع|ما أقسام الموقع)(?: (?:on|at) saudi byte)?$/.test(query))return {kind:'sections'};
+  if(/^(?:what is saudi via|tell me about saudi via|ما هو سعودي فيا|ما سعودي فيا)$/.test(query))return {kind:'about'};
+  if(/^(?:what sections(?: do you have)?|list (?:the )?(?:public )?sections|(?:what are )?(?:the )?site sections|أقسام الموقع|ما أقسام الموقع)(?: (?:on|at) saudi via)?$/.test(query))return {kind:'sections'};
   if(/^(?:run (?:a )?(?:browser|device|pc) check|check my (?:pc|device|browser)|check my (?:pc |device )?performance|افحص(?:ي)? جهازي|فحص الجهاز|افحص أداء جهازي)$/.test(query))return {kind:'browserCheck'};
   if(/^(?:please )?(?:can you |could you )?(?:run|perform|do) (?:a )?(?:browser |device |pc )?health check (?:on |for )?(?:my|this) (?:computer|pc|device)(?: (?:and|then|analyze|show) .*)?$/.test(query))return {kind:'browserCheck'};
-  if(/^(?:please )?(?:(?:what|which) (?:movies|films) (?:are )?(?:(?:currently |now )?available to watch|can i watch)|(?:show|list)(?: me)? (?:the )?(?:movies|films) (?:available to watch|i can watch))(?: (?:on saudi byte|on this site|here))?(?: (?:show|list) (?:me )?the results)?$/.test(query))return {kind:'watchMovies'};
+  if(/^(?:please )?(?:(?:what|which) (?:movies|films) (?:are )?(?:(?:currently |now )?available to watch|can i watch)|(?:show|list)(?: me)? (?:the )?(?:movies|films) (?:available to watch|i can watch))(?: (?:on saudi via|on this site|here))?(?: (?:show|list) (?:me )?the results)?$/.test(query))return {kind:'watchMovies'};
   if(/^(?:(?:open|show) (?:the )?)?(?:crash diagnosis|black box|blackbox|مركز تشخيص الأعطال|تشخيص الأعطال)$/.test(query)||query==='افتح مركز تشخيص الأعطال')return {kind:'crash'};
   if(/\b(?:cpu temperature|gpu temperature|administrator password|system event logs)\b|حرارة المعالج|كلمة مرور المسؤول/.test(query))return {kind:'browserLimit'};
   if(previous?.kind==='title'&&/^(?:can i watch (?:it|that)(?: here)?|(?:is|can) (?:it|that) (?:available|streaming)|هل أستطيع مشاهدته|هل يمكن مشاهدته)$/.test(query))return {...previous,watch:true};
   if(previous?.kind==='section'&&/^(?:open (?:it|that)|take me there|افتحه|افتح ذلك القسم)$/.test(query))return previous;
-  const recommend=text.match(/^(?:(?:please )?(?:recommend|suggest)(?: me)? (?:a few |some |an? )?(?:(action|comedy|drama|horror|romance|thriller|animation|documentary|science fiction) )?(?:movies?|films?)(?: (?:on|in|from) (?:the (?:site|catalogue|catalog)|Saudi Byte)| here)|(?:رشح(?:ي)?|اقترح(?:ي)?)(?: لي)? (?:فيلم(?:ًا)?|أفلام(?:ًا)?) (?:على|من) (?:الموقع|سعودي بايت|الكتالوج))$/i);
+  const recommend=text.match(/^(?:(?:please )?(?:recommend|suggest)(?: me)? (?:a few |some |an? )?(?:(action|comedy|drama|horror|romance|thriller|animation|documentary|science fiction) )?(?:movies?|films?)(?: (?:on|in|from) (?:the (?:site|catalogue|catalog)|Saudi Via)| here)|(?:رشح(?:ي)?|اقترح(?:ي)?)(?: لي)? (?:فيلم(?:ًا)?|أفلام(?:ًا)?) (?:على|من) (?:الموقع|سعودي فيا|الكتالوج))$/i);
   if(recommend)return {kind:'recommend',genre:recommend[1]?.toLowerCase()};
   if(/\b(?:gpt\s*4|which model|what model|are you chatgpt)\b|ما النموذج/i.test(query))return {kind:'model'};
   if(/\bfamily (?:and )?kids\b|العائلة والأطفال/i.test(query))return {kind:'family'};
   const candidate=query.replace(/^(?:(?:please )?(?:can you |could you )?(?:open|show me|go to|take me to) |(?:do you have|is there|are there|where is|where can i find) |(?:افتحي?|انتقل(?:ي)? إلى|وين|هل يوجد) )/,'')
-    .replace(/^(?:a |the |قسم )/,'').replace(/ (?:here|on saudi byte|on this site|section|please|for me|على سعودي بايت|في الموقع)$/,'')
+    .replace(/^(?:a |the |قسم )/,'').replace(/ (?:here|on saudi via|on this site|section|please|for me|على سعودي فيا|في الموقع)$/,'')
     .replace(/ section$/,'');
   const section=sectionId(candidate);
   if(section)return {kind:'section',section};
   if(/^(?:please )?(?:can you |could you )?(?:open|go to|take me to|افتح) /i.test(query)||
     /^(?:do you have|is there|are there) .+ section\b/i.test(query))return {kind:'unknownSection'};
-  const media=text.match(/^(?:(?:please )?(?:find|search for|look up)|(?:can|where can) i watch|do you have|is (?:there|the title)|is)\s+(.+?)(?:\s+(?:available|listed|streaming|on saudi byte|here|in the catalog(?:ue)?))*$/i);
+  const media=text.match(/^(?:(?:please )?(?:find|search for|look up)|(?:can|where can) i watch|do you have|is (?:there|the title)|is)\s+(.+?)(?:\s+(?:available|listed|streaming|on saudi via|here|in the catalog(?:ue)?))*$/i);
   if(!media)return null;
   const original=media[1].replace(/^(?:the )?/i,'').trim();
   const typed=original.match(/^(movie|film|series|tv show|anime)\s+(.+)$/i);
@@ -149,14 +149,14 @@ export async function answerLinaSite(question,signal,request=fetch,previous){
   if(!match)return null;
   const arabic=/\p{Script=Arabic}/u.test(question);
   if(match.kind==='about')return {
-    text:'Saudi Byte is a site for games, software, PC tools and entertainment catalogues. I can show the public sections or help you find a title.',
+    text:'Saudi Via is a site for games, software, PC tools and entertainment catalogues. I can show the public sections or help you find a title.',
     route:routes.home
   };
-  if(match.kind==='sections')return {text:'Saudi Byte has these public sections: '+[...publicSections,homeSection].map(([,ar,en])=>/\p{Script=Arabic}/u.test(question)?ar:en).join(', ')+'.'};
+  if(match.kind==='sections')return {text:'Saudi Via has these public sections: '+[...publicSections,homeSection].map(([,ar,en])=>/\p{Script=Arabic}/u.test(question)?ar:en).join(', ')+'.'};
   if(match.kind==='browserCheck')return {
     text:arabic
-      ?'أقدر أفحص المعلومات المتاحة من متصفحك بعد موافقتك، ومنها الأنوية المنطقية والذاكرة التقريبية والرسومات وزمن الاتصال بسعودي بايت.'
-      :'With your confirmation I can run the site’s browser check for logical threads, approximate memory, WebGL support, site storage and latency to Saudi Byte. System temperatures and protected readings are unavailable.',
+      ?'أقدر أفحص المعلومات المتاحة من متصفحك بعد موافقتك، ومنها الأنوية المنطقية والذاكرة التقريبية والرسومات وزمن الاتصال بسعودي فيا.'
+      :'With your confirmation I can run the site’s browser check for logical threads, approximate memory, WebGL support, site storage and latency to Saudi Via. System temperatures and protected readings are unavailable.',
     action:{tool:'browser-check',label:'Run browser check'}
   };
   if(match.kind==='crash')return {
@@ -166,7 +166,7 @@ export async function answerLinaSite(question,signal,request=fetch,previous){
   if(match.kind==='browserLimit')return {text:arabic
     ?'المتصفح ما يقدر يقرأ حرارة المعالج أو بطاقة الرسومات أو سجلات النظام المحمية. ما تحتاج تعطي صلاحيات مسؤول.'
     :'The browser cannot read CPU or GPU temperatures or protected system logs. You do not need to provide an administrator password.'};
-  if(match.kind==='watchMovies')return {text:arabic?'البث المتاح داخل سعودي بايت موجود في صفحة التلفزيون المباشر.':'In-site live broadcasts are in Live TV.',route:routes.tv};
+  if(match.kind==='watchMovies')return {text:arabic?'البث المتاح داخل سعودي فيا موجود في صفحة التلفزيون المباشر.':'In-site live broadcasts are in Live TV.',route:routes.tv};
   if(match.kind==='recommend'){
     const route=routes.movies;
     try{
@@ -174,7 +174,7 @@ export async function answerLinaSite(question,signal,request=fetch,previous){
       if(!Array.isArray(data?.items))throw Error('Invalid catalogue');
       const items=data.items.filter(row=>row&&(!match.genre||[row.genre,...(Array.isArray(row.genres)?row.genres:[])].some(genre=>normalize(genre)===match.genre)));
       const titles=[...new Set(items.map(row=>typeof row?.title==='string'?row.title.replace(/[\r\n\t]/g,' ').trim().slice(0,100):'').filter(Boolean))].slice(0,4);
-      return {text:titles.length?'From the Saudi Byte film catalogue: '+titles.join(', ')+'. A catalogue listing does not confirm streaming.':'I could not find matching films in the current catalogue results.',route};
+      return {text:titles.length?'From the Saudi Via film catalogue: '+titles.join(', ')+'. A catalogue listing does not confirm streaming.':'I could not find matching films in the current catalogue results.',route};
     }catch{
       signal.throwIfAborted();
       return {text:'I could not reach the public film catalogue right now.',route};
@@ -182,7 +182,7 @@ export async function answerLinaSite(question,signal,request=fetch,previous){
   }
   if(match.kind==='model')return {text:'Lina uses the site’s configured text conversation provider. I cannot verify the exact model from this conversation.'};
   if(match.kind==='family')return {text:'Family and Kids is not a separate section. Film filters are available in the Movies catalogue.',route:routes.movies};
-  if(match.kind==='unknownSection')return {text:'I could not match that to a supported public section on Saudi Byte. Ask me to list the public sections.',unmatchedSection:true};
+  if(match.kind==='unknownSection')return {text:'I could not match that to a supported public section on Saudi Via. Ask me to list the public sections.',unmatchedSection:true};
   const route=routes[match.section];
   if(match.kind==='section')return {
     text:`${route.label} is available.`,
@@ -211,12 +211,12 @@ export async function answerVisitor(question,signal,request=fetch,previous){
   const match=intent(question,previous);
   const entry=faq.find(([a,,b])=>[normalize(a),normalize(b)].includes(normalized));
   if(entry)return {text:entry[ar?1:3],route:routes.support};
-  if(match?.kind==='about')return {text:ar?about:'Saudi Byte brings together games, mods, software, PC tools and live television.',route:routes.about};
+  if(match?.kind==='about')return {text:ar?about:'Saudi Via brings together games, mods, software, PC tools and live television.',route:routes.about};
   if(match?.kind==='sections')return {text:publicSections.map(x=>x[ar?1:2]).join(ar?'، ':', '),route:routes.homepage};
   if(['title','recommend','family','watchMovies'].includes(match?.kind)||['movies','anime','series'].includes(match?.section)||/الأفلام|الأنمي|الانمي|المسلسلات|افلام|\b(?:movies?|films?|anime|tv series)\b/i.test(normalized))
     return {text:ar?'تتوفر القنوات في التلفزيون المباشر. لا توجد مكتبة مشاهدة في الموقع.':'Live TV carries channels. There is no public on-demand library.',route:routes.tv};
   // Match only a complete catalog name. URLs and generated replies never define a route.
-  const lookup=normalized.replace(/^(?:(?:لو سمحتي|ممكن|عطني|اعطني|أعطني|ابي|أبي|وين|رابط|تحميل|تنزيل|افتح|برنامج|لعبة|مود|لتحميل|please|show|me|the|link|for|to|open|download|mod(?! menu$)|game|app) )+/u,'').replace(/ (?:من الموقع|من سعودي بايت|please)$/u,'');
+  const lookup=normalized.replace(/^(?:(?:لو سمحتي|ممكن|عطني|اعطني|أعطني|ابي|أبي|وين|رابط|تحميل|تنزيل|افتح|برنامج|لعبة|مود|لتحميل|please|show|me|the|link|for|to|open|download|mod(?! menu$)|game|app) )+/u,'').replace(/ (?:من الموقع|من سعودي فيا|please)$/u,'');
   const aliases={'اوبس':'obs studio','أوبس':'obs studio',obs:'obs studio','ديسكورد':'discord','بلندر':'blender','سوديوم':'sodium','فايرفوكس':'firefox','سايبربنك':'cyberpunk 2077'};
   const wanted=Object.hasOwn(aliases,lookup)?aliases[lookup]:lookup;
   for(const [rows,key,param] of [[programs.concat(extraPrograms),'apps','program'],[games.concat(extraGames),'games','game'],[mods,'games','game']]){

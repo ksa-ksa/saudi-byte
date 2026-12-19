@@ -10,14 +10,14 @@ export const publicSections = [
   ['health','صحة الجهاز','Device health'],
   ['discord','مجتمع ديسكورد','Discord'],
   ['support','الدعم','Support'],
-  ['about','عن سعودي بايت','About Saudi Byte'],
+  ['about','عن سعودي فيا','About Saudi Via'],
   ['performance','مختبر الأداء','Performance lab'],
   ['tv','التلفزيون المباشر','Live TV'],
   ['themes','الثيمات','Themes'],
   ['trending','الرائج','Trending']
 ];
 
-export const homeSection = ['home','خدمات سعودي بايت','Saudi Byte services'];
+export const homeSection = ['home','خدمات سعودي فيا','Saudi Via services'];
 
 export function byteRoute(params){
   const section=params.get('section'),legacy=params.get('page'),tool=params.get('tool');

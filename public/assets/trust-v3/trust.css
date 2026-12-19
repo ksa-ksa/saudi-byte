@@ -1,4 +1,4 @@
-/* SAUDI BYTE 3.0 — scoped trust and compact home */
+/* SAUDI VIA 3.0 — scoped trust and compact home */
 .sb-trust-discovery{margin:18px 0;border:1px solid #373034;border-radius:15px;background:#141114;overflow:hidden}
 .sb-trust-discovery>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;cursor:pointer;color:#eee;font-weight:700;list-style:none;min-height:48px}
 .sb-trust-discovery>summary::-webkit-details-marker{display:none}.sb-trust-discovery>summary span:last-child{color:#ff5964;font-size:20px}

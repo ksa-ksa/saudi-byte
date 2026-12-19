@@ -21,3 +21,7 @@ body.sb-info-page{margin:0;background:radial-gradient(ellipse at top right,#230c
 .sb-info-page .review-date{text-align:center;margin:22px auto}
 @media(max-width:650px){.sb-legal nav,#byte .sb-legal nav{display:grid;grid-template-columns:1fr 1fr}body .sb-legal nav a,#byte .sb-legal nav a{font-size:13px;padding:0 3px;box-shadow:none}.sb-info-page header{font-size:12px}}
 #byte div.asset-credit{border-top:1px solid #332226}
+
+body header a img[src="/assets/saudi-via/sv-crown.svg"]{width:66px;height:48px;object-fit:contain}
+
+body.sb-info-page header a.brand img[src="/assets/saudi-via/sv-crown.svg"]{width:76px!important;height:55px!important;object-fit:contain;max-width:100%}

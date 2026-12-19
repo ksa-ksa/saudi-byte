@@ -4,10 +4,6 @@
       "source": "/(.*)",
       "headers": [
         {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        },
-        {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
         },
@@ -26,7 +22,7 @@
       ]
     },
     {
-      "source": "/((?!nexus/content\\.html$|nexus/speed-pro\\.html$).*)",
+      "source": "/((?!$|nexus/content\\.html$|nexus/speed-pro\\.html$).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -212,7 +208,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob:; media-src 'self' blob: https://upload.wikimedia.org; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org https://player.vimeo.com https://video.blender.org https://geo.dailymotion.com"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob:; media-src 'self' blob: https://upload.wikimedia.org; connect-src 'self' https://speed.cloudflare.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; frame-src 'self' about: https://www.youtube.com https://www.youtube-nocookie.com https://archive.org https://player.vimeo.com https://video.blender.org https://geo.dailymotion.com"
         }
       ]
     },
@@ -231,7 +227,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ]
     },
@@ -250,7 +246,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ]
     },
@@ -269,7 +265,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ]
     },
@@ -394,6 +390,27 @@
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
         }
+      ],
+      "missing": [
+        {
+          "type": "host",
+          "value": "^saudi-byte\\.vercel\\.app$"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "^saudi-byte\\.vercel\\.app$"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
       ]
     }
   ],
@@ -423,7 +440,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ]
     },
@@ -433,7 +450,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ]
     },
@@ -443,7 +460,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ]
     },
@@ -453,7 +470,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ]
     },
@@ -462,7 +479,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ],
       "destination": "/"
@@ -472,7 +489,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ],
       "destination": "/"
@@ -482,7 +499,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ],
       "destination": "/"
@@ -496,7 +513,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte\\.vercel\\.app$"
+          "value": "^(?:saudi-byte|s7b|s93|sbksa|saudi-99-(?:new-)?[a-z0-9-]+-saudi-byte)\\.vercel\\.app$"
         }
       ]
     },

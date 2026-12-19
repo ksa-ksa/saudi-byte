@@ -1,4 +1,4 @@
-// SAUDI BYTE — Device Health Lab.
+// SAUDI VIA — Device Health Lab.
 // A full in-browser device check for gaming: CPU/GPU benchmarks, RAM, storage,
 // display, battery and a per-game readiness verdict. Everything runs locally on
 // the visitor's device; nothing is uploaded. Scores are estimates and labelled so.
@@ -54,8 +54,8 @@ export function buildHealthLab(host, { el, btn, t }) {
   verdictPanel.append(el('h3', F('حكم الجاهزية للألعاب', 'Gaming readiness verdict')));
   const badgeHex = el('div', '', 'hl-badge');
   const badgeImg = el('img', '', 'hl-badge-logo');
-  badgeImg.src = '/nexus/visual24/SB-crown-logo.webp';
-  badgeImg.alt = 'SAUDI BYTE';
+  badgeImg.src = '/assets/saudi-via/sv-crown.svg';
+  badgeImg.alt = 'SAUDI VIA';
   badgeHex.append(badgeImg);
   verdictPanel.append(badgeHex);
   const rankName = el('strong', '—', 'hl-rank-name');
